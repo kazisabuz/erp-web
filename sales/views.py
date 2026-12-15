@@ -87,3 +87,22 @@ def buyer_info(request, buyer_code):
     """AJAX: replaces POST-CHANGE(BUYER_CODE) + KEY-NEXT-ITEM(BYER_NAME)."""
     b = get_object_or_404(Buyer, buyer_code=buyer_code)
     return JsonResponse({"remark": b.buyer_remark, "nego_bank": b.default_nego_bank_id})
+
+
+@login_required
+def dashboard(request):
+    from django.db.models import Count
+    from core.models import Buyer, DoMaster, LcMaster, PiDetail
+    today = __import__("django.utils.timezone", fromlist=["localdate"]).localdate()
+    stats = {
+        "pis": PiMaster.objects.count(),
+        "pis_year": PiMaster.objects.filter(pi_date__year=today.year).count(),
+        "lcs": LcMaster.objects.count(),
+        "dos": DoMaster.objects.count(),
+        "buyers": Buyer.objects.exclude(buyer_name__startswith="UNKNOWN").count(),
+        "pi_lines": PiDetail.objects.count(),
+    }
+    recent = PiMaster.objects.select_related("buyer").order_by("-pi_date", "-id")[:10]
+    top_buyers = (PiMaster.objects.values("buyer__buyer_name").annotate(n=Count("id"))
+                  .order_by("-n")[:5])
+    return render(request, "sales/dashboard.html", {"stats": stats, "recent": recent, "top_buyers": top_buyers})

@@ -1,15 +1,76 @@
-{% extends "sales/base.html" %}
-{% block title %}Login{% endblock %}
-{% block content %}
-<div class="row justify-content-center mt-5"><div class="col-md-4">
-  <div class="card card-body">
-    <h5 class="mb-3">Sign in</h5>
-    {% if form.errors %}<div class="alert alert-danger">Wrong username or password.</div>{% endif %}
-    <form method="post">{% csrf_token %}
-      <input name="username" class="form-control mb-2" placeholder="Username" autofocus required>
-      <input name="password" type="password" class="form-control mb-3" placeholder="Password" required>
-      <button class="btn btn-primary w-100">Login</button>
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>Sign In | {{ application_title }}</title>
+  <link rel="apple-touch-icon" sizes="144x144" href="{% static 'assets/apple-touch-icon.png' %}">
+  <link rel="shortcut icon" href="{% static 'assets/favicon.ico' %}">
+  <meta name="theme-color" content="#3063A0">
+  <link href="https://fonts.googleapis.com/css?family=Fira+Sans:400,500,600" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'assets/vendor/fontawesome/css/all.css' %}">
+  <link rel="stylesheet" href="{% static 'assets/stylesheets/theme.min.css' %}" data-skin="default">
+  <link rel="stylesheet" href="{% static 'assets/stylesheets/theme-dark.min.css' %}" data-skin="dark">
+  <link rel="stylesheet" href="{% static 'assets/stylesheets/custom.css' %}">
+  <script>
+    var skin = localStorage.getItem('skin') || 'default';
+    var unusedLink = document.querySelector('link[data-skin]:not([data-skin="' + skin + '"])');
+    unusedLink.setAttribute('rel', '');
+    unusedLink.setAttribute('disabled', true);
+  </script>
+</head>
+<body>
+  <main class="auth">
+    <header id="auth-header" class="auth-header">
+      <h1>
+        <i class="fas fa-industry text-warning"></i>
+        <span class="text-white font-weight-bold ml-2">{{ application_short_title }}</span>
+        <span class="sr-only">Sign In</span>
+      </h1>
+      <p class="text-white-50 mb-0">{{ application_title }}</p>
+    </header>
+
+    <form method="post" action="{% url 'login' %}" class="auth-form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+
+      {% if form.errors %}
+        <div class="alert alert-danger text-center">Wrong username or password. Please try again.</div>
+      {% elif next and user.is_authenticated %}
+        <div class="alert alert-warning text-center">You don't have access to that page.</div>
+      {% endif %}
+
+      <div class="form-group">
+        <div class="form-label-group">
+          <input type="text" name="username" id="id_username" class="form-control" placeholder="Username"
+                 value="{{ form.username.value|default:'' }}" autocomplete="username" autofocus required>
+          <label for="id_username">Username</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="form-label-group">
+          <input type="password" name="password" id="id_password" class="form-control" placeholder="Password"
+                 autocomplete="current-password" required>
+          <label for="id_password">Password</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <button class="btn btn-lg btn-primary btn-block" type="submit">Sign In</button>
+      </div>
     </form>
-  </div>
-</div></div>
-{% endblock %}
+
+    <footer class="auth-footer">{{ company_name }} &copy; {% now "Y" %} All Rights Reserved.</footer>
+  </main>
+
+  <script src="{% static 'assets/vendor/jquery/jquery.min.js' %}"></script>
+  <script src="{% static 'assets/vendor/bootstrap/js/popper.min.js' %}"></script>
+  <script src="{% static 'assets/vendor/bootstrap/js/bootstrap.min.js' %}"></script>
+  <script src="{% static 'assets/vendor/particles.js/particles.min.js' %}"></script>
+  <script>
+    $(document).on('theme:init', function () {
+      particlesJS.load('auth-header', "{% static 'assets/javascript/pages/particles.json' %}");
+    });
+  </script>
+  <script src="{% static 'assets/javascript/theme.min.js' %}"></script>
+</body>
+</html>

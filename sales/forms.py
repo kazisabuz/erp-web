@@ -1,9 +1,9 @@
 from django import forms
-from django.forms import inlineformset_factory
+from django.forms import BaseInlineFormSet, inlineformset_factory
 
 from core.models import PiDetail, PiMaster
 
-DATE = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+DATE = forms.DateInput(attrs={"autocomplete": "off"}, format="%Y-%m-%d")   # flatpickr date picker
 STATUS_CHOICES = [("", "---------"), ("VA", "Valid"), ("IN", "Expired")]   # see CF_ST function
 WIDE = {"byr_req", "remarks1", "remarks2", "delivery_period"}
 
@@ -34,7 +34,7 @@ class PiMasterForm(forms.ModelForm):
             if cur and cur not in dict(STATUS_CHOICES):   # keep unexpected legacy values selectable
                 self.fields["status"].choices = STATUS_CHOICES + [(cur, cur)]
         for f in self.fields.values():
-            css = "form-select" if isinstance(f.widget, forms.Select) else "form-control"
+            css = "custom-select" if isinstance(f.widget, forms.Select) else "form-control"
             f.widget.attrs.setdefault("class", css)
         for name in ("buyer", "bank", "nego_bank"):
             self.fields[name].widget.attrs["data-lov"] = "1"   # searchable dropdown (replaces LOV)
@@ -64,13 +64,20 @@ class PiDetailForm(forms.ModelForm):
         self.fields["unit_price"].required = True
         self.fields["no_of_kg"].error_messages["required"] = "Please  insert Quantity"
         self.fields["unit_price"].error_messages["required"] = "Please  insert unit price"
-        self.fields["yarn_count"].widget.attrs.update({"class": "form-select", "data-lov": "1"})
-        self.fields["no_of_kg"].widget.attrs.update({"class": "form-control text-end qty"})
-        self.fields["unit_price"].widget.attrs.update({"class": "form-control text-end price"})
-        self.fields["bag"].widget.attrs.update({"class": "form-control text-end"})
+        self.fields["yarn_count"].widget.attrs.update({"class": "custom-select", "data-lov": "1"})
+        self.fields["no_of_kg"].widget.attrs.update({"class": "form-control text-right qty"})
+        self.fields["unit_price"].widget.attrs.update({"class": "form-control text-right price"})
+        self.fields["bag"].widget.attrs.update({"class": "form-control text-right"})
         self.fields["curren"].widget.attrs.update({"class": "form-control", "placeholder": "USD"})
 
 
+class BasePiDetailFormSet(BaseInlineFormSet):
+    def add_fields(self, form, index):
+        super().add_fields(form, index)
+        if "DELETE" in form.fields:
+            form.fields["DELETE"].widget.attrs["class"] = "custom-control-input"
+
+
 PiDetailFormSet = inlineformset_factory(
-    PiMaster, PiDetail, form=PiDetailForm, extra=3, can_delete=True, min_num=1, validate_min=True,
+    PiMaster, PiDetail, form=PiDetailForm, formset=BasePiDetailFormSet, extra=3, can_delete=True, min_num=1, validate_min=True,
 )

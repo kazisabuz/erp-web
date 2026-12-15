@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<header class="page-title-bar">
+  <div class="d-flex flex-column flex-md-row">
+    <p class="lead"><span class="font-weight-bold">Hi, {{ user_full_name }}.</span>
+      <span class="d-block text-muted">Here's what's in the system today.</span></p>
+    <div class="ml-auto">
+      <a href="{% url 'sales:pi_new' %}" class="btn btn-primary"><i class="fas fa-plus mr-1"></i> New PI</a>
+    </div>
+  </div>
+</header>
+
+<div class="page-section">
+  <div class="section-block">
+    <div class="metric-row">
+      <div class="col-lg-12">
+        <div class="metric-row metric-flush">
+          <div class="col"><a href="{% url 'sales:pi_list' %}" class="metric metric-bordered align-items-center">
+            <h2 class="metric-label">Proforma Invoices</h2><p class="metric-value h3"><span class="value">{{ stats.pis }}</span></p></a></div>
+          <div class="col"><div class="metric metric-bordered align-items-center">
+            <h2 class="metric-label">PIs this year</h2><p class="metric-value h3"><span class="value">{{ stats.pis_year }}</span></p></div></div>
+          <div class="col"><a href="/admin/core/lcmaster/" class="metric metric-bordered align-items-center">
+            <h2 class="metric-label">LCs</h2><p class="metric-value h3"><span class="value">{{ stats.lcs }}</span></p></a></div>
+          <div class="col"><a href="/admin/core/domaster/" class="metric metric-bordered align-items-center">
+            <h2 class="metric-label">Delivery Orders</h2><p class="metric-value h3"><span class="value">{{ stats.dos }}</span></p></a></div>
+          <div class="col"><a href="/admin/core/buyer/" class="metric metric-bordered align-items-center">
+            <h2 class="metric-label">Buyers</h2><p class="metric-value h3"><span class="value">{{ stats.buyers }}</span></p></a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-8">
+      <div class="card card-fluid">
+        <div class="card-header d-flex justify-content-between"><span>Latest PIs</span>
+          <a href="{% url 'sales:pi_list' %}">View all</a></div>
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead><tr><th>PI Number</th><th>Date</th><th>Buyer</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for pi in recent %}
+              <tr><td><a href="{% url 'sales:pi_edit' pi.pk %}">{{ pi.pi_number }}</a></td>
+                  <td>{{ pi.pi_date|date:"d-m-Y" }}</td>
+                  <td>{{ pi.buyer.buyer_name|default:"" }}</td>
+                  <td>{% if pi.status == 'VA' %}<span class="badge badge-subtle badge-success">Valid</span>
+                      {% elif pi.status == 'IN' %}<span class="badge badge-subtle badge-danger">Expired</span>
+                      {% else %}{{ pi.status }}{% endif %}</td></tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No PIs yet - run <code>python manage.py import_oracle</code>.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card card-fluid">
+        <div class="card-header">Top buyers (by number of PIs)</div>
+        <div class="list-group list-group-flush">
+          {% for b in top_buyers %}
+            <div class="list-group-item d-flex justify-content-between"><span>{{ b.buyer__buyer_name|default:"-" }}</span>
+              <span class="badge badge-pill badge-primary">{{ b.n }}</span></div>
+          {% empty %}<div class="list-group-item text-muted">No data</div>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

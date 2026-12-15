@@ -1,0 +1,239 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <title>{% block title %}Home{% endblock %} | {{ application_title }}</title>
+  <link rel="apple-touch-icon" sizes="144x144" href="{% static 'assets/apple-touch-icon.png' %}">
+  <link rel="shortcut icon" href="{% static 'assets/favicon.ico' %}">
+  <meta name="theme-color" content="#3063A0">
+  <link href="https://fonts.googleapis.com/css?family=Fira+Sans:400,500,600" rel="stylesheet">
+  <!-- plugins -->
+  <link rel="stylesheet" href="{% static 'assets/vendor/open-iconic/css/open-iconic-bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'assets/vendor/fontawesome/css/all.css' %}">
+  <link rel="stylesheet" href="{% static 'assets/vendor/flatpickr/flatpickr.min.css' %}">
+  <link rel="stylesheet" href="{% static 'assets/vendor/select2/css/select2.min.css' %}">
+  <!-- theme -->
+  <link rel="stylesheet" href="{% static 'assets/stylesheets/theme.min.css' %}" data-skin="default">
+  <link rel="stylesheet" href="{% static 'assets/stylesheets/theme-dark.min.css' %}" data-skin="dark">
+  <link rel="stylesheet" href="{% static 'assets/stylesheets/custom.css' %}">
+  <script>
+    var skin = localStorage.getItem('skin') || 'default';
+    var unusedLink = document.querySelector('link[data-skin]:not([data-skin="' + skin + '"])');
+    unusedLink.setAttribute('rel', '');
+    unusedLink.setAttribute('disabled', true);
+  </script>
+  <style>
+    /* select2 inside the Looper theme */
+    .select2-container .select2-selection--single { height: calc(1.5em + .75rem + 2px); border-color: #c6c9d5; }
+    .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: calc(1.5em + .75rem); }
+    .select2-container--default .select2-selection--single .select2-selection__arrow { height: calc(1.5em + .75rem); }
+    .select2-container { width: 100% !important; }
+    .table td, .table th { vertical-align: middle; }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+<div class="app">
+  <!-- ===================== HEADER ===================== -->
+  <header class="app-header app-header-dark">
+    <div class="top-bar">
+      <div class="top-bar-brand">
+        <a href="{% url 'dashboard' %}" class="text-white font-weight-bold" style="font-size:1.25rem;letter-spacing:.5px">
+          <i class="fas fa-industry text-warning mr-1"></i> {{ application_short_title }}
+        </a>
+      </div>
+      <div class="top-bar-list">
+        <div class="top-bar-item px-2 d-md-none d-lg-none d-xl-none">
+          <button class="hamburger hamburger-squeeze" type="button" data-toggle="aside" aria-label="toggle menu">
+            <span class="hamburger-box"><span class="hamburger-inner"></span></span>
+          </button>
+        </div>
+        <!-- quick search: PI number / buyer -->
+        <div class="top-bar-item top-bar-item-full">
+          <form class="top-bar-search" method="get" action="{% url 'sales:pi_list' %}">
+            <div class="input-group input-group-search">
+              <div class="input-group-prepend"><span class="input-group-text"><span class="oi oi-magnifying-glass"></span></span></div>
+              <input type="text" name="q" class="form-control" aria-label="Search" placeholder="Search PI number or buyer...">
+            </div>
+          </form>
+        </div>
+        <div class="top-bar-item top-bar-item-right px-0 d-none d-sm-flex">
+          <ul class="header-nav nav">
+            <li class="nav-item dropdown header-nav-dropdown">
+              <a class="nav-link" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span class="oi oi-grid-three-up"></span></a>
+              <div class="dropdown-menu dropdown-menu-rich dropdown-menu-right">
+                <div class="dropdown-arrow"></div>
+                <div class="dropdown-sheets">
+                  <div class="dropdown-sheet-item">
+                    <a href="{% url 'sales:pi_new' %}" class="tile-wrapper"><span class="tile tile-lg bg-indigo"><i class="fas fa-file-invoice"></i></span> <span class="tile-peek">New PI</span></a>
+                  </div>
+                  <div class="dropdown-sheet-item">
+                    <a href="{% url 'sales:pi_list' %}" class="tile-wrapper"><span class="tile tile-lg bg-teal"><i class="fas fa-list"></i></span> <span class="tile-peek">PI List</span></a>
+                  </div>
+                  <div class="dropdown-sheet-item">
+                    <a href="/admin/core/buyer/" class="tile-wrapper"><span class="tile tile-lg bg-pink"><i class="fas fa-users"></i></span> <span class="tile-peek">Buyers</span></a>
+                  </div>
+                  <div class="dropdown-sheet-item">
+                    <a href="/admin/core/yarncount/" class="tile-wrapper"><span class="tile tile-lg bg-yellow"><i class="fas fa-layer-group"></i></span> <span class="tile-peek">Counts</span></a>
+                  </div>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <div class="dropdown d-flex">
+            <button class="btn-account d-none d-md-flex" type="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+              <span class="user-avatar user-avatar-md"><img src="{% static 'assets/images/avatars/profile.jpg' %}" alt=""></span>
+              <span class="account-summary pr-lg-4 d-none d-lg-block">
+                <span class="account-name">{{ user_full_name }}</span>
+                <span class="account-description">{{ user_role }}</span>
+              </span>
+            </button>
+            <div class="dropdown-menu">
+              <div class="dropdown-arrow ml-3"></div>
+              <h6 class="dropdown-header d-none d-md-block d-lg-none">{{ user_full_name }}</h6>
+              <a class="dropdown-item" href="{% url 'password_change' %}"><span class="dropdown-icon oi oi-key"></span> Change password</a>
+              {% if user.is_staff %}<a class="dropdown-item" href="/admin/"><span class="dropdown-icon oi oi-cog"></span> Administration</a>{% endif %}
+              <div class="dropdown-divider"></div>
+              <form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}
+                <button type="submit" class="dropdown-item"><span class="dropdown-icon oi oi-account-logout"></span> Logout</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== SIDE MENU ===================== -->
+  {% with url_name=request.resolver_match.url_name %}
+  <aside class="app-aside app-aside-expand-md app-aside-light">
+    <div class="aside-content">
+      <header class="aside-header d-block d-md-none">
+        <button class="btn-account" type="button" data-toggle="collapse" data-target="#dropdown-aside">
+          <span class="user-avatar user-avatar-lg"><img src="{% static 'assets/images/avatars/profile.jpg' %}" alt=""></span>
+          <span class="account-icon"><span class="fa fa-caret-down fa-lg"></span></span>
+          <span class="account-summary"><span class="account-name">{{ user_full_name }}</span><span class="account-description">{{ user_role }}</span></span>
+        </button>
+        <div id="dropdown-aside" class="dropdown-aside collapse">
+          <div class="pb-3">
+            <a class="dropdown-item" href="{% url 'password_change' %}"><span class="dropdown-icon oi oi-key"></span> Change password</a>
+            <form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}
+              <button type="submit" class="dropdown-item"><span class="dropdown-icon oi oi-account-logout"></span> Logout</button>
+            </form>
+          </div>
+        </div>
+      </header>
+
+      <div class="aside-menu overflow-hidden">
+        <nav id="stacked-menu" class="stacked-menu">
+          <ul class="menu">
+            <li class="menu-item {% if url_name == 'dashboard' %}has-active{% endif %}">
+              <a href="{% url 'dashboard' %}" class="menu-link"><span class="menu-icon fas fa-home"></span> <span class="menu-text">Dashboard</span></a>
+            </li>
+
+            <li class="menu-header">Marketing</li>
+            <li class="menu-item has-child {% if url_name and 'pi_' in url_name %}has-active{% endif %}">
+              <a href="#" class="menu-link"><span class="menu-icon fas fa-file-invoice"></span> <span class="menu-text">Proforma Invoice</span></a>
+              <ul class="menu">
+                <li class="menu-item {% if url_name == 'pi_new' %}has-active{% endif %}"><a href="{% url 'sales:pi_new' %}" class="menu-link">New PI</a></li>
+                <li class="menu-item {% if url_name == 'pi_list' %}has-active{% endif %}"><a href="{% url 'sales:pi_list' %}" class="menu-link">PI List</a></li>
+              </ul>
+            </li>
+            <li class="menu-item has-child">
+              <a href="#" class="menu-link"><span class="menu-icon fas fa-university"></span> <span class="menu-text">LC</span> <span class="badge badge-subtle badge-warning">soon</span></a>
+              <ul class="menu">
+                <li class="menu-item"><a href="/admin/core/lcmaster/" class="menu-link">LC list (admin)</a></li>
+              </ul>
+            </li>
+            <li class="menu-item has-child">
+              <a href="#" class="menu-link"><span class="menu-icon fas fa-truck"></span> <span class="menu-text">Delivery Order</span> <span class="badge badge-subtle badge-warning">soon</span></a>
+              <ul class="menu">
+                <li class="menu-item"><a href="/admin/core/domaster/" class="menu-link">DO list (admin)</a></li>
+                <li class="menu-item"><a href="/admin/core/challanmst/" class="menu-link">Challan list (admin)</a></li>
+              </ul>
+            </li>
+            <li class="menu-item has-child">
+              <a href="#" class="menu-link"><span class="menu-icon fas fa-file-export"></span> <span class="menu-text">Export Documents</span> <span class="badge badge-subtle badge-warning">soon</span></a>
+              <ul class="menu">
+                <li class="menu-item"><a href="/admin/core/billexchange/" class="menu-link">Bill of Exchange (admin)</a></li>
+                <li class="menu-item"><a href="/admin/core/docrec/" class="menu-link">Document Receive (admin)</a></li>
+              </ul>
+            </li>
+
+            <li class="menu-header">Setup</li>
+            <li class="menu-item has-child">
+              <a href="#" class="menu-link"><span class="menu-icon fas fa-database"></span> <span class="menu-text">Master Data</span></a>
+              <ul class="menu">
+                <li class="menu-item"><a href="/admin/core/buyer/" class="menu-link">Buyers</a></li>
+                <li class="menu-item"><a href="/admin/core/bank/" class="menu-link">Banks</a></li>
+                <li class="menu-item"><a href="/admin/core/yarncount/" class="menu-link">Yarn Counts</a></li>
+                <li class="menu-item"><a href="/admin/core/countgroup/" class="menu-link">Count Groups</a></li>
+                <li class="menu-item"><a href="/admin/core/employee/" class="menu-link">Employees</a></li>
+                <li class="menu-item"><a href="/admin/core/companyinfo/" class="menu-link">Company Info</a></li>
+              </ul>
+            </li>
+            {% if user.is_staff %}
+            <li class="menu-item has-child">
+              <a href="#" class="menu-link"><span class="menu-icon oi oi-wrench"></span> <span class="menu-text">Users &amp; Access</span></a>
+              <ul class="menu">
+                <li class="menu-item"><a href="/admin/auth/user/add/" class="menu-link">Create User</a></li>
+                <li class="menu-item"><a href="/admin/auth/user/" class="menu-link">Users</a></li>
+                <li class="menu-item"><a href="/admin/auth/group/" class="menu-link">Roles (Groups)</a></li>
+              </ul>
+            </li>
+            {% endif %}
+            <li class="menu-item">
+              <a href="#" class="menu-link"><span class="menu-icon fas fa-chart-bar"></span> <span class="menu-text">Reports</span> <span class="badge badge-subtle badge-warning">soon</span></a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+      <footer class="aside-footer border-top p-3">
+        <button class="btn btn-light btn-block text-primary" data-toggle="skin">Night mode <i class="fas fa-moon ml-1"></i></button>
+      </footer>
+    </div>
+  </aside>
+  {% endwith %}
+
+  <!-- ===================== MAIN ===================== -->
+  <main class="app-main">
+    <div class="wrapper">
+      <div class="page">
+        <div class="page-inner">
+          {% for m in messages %}
+            <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} alert-dismissible fade show">
+              <button type="button" class="close" data-dismiss="alert">&times;</button>{{ m }}
+            </div>
+          {% endfor %}
+          {% block content %}{% endblock %}
+        </div>
+      </div>
+    </div>
+    <footer class="app-footer">
+      <div class="copyright">{{ company_name }} &copy; {% now "Y" %} &middot; {{ application_title }}</div>
+    </footer>
+  </main>
+</div>
+
+<script src="{% static 'assets/vendor/jquery/jquery.min.js' %}"></script>
+<script src="{% static 'assets/vendor/bootstrap/js/popper.min.js' %}"></script>
+<script src="{% static 'assets/vendor/bootstrap/js/bootstrap.min.js' %}"></script>
+<script src="{% static 'assets/vendor/pace/pace.min.js' %}"></script>
+<script src="{% static 'assets/vendor/stacked-menu/stacked-menu.min.js' %}"></script>
+<script src="{% static 'assets/vendor/perfect-scrollbar/perfect-scrollbar.min.js' %}"></script>
+<script src="{% static 'assets/vendor/flatpickr/flatpickr.min.js' %}"></script>
+<script src="{% static 'assets/vendor/select2/js/select2.min.js' %}"></script>
+<script src="{% static 'assets/javascript/theme.min.js' %}"></script>
+<script>
+  // Searchable dropdowns (replaces Oracle Forms LOVs) for any <select data-lov>
+  function initLov(scope) {
+    $(scope || document).find('select[data-lov]').each(function () {
+      if (!$(this).hasClass('select2-hidden-accessible')) $(this).select2({ width: '100%' });
+    });
+  }
+  $(function () { initLov(); });
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

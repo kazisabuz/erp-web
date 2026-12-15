@@ -53,6 +53,7 @@ TEMPLATES = [{
         "django.template.context_processors.request",
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",
+        "erp_web.context_processors.app_context",
     ]},
 }]
 WSGI_APPLICATION = "erp_web.wsgi.application"
@@ -90,9 +91,15 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]          # Looper theme (from simplesales) lives in static/assets
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "sales:pi_list"
+LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "login"
+
+# --- Branding (shown in header, login page and footer) ---------------------------
+APPLICATION_TITLE = env("APPLICATION_TITLE", "Marketing ERP")
+APPLICATION_SHORT_TITLE = env("APPLICATION_SHORT_TITLE", "S-ERP")
+COMPANY_NAME = env("COMPANY_NAME", "Your Company Ltd.")

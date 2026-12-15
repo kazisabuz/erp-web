@@ -1,12 +1,12 @@
 from django.contrib import admin
-from django.contrib.auth import views as auth_views
 from django.urls import include, path
-from django.views.generic import RedirectView
+
+from sales.views import dashboard
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("login/", auth_views.LoginView.as_view(), name="login"),
-    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    # login/, logout/, password_change/ ... (login page: templates/registration/login.html)
+    path("", include("django.contrib.auth.urls")),
+    path("", dashboard, name="dashboard"),
     path("", include("sales.urls")),
-    path("", RedirectView.as_view(pattern_name="sales:pi_list")),
 ]

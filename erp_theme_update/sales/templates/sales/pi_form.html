@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}{% if pi %}PI {{ pi.pi_number }}{% else %}New PI{% endif %}{% endblock %}
+{% block content %}
+<form method="post" id="pi-form" novalidate>
+  {% csrf_token %}
+
+  <header class="page-title-bar">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item active"><a href="{% url 'sales:pi_list' %}"><i class="breadcrumb-icon fa fa-angle-left mr-2"></i>PI List</a></li>
+      </ol>
+    </nav>
+    <div class="d-md-flex align-items-md-start">
+      <h1 class="page-title mr-sm-auto">{% if pi %}{{ pi.pi_number }}{% else %}New Proforma Invoice{% endif %}</h1>
+      <div class="btn-toolbar">
+        <button type="submit" class="btn btn-primary mr-1"><i class="fas fa-save mr-1"></i> Save <small class="text-white-50">F10</small></button>
+        <a href="{% if pi %}{% url 'sales:pi_edit' pi.pk %}{% else %}{% url 'sales:pi_new' %}{% endif %}" class="btn btn-light mr-1"><i class="fas fa-undo mr-1"></i> Clear</a>
+        {% if pi %}
+          <a href="{% url 'sales:pi_print' pi.pk %}" target="_blank" class="btn btn-light mr-1"><i class="fas fa-print mr-1"></i> Print</a>
+          <button form="revise-form" class="btn btn-warning mr-1"
+                  onclick="return confirm('Create revised PI? Number becomes \'{{ pi.pi_number|escapejs }} (Revised)\' and date becomes today.')"><i class="fas fa-redo mr-1"></i> Revise</button>
+          <button form="delete-form" class="btn btn-danger mr-1" onclick="return confirm('Delete this PI?')"><i class="fas fa-trash mr-1"></i> Delete</button>
+        {% endif %}
+        <a href="{% url 'sales:pi_list' %}" class="btn btn-secondary"><i class="fas fa-sign-out-alt mr-1"></i> Exit</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-section">
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+    <!-- ===== PI_MASTER block ===== -->
+    <div class="card card-fluid">
+      <h6 class="card-header">PI information</h6>
+      <div class="card-body">
+        <div class="form-row">
+          {% for field in form %}
+            <div class="form-group {% if field.name == 'byr_req' or field.name == 'remarks1' or field.name == 'remarks2' or field.name == 'delivery_period' %}col-md-6{% else %}col-md-3{% endif %}">
+              <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+              {{ field }}
+              {% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+          {% endfor %}
+          <div class="form-group col-md-3">
+            <label>Validity date</label>
+            <input id="validity" class="form-control" readonly value="{{ pi.validity_date|date:'d-m-Y'|default:'' }}">
+          </div>
+          <div class="form-group col-md-3">
+            <label>LC No</label>
+            <input class="form-control" readonly value="{{ lc_numbers|join:', ' }}">
+          </div>
+          <div class="col-12"><div id="buyer-remark" class="text-muted small"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PI_DETAILS block ===== -->
+    <div class="card card-fluid">
+      <h6 class="card-header d-flex justify-content-between align-items-center">
+        <span>Yarn details</span>
+        <button type="button" class="btn btn-sm btn-primary" id="add-row"><i class="fas fa-plus mr-1"></i> Add line</button>
+      </h6>
+      {{ formset.management_form }}
+      {% if formset.non_form_errors %}<div class="alert alert-danger m-3">{{ formset.non_form_errors }}</div>{% endif %}
+      <div class="table-responsive">
+        <table class="table table-sm mb-0" id="details">
+          <thead class="thead-light"><tr>
+            <th style="width:34%">Count</th><th class="text-right">Qty (kg)</th><th class="text-right">Unit price</th>
+            <th class="text-right">Bags</th><th style="width:90px">Currency</th><th class="text-right">Total</th><th class="text-center">Delete</th>
+          </tr></thead>
+          <tbody>
+          {% for f in formset %}
+            {% include "sales/_pi_detail_row.html" with f=f %}
+          {% endfor %}
+          </tbody>
+          <tfoot><tr class="font-weight-bold bg-light">
+            <td class="text-right">Total</td><td class="text-right" id="qty-total">0.00</td><td></td><td></td><td></td>
+            <td class="text-right" id="grand-total">0.00</td><td></td>
+          </tr></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</form>
+
+<!-- template for new detail rows -->
+<template id="empty-row">{% include "sales/_pi_detail_row.html" with f=formset.empty_form %}</template>
+
+{% if pi %}
+<form id="revise-form" method="post" action="{% url 'sales:pi_revise' pi.pk %}">{% csrf_token %}</form>
+<form id="delete-form" method="post" action="{% url 'sales:pi_delete' pi.pk %}">{% csrf_token %}</form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(function () {
+  var fmt = function (n) { return n.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
+  var num = function (el) { return parseFloat($(el).val()) || 0; };
+
+  // FORMULA-CALCULATION (TOTAL), G_TOTAL and QNTY_TOTAL
+  function recalc() {
+    var q = 0, g = 0;
+    $('#details tbody .detail-row').each(function () {
+      var qty = num($(this).find('.qty')), price = num($(this).find('.price'));
+      $(this).find('.line-total').text(fmt(qty * price));
+      q += qty; g += qty * price;
+    });
+    $('#qty-total').text(fmt(q));
+    $('#grand-total').text(fmt(g));
+  }
+  $('#details').on('input', '.qty, .price', recalc);
+  recalc();
+
+  // Add detail row from the empty-form template
+  $('#add-row').on('click', function () {
+    var total = $('#id_details-TOTAL_FORMS'), idx = parseInt(total.val(), 10);
+    var html = $('#empty-row').html().replace(/__prefix__/g, idx);
+    var row = $(html).appendTo('#details tbody');
+    total.val(idx + 1);
+    initLov(row);
+    row.find('select').first().select2('open');
+  });
+
+  // Date picker (shows dd-mm-yyyy, sends yyyy-mm-dd)
+  flatpickr('#id_pi_date', { altInput: true, altFormat: 'd-m-Y', dateFormat: 'Y-m-d', onChange: validity });
+
+  // VALIDITY_DATE := PI_DATE + MC_STAT
+  function validity() {
+    var d = $('#id_pi_date').val(), days = parseInt($('#id_mc_stat').val(), 10);
+    if (!d || isNaN(days)) return;
+    var v = new Date(d); v.setDate(v.getDate() + days);
+    $('#validity').val(('0' + v.getDate()).slice(-2) + '-' + ('0' + (v.getMonth() + 1)).slice(-2) + '-' + v.getFullYear());
+  }
+  $('#id_mc_stat').on('input', validity);
+
+  // POST-CHANGE (BUYER_CODE): buyer remark + default negotiating bank
+  $('#id_buyer').on('change', function () {
+    var code = $(this).val();
+    if (!code) return;
+    $.getJSON("{% url 'sales:buyer_info' 'CODE' %}".replace('CODE', encodeURIComponent(code)), function (data) {
+      $('#buyer-remark').text(data.remark ? 'Buyer remark: ' + data.remark : '');
+      var nego = $('#id_nego_bank');
+      if (data.nego_bank && !nego.val()) nego.val(data.nego_bank).trigger('change');
+    });
+  });
+
+  // F10 = save, like Oracle Forms
+  $(document).on('keydown', function (e) {
+    if (e.key === 'F10') { e.preventDefault(); $('#pi-form').trigger('submit'); }
+  });
+});
+</script>
+{% endblock %}

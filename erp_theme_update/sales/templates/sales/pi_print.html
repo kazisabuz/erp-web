@@ -1,0 +1,34 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>PI {{ pi.pi_number }}</title>
+<style>
+  body { font-family: Arial, sans-serif; font-size: 12px; margin: 30px; }
+  h2 { text-align: center; margin: 0 0 15px; }
+  table { width: 100%; border-collapse: collapse; }
+  .grid td, .grid th { border: 1px solid #444; padding: 5px; }
+  .num { text-align: right; }
+  .meta td { padding: 3px 0; }
+  @media print { .noprint { display: none; } }
+</style></head>
+<body>
+<button class="noprint" onclick="window.print()">Print / Save as PDF</button>
+<h2>PROFORMA INVOICE</h2>
+<!-- Layout placeholder: rebuild from PI_m.rep once the .rdf/.rep is converted to XML -->
+<table class="meta">
+  <tr><td><b>PI No:</b> {{ pi.pi_number }}</td><td class="num"><b>Date:</b> {{ pi.pi_date|date:"d-m-Y" }}</td></tr>
+  <tr><td><b>Buyer:</b> {{ pi.buyer.buyer_name|default:"" }}</td><td class="num"><b>Valid until:</b> {{ pi.validity_date|date:"d-m-Y" }}</td></tr>
+  <tr><td><b>Bank:</b> {{ pi.bank|default:"" }}</td><td class="num"><b>Negotiating bank:</b> {{ pi.nego_bank|default:"" }}</td></tr>
+</table>
+<br>
+<table class="grid">
+  <tr><th>#</th><th>Count</th><th>Description</th><th class="num">Qty (kg)</th><th class="num">Unit price</th><th class="num">Amount</th></tr>
+  {% for d in details %}
+  <tr><td>{{ forloop.counter }}</td><td>{{ d.yarn_count.count_name }}</td><td>{{ d.yarn_count.count_details|default:"" }}</td>
+      <td class="num">{{ d.no_of_kg|floatformat:2 }}</td><td class="num">{{ d.unit_price|floatformat:4 }}</td>
+      <td class="num">{{ d.total|default:0|floatformat:2 }}</td></tr>
+  {% endfor %}
+  <tr><th colspan="3" class="num">Total</th><th class="num">{{ total_qty|floatformat:2 }}</th><th></th>
+      <th class="num">{{ total_amount|floatformat:2 }}</th></tr>
+</table>
+{% if pi.remarks1 %}<p><b>Remarks:</b> {{ pi.remarks1 }}</p>{% endif %}
+{% if pi.delivery_period %}<p><b>Delivery:</b> {{ pi.delivery_period }}</p>{% endif %}
+</body></html>
