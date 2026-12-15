@@ -1,0 +1,7 @@
+<div class="form-group row mb-2">
+  <label for="{{ field.id_for_label }}" class="col-sm-{{ lw|default:4 }} col-form-label col-form-label-sm text-sm-right font-weight-bold">{{ field.label }}{% if field.field.required %}<span class="text-danger">*</span>{% endif %} :</label>
+  <div class="col-sm-{{ fw|default:8 }}">
+    {{ field }}
+    {% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+  </div>
+</div>

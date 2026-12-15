@@ -2,8 +2,8 @@
   <td>{{ f.id }}{{ f.yarn_count }}{% for e in f.yarn_count.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
   <td>{{ f.no_of_kg }}{% for e in f.no_of_kg.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
   <td>{{ f.unit_price }}{% for e in f.unit_price.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
-  <td>{{ f.bag }}</td>
   <td>{{ f.curren }}</td>
-  <td class="text-right line-total">0.00</td>
-  <td class="text-center">{% if f.instance.pk %}<div class="custom-control custom-checkbox d-inline-block">{{ f.DELETE }}<label class="custom-control-label" for="{{ f.DELETE.id_for_label }}"></label></div>{% endif %}</td>
+  <td><input class="form-control form-control-sm text-right line-total" readonly tabindex="-1" value="0.00"></td>
+  <td><input class="form-control form-control-sm count-desc" readonly tabindex="-1"></td>
+  <td class="text-center">{% if f.instance.pk %}<div class="custom-control custom-checkbox d-inline-block" title="Delete this line">{{ f.DELETE }}<label class="custom-control-label" for="{{ f.DELETE.id_for_label }}"></label></div>{% endif %}</td>
 </tr>

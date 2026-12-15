@@ -13,7 +13,7 @@ SEARCHABLE = (models.CharField,)
 def make_admin(model):
     fields = [f for f in model._meta.concrete_fields if f.name != "id" and not isinstance(f, models.BinaryField)]
     list_display = [f.name for f in fields[:7]]
-    search = [f.name for f in fields if isinstance(f, SEARCHABLE)][:5]
+    search = [f.name for f in fields if isinstance(f, SEARCHABLE) and (f.max_length or 0) <= 1010]
     fk_names = [f.name for f in fields if f.is_relation]
     return type(f"{model.__name__}Admin", (admin.ModelAdmin,), {
         "list_display": list_display,

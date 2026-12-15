@@ -12,6 +12,7 @@
 <body>
 <button class="noprint" onclick="window.print()">Print / Save as PDF</button>
 <h2>PROFORMA INVOICE</h2>
+<p style="text-align:center;margin-top:-10px">{% if variant == "sight" %}Payment: At Sight{% else %}Payment: 150/180 days deferred{% endif %}</p>
 <!-- Layout placeholder: rebuild from PI_m.rep once the .rdf/.rep is converted to XML -->
 <table class="meta">
   <tr><td><b>PI No:</b> {{ pi.pi_number }}</td><td class="num"><b>Date:</b> {{ pi.pi_date|date:"d-m-Y" }}</td></tr>

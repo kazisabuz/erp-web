@@ -6,7 +6,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from core.models import Buyer, PiMaster
+from core.models import Buyer, PiMaster, YarnCount
 
 from . import services
 from .forms import PiDetailFormSet, PiMasterForm
@@ -42,8 +42,9 @@ def pi_edit(request, pk=None):
         form = PiMasterForm(instance=pi)
         formset = PiDetailFormSet(instance=pi or PiMaster())
     lc_numbers = services.lc_numbers_for_pi(pi.pi_number) if pi else []
-    return render(request, "sales/pi_form.html",
-                  {"form": form, "formset": formset, "pi": pi, "lc_numbers": lc_numbers})
+    count_info = dict(YarnCount.objects.values_list("count_code", "count_details"))   # Description column
+    return render(request, "sales/pi_form.html", {"form": form, "formset": formset, "pi": pi,
+                                                  "lc_numbers": lc_numbers, "count_info": count_info})
 
 
 @login_required
@@ -78,8 +79,10 @@ def pi_print(request, pk):
     """Replaces Run_product(REPORTS,'PI_m.rep', P_1 => PI_NUMBER). Browser Print -> PDF."""
     pi = get_object_or_404(PiMaster.objects.select_related("buyer", "bank", "nego_bank"), pk=pk)
     qty, amount = services.totals(pi)
+    variant = "sight" if request.GET.get("type") == "sight" else "deferred"   # At Sight / 150-180 days
     return render(request, "sales/pi_print.html", {
-        "pi": pi, "details": pi.details.select_related("yarn_count"), "total_qty": qty, "total_amount": amount})
+        "pi": pi, "details": pi.details.select_related("yarn_count"), "total_qty": qty, "total_amount": amount,
+        "variant": variant})
 
 
 @login_required
