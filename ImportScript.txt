@@ -1,0 +1,19 @@
+CREATE ROLE "keepermig"
+  PASSWORD 'keepermig'
+  SUPERUSER
+  NOINHERIT
+  CREATEROLE
+  REPLICATION
+  LOGIN
+  CREATEDB;
+ 
+GRANT postgres TO "keepermig" WITH ADMIN OPTION
+
+CREATE SCHEMA keepermig AUTHORIZATION keepermig
+
+CREATE DATABASE "keepermig"
+  OWNER = keepermig
+  ENCODING = 'UTF8'
+  CONNECTION LIMIT = - 1
+ 
+psql -U postgres keepermig < keepermig.sql

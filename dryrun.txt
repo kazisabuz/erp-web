@@ -1,0 +1,117 @@
+BANK                          116 rows
+BANK_TYPE_INFO                  2 rows
+BUYER                         361 rows
+COUNT                          69 rows
+COUNT_GROUP                     6 rows
+GROUP_INFO                      2 rows
+EMPLOYEE                        4 rows
+EMP_INFO                        6 rows
+COMPANY_INFO                    1 rows
+COMP_LOGO                       1 rows
+COND_INFO                       1 rows
+ORD_MONTH                      12 rows
+FAC_VAHICL_INFO                15 rows
+VAHICLE_INFO                    2 rows
+PI_MASTER                    1234 rows
+PI_DETAILS                   1776 rows
+AD_PI_DETAILS                1075 rows
+REP_COUNT                       2 rows
+VAL_PI                          0 rows
+LC_MASTER                     555 rows
+LC_DETAIL                     624 rows
+LC_AMNT_DTL                     0 rows
+LC_DEL                        408 rows
+DO_MASTER                     691 rows
+DO_DETAIL                    1055 rows
+DO_COUNT_CH_DT                891 rows
+DO_EXTRA                        0 rows
+TEMP_DO                       292 rows
+APPROV_STATUS                   2 rows
+BILL_MASTER                 13103 rows
+BILL_DET                    90639 rows
+BILL_DETAIL                 48785 rows
+BILL_EXCHANGE                 410 rows
+BILL_EXCHANGE_DET             602 rows
+DOC_REC                        47 rows
+DOC_PI                        431 rows
+MONTHLY_STATEMENT               0 rows
+BANK_FORCAST_MST                0 rows
+MC_BOOKING                     41 rows
+MCN_BK_MASTER                  12 rows
+MCN_BK_MST                    249 rows
+MCN_BK_DTL                      0 rows
+MCN_BK_DTL_DTL               1312 rows
+COMP_DTL                      111 rows
+UNIT_DTL                      110 rows
+MCN_BK_STAT                    41 rows
+REVS_MCN_BK_MASTER              1 rows
+REVS_MCN_BK_MST                 1 rows
+REVS_MCN_BK_DTL                 1 rows
+REVS_MCN_BK_DTL_DTL             3 rows
+REVS_COMP_DTL                   0 rows
+REVS_UNIT_DTL                   0 rows
+SKFL_REQ_MAST                 812 rows
+SKFL_MCN_BK_MST                 3 rows
+SKFL_REQ_COUNT_DTL           1047 rows
+SKFL_COMP_DTL                  46 rows
+SKFL_UNIT_DTL                  46 rows
+RV_SKFL_MCN_BK_MST              0 rows
+RV_SKFL_REQ_COUNT_DTL          14 rows
+RV_SKFL_COMP_DTL                0 rows
+RV_SKFL_UNIT_DTL                0 rows
+MCN_PROD                      272 rows
+UNIT_PROD                     300 rows
+COMP_TARGT                      0 rows
+COUNT_STOCK_MST                19 rows
+COUNT_STOCK_DTL               399 rows
+PER_DAY_PROD_MST                3 rows
+PER_DAY_PROD_DTL                7 rows
+ORDER_COLLEC_MST                3 rows
+ORDER_COLLEC_DTL               30 rows
+ORD_COLL_STAT                   5 rows
+OUT_OP_BAL                      6 rows
+PI_PROD_MST                     0 rows
+PI_PROD_DTL                     0 rows
+CHALLAN_MST                  2051 rows
+CHALLAN_DTL                  2881 rows
+TRIP_MST                      285 rows
+TRIP_DTL                      881 rows
+VAHICLE_MST                     1 rows
+VAHICLE_DTL                     2 rows
+
+DRY RUN - everything rolled back, nothing saved.
+
+===== REPORT =====
+BUYER
+       378  placeholder rows created (UNKNOWN <code>)   e.g. 36, 47, 201, 331, 77, 17, 88, 110
+PI_MASTER
+         1  BUYER_CODE code missing in BUYER -> placeholder created   e.g. 36
+         1  skipped duplicate PI_NUMBER (first row kept)   e.g. MCTM/YARN-2013/586
+PI_DETAILS
+        40  skipped orphan: PI_NUMBER not found in PI_MASTER   e.g. MCTM/YARN-2013/152, MCTM/YARN-2013/177, MCTM/YARN-2013/003, MCTM/YARN-2013/012, MCTM/YARN-2013/018 (Revised), MCTM/YARN-2013/031 (Revised), MCTM/YARN-2013/098, MCTM/YARN-2013/099 (Revised)
+LC_MASTER
+         2  BUYER_CODE code missing in BUYER -> placeholder created   e.g. 47, 201
+LC_DETAIL
+        90  skipped orphan: LC_NUMBER not found in LC_MASTER   e.g. 094713040001, 003313040005, 094713040002, 187713040007, 100313040007, 088813040004, 195713040004, 133513040008
+DO_MASTER
+         1  BUYER_CODE code missing in BUYER -> placeholder created   e.g. 331
+DO_DETAIL
+        65  skipped orphan: DO_CODE not found in DO_MASTER   e.g. 1, 18, 168, 171, 208, 207, 251, 270
+         1  skipped: empty DO_CODE (required)
+DO_COUNT_CH_DT
+        32  skipped orphan: CH_DO_CODE not found in DO_MASTER   e.g. 208, 301, 476, 492, 493, 548, 549, 552
+BILL_MASTER
+       374  BUYER_CODE code missing in BUYER -> placeholder created   e.g. 77, 17, 88, 110, 104, 276, 299, 303
+BILL_DET
+        31  skipped orphan: INV_CODE not found in BILL_MASTER   e.g. 587, 1282, 3416
+BILL_DETAIL
+         1  skipped: empty INV_CODE (required)
+       756  COUNT_CODE code missing in COUNT -> placeholder created   e.g. 72, 86, 85, 73, 75, 79, 89, 71
+         6  skipped orphan: INV_CODE not found in BILL_MASTER   e.g. 587, 1282, 3416
+COUNT
+       756  placeholder rows created (UNKNOWN <code>)   e.g. 72, 86, 85, 73, 75, 79, 89, 71
+BILL_EXCHANGE
+         2  skipped duplicate INV_NO (first row kept)   e.g. MCTM/EX.YARN/2013/384, MCTM/EX.YARN/2013/613(A)
+BILL_EXCHANGE_DET
+         3  skipped orphan: INV_NO not found in BILL_EXCHANGE   e.g. MCTM/EX.YARN/2013/1656, MCTM/EX.YARN/2013/0101, MCTM/EX.YARN/2013/230
+Done.

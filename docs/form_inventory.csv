@@ -1,0 +1,164 @@
+form,module_group,has_fmb_source,has_fmx,note
+accounts_receivable_details,Report launcher,False,True,NO SOURCE - logic must be re-specified
+adj_do_entry,Delivery Order,True,True,
+Adv_do_FORM,Delivery Order,True,True,
+advance_ad_statment_pr,Report launcher,True,True,
+advance_del_local_pr,Report launcher,True,True,
+advance_del_statment_pr,Report launcher,True,True,
+advance_stat_PR,Report launcher,False,True,NO SOURCE - logic must be re-specified
+ADVCED_DO,Delivery Order,True,True,
+all_doc_fr,Report launcher,True,True,
+AMNT_LC_ENTRY,LC,False,True,NO SOURCE - logic must be re-specified
+awaiting_bank_doc_fr,Report launcher,True,True,
+Awaiting_doc_receive,Delivery Order,True,True,
+Backup,System / security,False,True,NO SOURCE - logic must be re-specified
+BANK,Master data,False,True,NO SOURCE - logic must be re-specified
+bank-INFO,Master data,False,True,NO SOURCE - logic must be re-specified
+Bank_DOCS_ENTRY,Delivery Order,True,True,
+BANK_FORM,Master data,True,True,
+BANK_INFO,Master data,True,True,
+bank_mat_del_fr,Report launcher,True,True,
+BANK_PEND_DOCS_ENTRY,Delivery Order,True,True,
+BANK_WISE_ACCEPT_PR,Report launcher,True,True,
+BANK_WISE_Pending_PR,Report launcher,True,True,
+bank_wise_pi_stat_pr,Report launcher,False,True,NO SOURCE - logic must be re-specified
+bill_enrty,Export docs / bill / realisation,False,True,NO SOURCE - logic must be re-specified
+BILL_ENTRY,Export docs / bill / realisation,True,True,
+Bill_statment_pr,Report launcher,False,True,NO SOURCE - logic must be re-specified
+BUYER,Master data,False,True,NO SOURCE - logic must be re-specified
+Buyer_Nature_FORM,Master data,False,True,NO SOURCE - logic must be re-specified
+Buyer_wise_accept_pr,Report launcher,True,True,
+Buyer_wise_doc_rep_fr,Report launcher,True,True,
+BUYR_profile_PR,Report launcher,False,True,NO SOURCE - logic must be re-specified
+byer_inf,Master data,True,True,
+cash_do_rep_fr,Report launcher,True,True,
+CHALLAN_BILL,Challan / factory,False,True,NO SOURCE - logic must be re-specified
+challan_cancle_PR,Report launcher,False,True,NO SOURCE - logic must be re-specified
+challan_COM_WITHOUT_BILL,Challan / factory,False,True,NO SOURCE - logic must be re-specified
+challan_WITHOUT_BILL,Challan / factory,False,True,NO SOURCE - logic must be re-specified
+company_info,Master data,False,True,NO SOURCE - logic must be re-specified
+condition,Master data,False,True,NO SOURCE - logic must be re-specified
+COUNT,Master data,False,True,NO SOURCE - logic must be re-specified
+count_group,Master data,False,True,NO SOURCE - logic must be re-specified
+count_group_fr,Report launcher,True,True,
+count_group_rep_fr,Report launcher,True,True,
+count_group_up_fr,Report launcher,True,True,
+count_info,Master data,True,True,
+CREDIT_DO_ENTRY,Delivery Order,True,True,
+CREDIT_DO_ENTRY1,Delivery Order,True,True,possible old/duplicate version - confirm if still used
+daily_del_statment_pr,Report launcher,True,True,
+daily_del_statment_pr_up,Report launcher,True,True,
+Defult_Buyer_entry,Master data,True,True,
+DEL_STAT_CNT_GOUP_PR,Report launcher,False,True,NO SOURCE - logic must be re-specified
+del_stat_pr_upgr,Report launcher,True,True,
+del_state_pr,Report launcher,True,True,
+del_statment_pr,Report launcher,True,True,
+delivery_stat_buyr_wis_pr,Report launcher,False,True,NO SOURCE - logic must be re-specified
+delivery_statment_pr,Report launcher,False,True,NO SOURCE - logic must be re-specified
+Delivery_transfer_pr,Report launcher,False,True,NO SOURCE - logic must be re-specified
+DO,Delivery Order,False,True,NO SOURCE - logic must be re-specified
+do_entry,Delivery Order,True,True,
+do_entry1,Delivery Order,False,True,possible old/duplicate version - confirm if still used; NO SOURCE - logic must be re-specified
+do_entry_CASH,Delivery Order,True,True,
+DO_REMARKS,Delivery Order,True,True,
+do_report_FORM,Report launcher,True,True,
+do_status_pr,Report launcher,False,True,NO SOURCE - logic must be re-specified
+doc_daily_rcv,Report launcher,True,True,
+DOC_PEND_BUYR_PR,Report launcher,True,True,
+DOC_REC,Delivery Order,False,True,NO SOURCE - logic must be re-specified
+doc_receive_fr,Report launcher,True,True,
+doc_state_pr,Report launcher,True,True,
+emp_del_stat_PR,Report launcher,False,True,NO SOURCE - logic must be re-specified
+EMPLOYEE,Master data,False,True,NO SOURCE - logic must be re-specified
+EMPLOYEE_INFO,Master data,True,True,
+exchange,Export docs / bill / realisation,True,True,
+exchange1,Export docs / bill / realisation,False,True,possible old/duplicate version - confirm if still used; NO SOURCE - logic must be re-specified
+fac_challan_entry,Challan / factory,False,True,NO SOURCE - logic must be re-specified
+fac_stock,Challan / factory,False,True,NO SOURCE - logic must be re-specified
+FINAL_PAYMENT_del_fr,Report launcher,True,True,
+group_name,Master data,False,True,NO SOURCE - logic must be re-specified
+home_page,System / security,True,True,
+hq_challan_entry,Challan / factory,True,True,
+INSTACE_LC_FR,Report launcher,True,True,
+LC,LC,False,True,NO SOURCE - logic must be re-specified
+LC_AUDIT,LC,False,True,NO SOURCE - logic must be re-specified
+LC_CAN_ENTRY,LC,True,True,
+LC_del_with_buyr_PR,Report launcher,True,True,
+LC_ENTRY,LC,True,True,
+LC_ENTRY_amt,LC,True,True,
+LC_register,Report launcher,True,True,
+LC_STAT_bank,Report launcher,True,True,
+LC_STAT_LIBOR_TNR_PR,Report launcher,True,True,
+lc_statment_count_wise_pr,Report launcher,True,True,
+LC_STATMENT_DETAILS_PR,Report launcher,True,True,
+lc_statment_lc_wise_pr,Report launcher,True,True,
+LC_STATMENT_PR,Report launcher,True,True,
+LC_STATMENT_PREV_PR,Report launcher,False,True,NO SOURCE - logic must be re-specified
+LC_STATMENT_RELIACE,Report launcher,True,True,
+LC_STATMENT_UP,Report launcher,True,True,
+LC_STATMENT_UP1,Report launcher,True,True,possible old/duplicate version - confirm if still used
+lc_top_sheet_lc_wise_pr,Report launcher,True,True,
+LC_UP_ENTRY,LC,True,True,
+LOG,System / security,False,True,NO SOURCE - logic must be re-specified
+LOGIN,System / security,False,True,NO SOURCE - logic must be re-specified
+M_DOCS_ENTRY,Delivery Order,True,True,
+mc_bk_up,Machine booking / production,False,True,NO SOURCE - logic must be re-specified
+MC_BK_UP_UP,Machine booking / production,False,True,NO SOURCE - logic must be re-specified
+MC_BK_UP_UP_RESV,Machine booking / production,False,True,NO SOURCE - logic must be re-specified
+MC_BOOKING,Machine booking / production,False,True,NO SOURCE - logic must be re-specified
+MCN_BK_REVS,Machine booking / production,False,True,NO SOURCE - logic must be re-specified
+Mis_rep_fr,Report launcher,False,True,NO SOURCE - logic must be re-specified
+MODULE2,System / security,False,True,NO SOURCE - logic must be re-specified
+monthly_doc_receive,Report launcher,True,True,
+MONTHLY_SALES_STAT_PR,Report launcher,True,True,
+monthly_stat_reconslation_pr,Report launcher,True,True,
+no_do_fac_challan_entry,Delivery Order,False,True,NO SOURCE - logic must be re-specified
+PASSWORD,System / security,False,True,NO SOURCE - logic must be re-specified
+PAY_DOCS_ENTRY,Delivery Order,True,True,
+PAYMENT_del_fr,Report launcher,True,True,
+payment_truker_pr,Report launcher,False,True,NO SOURCE - logic must be re-specified
+PEND_DOCS_ENTRY,Delivery Order,True,True,
+PEND_DOCS_ENTRY_old,Delivery Order,True,False,possible old/duplicate version - confirm if still used
+PEND_DOCS_ENTRY_Revise,Delivery Order,False,True,possible old/duplicate version - confirm if still used; NO SOURCE - logic must be re-specified
+PI,PI (Proforma Invoice),False,True,NO SOURCE - logic must be re-specified
+PI_AUDIT,PI (Proforma Invoice),False,True,NO SOURCE - logic must be re-specified
+PI_ENTRY,PI (Proforma Invoice),True,True,
+PI_ENTRY1,PI (Proforma Invoice),True,True,possible old/duplicate version - confirm if still used
+PI_ENTRY_old,PI (Proforma Invoice),True,True,possible old/duplicate version - confirm if still used
+PI_ENTRY_SAVE,PI (Proforma Invoice),True,True,possible old/duplicate version - confirm if still used
+Pi_info,PI (Proforma Invoice),False,True,NO SOURCE - logic must be re-specified
+pi_status,Report launcher,False,True,NO SOURCE - logic must be re-specified
+pi_status_pr,Report launcher,False,True,NO SOURCE - logic must be re-specified
+Prev_advance_del_statment_pr,Report launcher,False,True,NO SOURCE - logic must be re-specified
+production_per_day,Machine booking / production,False,True,NO SOURCE - logic must be re-specified
+RCV_DOCS_ENTRY,Delivery Order,True,True,
+Realise_ENTRY,Export docs / bill / realisation,True,False,
+REFRESH,System / security,False,True,NO SOURCE - logic must be re-specified
+Relice_ENTRY,Export docs / bill / realisation,True,True,
+Relice_ENTRY_old,Export docs / bill / realisation,True,True,possible old/duplicate version - confirm if still used
+Revised_PI_ENTRY,PI (Proforma Invoice),True,True,
+skfl_del_stat_pr,Report launcher,False,True,NO SOURCE - logic must be re-specified
+SKFL_MCN_BK,Machine booking / production,False,True,NO SOURCE - logic must be re-specified
+skfl_mcn_bk_revs,Machine booking / production,False,True,NO SOURCE - logic must be re-specified
+SKFL_REQ,Machine booking / production,False,True,NO SOURCE - logic must be re-specified
+skfl_req_stat_count_wise_pr,Report launcher,False,True,NO SOURCE - logic must be re-specified
+SMS_000,SMS / notifications,False,True,NO SOURCE - logic must be re-specified
+SMS_10,SMS / notifications,False,True,NO SOURCE - logic must be re-specified
+SMS_15,SMS / notifications,False,True,NO SOURCE - logic must be re-specified
+SMS_16,SMS / notifications,False,True,NO SOURCE - logic must be re-specified
+SMS_20,SMS / notifications,False,True,NO SOURCE - logic must be re-specified
+SMS_5,SMS / notifications,False,True,NO SOURCE - logic must be re-specified
+SMS_DEL,SMS / notifications,False,True,NO SOURCE - logic must be re-specified
+SMS_DOC_SUB,SMS / notifications,False,True,NO SOURCE - logic must be re-specified
+SMS_MC_BOOK,SMS / notifications,False,True,NO SOURCE - logic must be re-specified
+SMS_PILC,SMS / notifications,False,True,NO SOURCE - logic must be re-specified
+SMS_rEPORT,SMS / notifications,False,True,NO SOURCE - logic must be re-specified
+TRIP_PLANERS,Challan / factory,False,True,NO SOURCE - logic must be re-specified
+update,System / security,True,False,
+USER_LOGON,System / security,True,True,
+VALID_INVALID_BUYER_WS_PR,Report launcher,False,True,NO SOURCE - logic must be re-specified
+VALID_INVALID_COUNT_WS_PR,Report launcher,False,True,NO SOURCE - logic must be re-specified
+VALID_INVALID_PI_STAT_PR,Report launcher,True,True,
+YEARLY _PI,Report launcher,True,False,
+YEARLY _PI_STATUS_PR,Report launcher,True,True,
+YEARLY PI,Report launcher,True,False,

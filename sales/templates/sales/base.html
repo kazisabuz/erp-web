@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Marketing ERP{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.bootstrap5.min.css" rel="stylesheet">
+  <style>
+    body { background:#f5f6f8; }
+    .card { border:0; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+    .table td, .table th { vertical-align: middle; }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-expand navbar-dark bg-dark mb-3">
+  <div class="container-fluid">
+    <a class="navbar-brand" href="{% url 'sales:pi_list' %}">Marketing ERP</a>
+    <ul class="navbar-nav me-auto">
+      <li class="nav-item"><a class="nav-link" href="{% url 'sales:pi_list' %}">PI</a></li>
+      <li class="nav-item"><a class="nav-link disabled" href="#">LC</a></li>
+      <li class="nav-item"><a class="nav-link disabled" href="#">Delivery Order</a></li>
+      <li class="nav-item"><a class="nav-link" href="/admin/">Master data</a></li>
+    </ul>
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'logout' %}" class="d-flex">{% csrf_token %}
+        <span class="navbar-text me-3">{{ user.username }}</span>
+        <button class="btn btn-sm btn-outline-light">Logout</button>
+      </form>
+    {% endif %}
+  </div>
+</nav>
+<main class="container-fluid px-4">
+  {% for m in messages %}
+    <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} alert-dismissible fade show">
+      {{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

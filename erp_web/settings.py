@@ -1,0 +1,98 @@
+"""
+Django settings for the Marketing ERP web app.
+Secrets and DB details come from environment variables / a .env file - never hard-code them.
+"""
+import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def env(name, default=None):
+    return os.environ.get(name, default)
+
+
+# Load a local .env file if python-dotenv is installed (optional)
+try:
+    from dotenv import load_dotenv
+    load_dotenv(BASE_DIR / ".env")
+except ImportError:
+    pass
+
+SECRET_KEY = env("DJANGO_SECRET_KEY", "change-me-in-.env")
+DEBUG = env("DJANGO_DEBUG", "1") == "1"
+ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "core",
+    "sales",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "erp_web.urls"
+TEMPLATES = [{
+    "BACKEND": "django.template.backends.django.DjangoTemplates",
+    "DIRS": [BASE_DIR / "templates"],
+    "APP_DIRS": True,
+    "OPTIONS": {"context_processors": [
+        "django.template.context_processors.request",
+        "django.contrib.auth.context_processors.auth",
+        "django.contrib.messages.context_processors.messages",
+    ]},
+}]
+WSGI_APPLICATION = "erp_web.wsgi.application"
+
+# --- PostgreSQL (main database) ----------------------------------------------
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": env("PG_DB", "erp"),
+        "USER": env("PG_USER", "erp"),
+        "PASSWORD": env("PG_PASSWORD", ""),
+        "HOST": env("PG_HOST", "localhost"),
+        "PORT": env("PG_PORT", "5432"),
+        "CONN_MAX_AGE": 60,
+    }
+}
+
+# --- Old Oracle database: used ONLY by `python manage.py import_oracle` ------
+# Nothing else reads from it. Remove these lines once the migration is finished.
+ORACLE_SOURCE = {
+    "dsn": env("ORACLE_DSN", ""),            # e.g. 192.168.1.10:1521/ORCL
+    "user": env("ORACLE_USER", ""),
+    "password": env("ORACLE_PASSWORD", ""),
+    # Oracle 11g or older needs "thick" mode + Oracle Instant Client folder:
+    "client_lib_dir": env("ORACLE_CLIENT_LIB", ""),  # e.g. C:\oracle\instantclient_19_25
+}
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+]
+
+LANGUAGE_CODE = "en-us"
+TIME_ZONE = "Asia/Dhaka"
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "sales:pi_list"
+LOGOUT_REDIRECT_URL = "login"
