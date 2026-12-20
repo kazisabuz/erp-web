@@ -1,0 +1,8 @@
+<tr class="s-row">
+  {% for fld in f.visible_fields %}{% if fld.name != "DELETE" %}
+  <td>{% if forloop.first %}{% for h in f.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ fld }}{% for e in fld.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
+  {% endif %}{% endfor %}
+  {% for name, label, expr in calc %}<td><input class="form-control form-control-sm text-right display-field calc c-{{ name }}" data-expr="{{ expr }}" readonly tabindex="-1"></td>{% endfor %}
+  {% if has_drill %}<td class="text-center">{% if drill %}<a href="{{ drill }}" class="btn btn-sm btn-light py-0" title="Open the next level">Open <i class="fas fa-angle-right"></i></a>{% endif %}</td>{% endif %}
+  <td class="text-center">{% if f.instance.pk %}<div class="custom-control custom-checkbox d-inline-block" title="Delete line">{{ f.DELETE }}<label class="custom-control-label" for="{{ f.DELETE.id_for_label }}"></label></div>{% endif %}</td>
+</tr>

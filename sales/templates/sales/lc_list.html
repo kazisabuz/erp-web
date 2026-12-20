@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}L/C List{% endblock %}
+{% block content %}
+<header class="page-title-bar">
+  <div class="d-flex justify-content-between align-items-center">
+    <h1 class="page-title">L/C List</h1>
+    <a href="{% url 'sales:lc_new' %}" class="btn btn-primary"><i class="fas fa-plus mr-1"></i> New L/C</a>
+  </div>
+</header>
+<div class="page-section">
+  <div class="card card-fluid">
+    <div class="card-header">
+      <form method="get">
+        <div class="input-group input-group-alt">
+          <div class="input-group-prepend"><span class="input-group-text"><span class="oi oi-magnifying-glass"></span></span></div>
+          <input name="q" value="{{ q }}" class="form-control" placeholder="Search by L/C number, serial no., buyer, bank, company, PI or master L/C..." autofocus>
+          <div class="input-group-append"><button class="btn btn-secondary">Search</button></div>
+        </div>
+      </form>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead class="thead-light"><tr>
+          <th>Sl No</th><th>Company</th><th>L/C Number</th><th>L/C Date</th><th>Buyer</th><th class="text-right">L/C Value</th><th>Expiry</th><th>Status</th>
+        </tr></thead>
+        <tbody>
+        {% for lc in page %}
+          <tr>
+            <td>{{ lc.sl_no|default_if_none:"" }}</td>
+            <td>{{ lc.company_name }}</td>
+            <td><a href="{% url 'sales:lc_edit' lc.pk %}" class="font-weight-bold">{{ lc.lc_number }}</a></td>
+            <td>{{ lc.lc_date|date:"d-m-Y" }}</td>
+            <td>{{ lc.buyer.buyer_name|default:"" }}</td>
+            <td class="text-right">{{ lc.lc_value|default_if_none:0|floatformat:2|intcomma }} {{ lc.curren }}</td>
+            <td>{{ lc.expire_date|date:"d-m-Y" }}</td>
+            <td>{% if lc.status == 'VA' %}<span class="badge badge-subtle badge-success">Valid</span>
+                {% elif lc.status == 'IN' %}<span class="badge badge-subtle badge-danger">Expired</span>
+                {% elif lc.status %}<span class="badge badge-subtle badge-secondary">{{ lc.status }}</span>{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No L/C found.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page.has_other_pages %}
+    <div class="card-footer">
+      <ul class="pagination justify-content-center mb-0">
+        {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?q={{ q|urlencode }}&page={{ page.previous_page_number }}">&laquo; Previous</a></li>{% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page.number }} of {{ page.paginator.num_pages }} ({{ page.paginator.count }} L/Cs)</span></li>
+        {% if page.has_next %}<li class="page-item"><a class="page-link" href="?q={{ q|urlencode }}&page={{ page.next_page_number }}">Next &raquo;</a></li>{% endif %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

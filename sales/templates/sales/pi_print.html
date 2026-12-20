@@ -1,35 +1,154 @@
-<!doctype html>
-<html><head><meta charset="utf-8"><title>PI {{ pi.pi_number }}</title>
+{% load humanize %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PI {{ pi.pi_number }}</title>
 <style>
-  body { font-family: Arial, sans-serif; font-size: 12px; margin: 30px; }
-  h2 { text-align: center; margin: 0 0 15px; }
-  table { width: 100%; border-collapse: collapse; }
-  .grid td, .grid th { border: 1px solid #444; padding: 5px; }
-  .num { text-align: right; }
-  .meta td { padding: 3px 0; }
-  @media print { .noprint { display: none; } }
-</style></head>
+  @page { size: A4; margin: 0; }   /* margin 0 = browser prints no date/title/URL header & footer */
+  * { box-sizing: border-box; }
+  body { font-family: "Book Antiqua", "Palatino Linotype", Palatino, Georgia, serif; font-size: 11.5px; color: #000; margin: 0; background: #e9ecef; }
+  .sheet { width: 210mm; min-height: 297mm; margin: 10px auto; padding: 12mm 12mm 14mm 14mm; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.25); }
+  .toolbar { text-align: center; padding: 10px; font-family: Arial, sans-serif; }
+  .toolbar button { font-size: 14px; padding: 6px 18px; cursor: pointer; }
+  @media print { body { background: #fff; } .sheet { margin: 0; padding: 12mm 12mm 14mm 14mm; box-shadow: none; width: auto; min-height: 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; } .toolbar { display: none; } }
+
+  .head { display: flex; align-items: center; border-bottom: 2px solid #000; padding-bottom: 6px; }
+  .head .logo { width: 80px; height: 70px; object-fit: contain; margin-right: 12px; }
+  .head .co { flex: 1; text-align: center; }
+  .co-name { font-size: 22px; font-weight: bold; letter-spacing: .5px; }
+  .co-line { font-size: 10.5px; }
+  .title { text-align: center; margin: 10px 0 8px; }
+  .title span { display: inline-block; border: 1.5px solid #000; padding: 3px 26px; font-size: 17px; font-weight: bold; letter-spacing: 1px; }
+  .meta { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .meta .to { width: 58%; }
+  .meta table td { padding: 1px 4px; vertical-align: top; }
+  .meta .lbl { font-weight: bold; white-space: nowrap; }
+  .grid { width: 100%; border-collapse: collapse; margin: 6px 0; }
+  .grid th, .grid td { border: 1px solid #000; padding: 4px 5px; vertical-align: top; }
+  .grid th { background: #eee; text-align: center; }
+  .r { text-align: right; } .c { text-align: center; }
+  .words { margin: 4px 0 10px; font-weight: bold; }
+  .terms { width: 100%; border-collapse: collapse; }
+  .terms td { padding: 2px 4px; vertical-align: top; }
+  .terms { counter-reset: term; } .terms tr { counter-increment: term; } .terms .no::before { content: counter(term) "."; }
+  .terms .no { width: 22px; } .terms .lbl { width: 125px; font-weight: bold; white-space: nowrap; } .terms .colon { width: 10px; }
+  .sign { display: flex; justify-content: space-between; margin-top: 55px; }
+  .sign div { width: 42%; text-align: center; border-top: 1px solid #000; padding-top: 4px; }
+  .foot { margin-top: 18px; border-top: 1px solid #999; padding-top: 4px; font-size: 10px; text-align: center; }
+</style>
+</head>
 <body>
-<button class="noprint" onclick="window.print()">Print / Save as PDF</button>
-<h2>PROFORMA INVOICE</h2>
-<p style="text-align:center;margin-top:-10px">{% if variant == "sight" %}Payment: At Sight{% else %}Payment: 150/180 days deferred{% endif %}</p>
-<!-- Layout placeholder: rebuild from PI_m.rep once the .rdf/.rep is converted to XML -->
-<table class="meta">
-  <tr><td><b>PI No:</b> {{ pi.pi_number }}</td><td class="num"><b>Date:</b> {{ pi.pi_date|date:"d-m-Y" }}</td></tr>
-  <tr><td><b>Buyer:</b> {{ pi.buyer.buyer_name|default:"" }}</td><td class="num"><b>Valid until:</b> {{ pi.validity_date|date:"d-m-Y" }}</td></tr>
-  <tr><td><b>Bank:</b> {{ pi.bank|default:"" }}</td><td class="num"><b>Negotiating bank:</b> {{ pi.nego_bank|default:"" }}</td></tr>
-</table>
-<br>
-<table class="grid">
-  <tr><th>#</th><th>Count</th><th>Description</th><th class="num">Qty (kg)</th><th class="num">Unit price</th><th class="num">Amount</th></tr>
-  {% for d in details %}
-  <tr><td>{{ forloop.counter }}</td><td>{{ d.yarn_count.count_name }}</td><td>{{ d.yarn_count.count_details|default:"" }}</td>
-      <td class="num">{{ d.no_of_kg|floatformat:2 }}</td><td class="num">{{ d.unit_price|floatformat:4 }}</td>
-      <td class="num">{{ d.total|default:0|floatformat:2 }}</td></tr>
-  {% endfor %}
-  <tr><th colspan="3" class="num">Total</th><th class="num">{{ total_qty|floatformat:2 }}</th><th></th>
-      <th class="num">{{ total_amount|floatformat:2 }}</th></tr>
-</table>
-{% if pi.remarks1 %}<p><b>Remarks:</b> {{ pi.remarks1 }}</p>{% endif %}
-{% if pi.delivery_period %}<p><b>Delivery:</b> {{ pi.delivery_period }}</p>{% endif %}
-</body></html>
+<div class="toolbar"><button onclick="window.print()">Print / Save as PDF</button></div>
+
+<div class="sheet">
+  <!-- ===== Company header (COMPANY_INFO + COMP_LOGO) ===== -->
+  <div class="head">
+    {% if has_logo %}<img class="logo" src="{% url 'sales:company_logo' %}" alt="">{% endif %}
+    <div class="co">
+      <div class="co-name">{{ company.com_name|upper|default:txt.SIGNING_COMPANY|upper }}</div>
+      <div class="co-line">{% if company.address and ":" in company.address|slice:":25" %}{{ company.address }}{% else %}<b>Corporate Office :</b> {{ company.address|default:txt.CORPORATE_OFFICE }}{% endif %}</div>
+      <div class="co-line">
+        {% if company.phone %}Phone : {{ company.phone }}{% endif %}
+        {% if company.fax %}&nbsp;&nbsp;Fax : {{ company.fax }}{% endif %}
+        {% if company.email %}&nbsp;&nbsp;Email : {{ company.email }}{% endif %}
+      </div>
+    </div>
+    {% if has_logo %}<div style="width:92px"></div>{% endif %}
+  </div>
+
+  <div class="title"><span>Pro-forma Invoice</span></div>
+
+  <!-- ===== Buyer / PI info ===== -->
+  <div class="meta">
+    <div class="to">
+      <div>To,</div>
+      <div><b>{{ pi.buyer.buyer_name }}</b></div>
+      {% for a in buyer_address %}<div>{{ a }}</div>{% endfor %}
+    </div>
+    <table>
+      <tr><td class="lbl">Proforma Invoice</td><td>:</td><td><b>{{ pi.pi_number }}</b></td></tr>
+      <tr><td class="lbl">Date</td><td>:</td><td>{{ pi.pi_date|date:"d-m-Y" }}</td></tr>
+      <tr><td class="lbl">Validity Date</td><td>:</td><td>{{ pi.validity_date|date:"d-m-Y" }}</td></tr>
+      {% if pi.byr_req %}<tr><td class="lbl">Buyer Ref.</td><td>:</td><td>{{ pi.byr_req }}</td></tr>{% endif %}
+    </table>
+  </div>
+
+  <p style="margin:6px 0 2px">Dear sir (s),</p>
+  <p style="margin:0 0 4px">{{ txt.INTRO }}</p>
+
+  <!-- ===== Count lines (PI_DETAILS, ordered by unit price) ===== -->
+  <table class="grid">
+    <thead><tr>
+      <th style="width:28px">SL</th>
+      <th>Particulars</th>
+      <th style="width:80px">H.S.Code No.</th>
+      <th style="width:95px">Quantity<br>( In Kg )</th>
+      <th style="width:85px">Unit Price<br>({{ currency }})</th>
+      <th style="width:110px">Total Amount<br>({{ currency }})</th>
+    </tr></thead>
+    <tbody>
+    {% for d in lines %}
+      <tr>
+        <td class="c">{{ forloop.counter }}</td>
+        <td><b>{{ d.yarn_count.count_name }}</b>{% if d.yarn_count.count_details %}<br>{{ d.yarn_count.count_details }}{% endif %}</td>
+        <td class="c">{{ d.hs }}</td>
+        <td class="r">{{ d.no_of_kg|floatformat:2|intcomma }}</td>
+        <td class="r">{{ d.unit_price|floatformat:2 }}</td>
+        <td class="r">{{ d.amount|floatformat:2|intcomma }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr>
+      <th colspan="3" class="r">Grand Total :</th>
+      <th class="r">{{ total_qty|floatformat:2|intcomma }}</th>
+      <th></th>
+      <th class="r">{{ total_amount|floatformat:2|intcomma }}</th>
+    </tr></tfoot>
+  </table>
+  <div class="words">{{ currency }} : {{ amount_words }}</div>
+
+  <!-- ===== Terms & Conditions ===== -->
+  <div style="font-weight:bold;text-decoration:underline;margin-bottom:3px">Terms &amp; Conditions :</div>
+  <table class="terms">
+    <tr><td class="no"></td><td class="lbl">Payment</td><td class="colon">:</td>
+        <td>100% Payment by the confirmed irrevocable L/C at {% if sight %}Sight{% else %}{{ at_sight_text }} Sight{% endif %}.</td></tr>
+    <tr><td class="no"></td><td class="lbl">Maturity</td><td class="colon">:</td>
+        <td>{% if sight %}{{ txt.MATURITY_SIGHT }}{% else %}{{ txt.MATURITY_DEFERRED }}{% endif %}</td></tr>
+    <tr><td class="no"></td><td class="lbl">Currency</td><td class="colon">:</td><td>{{ currency_text }}</td></tr>
+    {% if interest and not sight %}
+    <tr><td class="no"></td><td class="lbl">Interest</td><td class="colon">:</td><td>{{ interest }}</td></tr>
+    {% endif %}
+    <tr><td class="no"></td><td class="lbl">Validity</td><td class="colon">:</td>
+        <td>This Proforma Invoice is valid only for {{ validity_days|default:"7" }} ({{ validity_words|default:"Seven" }}) days for opening L/C, from it's issue date; otherwise it will be treated as cancel automatically.</td></tr>
+    <tr><td class="no"></td><td class="lbl">L/C to be opened</td><td class="colon">:</td><td>{{ txt.LC_OPEN }}</td></tr>
+    <tr><td class="no"></td><td class="lbl">Delivery</td><td class="colon">:</td>
+        <td>{{ delivery_text }}</td></tr>
+    {% if adv_bank %}
+    <tr><td class="no"></td><td class="lbl">Advising Bank</td><td class="colon">:</td>
+        <td>{{ adv_bank }}{% if adv_swift %}<br>SWIFT- {{ adv_swift }}{% endif %}</td></tr>
+    {% endif %}
+    {% if nego_bank %}
+    <tr><td class="no"></td><td class="lbl">Negotiation Bank</td><td class="colon">:</td>
+        <td>{{ nego_bank }}{% if nego_swift %}<br>SWIFT- {{ nego_swift }}{% endif %}</td></tr>
+    {% endif %}
+    <tr><td class="no"></td><td class="lbl">Insurance coverage</td><td class="colon">:</td><td>{{ txt.INSURANCE }}</td></tr>
+    <tr><td class="no"></td><td class="lbl">Claim</td><td class="colon">:</td><td>{{ txt.CLAIM }}</td></tr>
+    <tr><td class="no"></td><td class="lbl">Information</td><td class="colon">:</td><td>{{ txt.INFORMATION }}</td></tr>
+    <tr><td class="no"></td><td class="lbl">Remarks</td><td class="colon">:</td>
+        <td>{{ txt.REMARKS }}<br>{{ cash_clause }}<br>{{ txt.INTEGRAL }}
+          {% if pi.remarks1 %}<br>{{ pi.remarks1 }}{% endif %}
+          {% for c in other_conditions %}<br>{{ c }}{% endfor %}</td></tr>
+  </table>
+
+  <!-- ===== Signatures ===== -->
+  <div class="sign">
+    <div>Accepted by the Buyer</div>
+    <div>Authorized Signature<br>For {{ txt.SIGNING_COMPANY }}</div>
+  </div>
+
+  {% if company.fac_addr %}
+  <div class="foot">{% if ":" not in company.fac_addr|slice:":25" %}<b>Factory :</b> {% endif %}{{ company.fac_addr }}{% if company.fac_phone %}, Phone : {{ company.fac_phone }}{% endif %}{% if company.fac_email %}, Email : {{ company.fac_email }}{% endif %}</div>
+  {% endif %}
+</div>
+</body>
+</html>

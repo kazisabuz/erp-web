@@ -1,0 +1,28 @@
+<style>
+  /* ---- Oracle-Forms-like layout: framed blocks with centred titles ---- */
+  .forms-block { border: 1px solid #9fb3c8; border-radius: 4px; padding: 1.4rem 1rem .6rem; margin-bottom: 1.4rem; position: relative; background: #fff; }
+  .forms-block > .forms-title { position: absolute; top: -.85rem; left: 50%; transform: translateX(-50%);
+      background: inherit; padding: 0 .9rem; font-family: Georgia, "Times New Roman", serif; font-weight: bold; font-size: 1.15rem; white-space: nowrap; }
+  .forms-panel { border: 1px solid #9fb3c8; border-radius: 4px; padding: .6rem; margin-bottom: 1rem; background: #f4f8fb; }
+  .forms-panel .btn { font-weight: 600; margin-bottom: .45rem; }
+  #details td { padding: .2rem .25rem; }
+  #details th { font-family: Georgia, "Times New Roman", serif; text-align: center; border-top: 0; }
+  #details .select2-container .select2-selection--single { height: calc(1.5em + .5rem + 2px); }
+  #details .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: calc(1.5em + .5rem); font-size: .875rem; }
+  .pi-amt { font-size: 1.25rem; font-weight: bold; text-align: right; }
+  /* display-only fields (PI No, Validity Date, Lc No, totals) */
+  /* display-only: no focus, no text cursor, mouse clicks pass through (like an Oracle Forms display item) */
+  .display-field { background-color: #eef1f5 !important; cursor: default; pointer-events: none; caret-color: transparent; user-select: none; }
+  .display-field:focus { box-shadow: none; border-color: #c6c9d5; }
+  body.oracle-classic .display-field { background-color: #d3d3e6 !important; }
+
+  /* ---- optional "Classic" look: the colours of the old Oracle form ---- */
+  body.oracle-classic .page { background: #82c1e3; }
+  body.oracle-classic .forms-block, body.oracle-classic .forms-block > .forms-title { background: #82c1e3; border-color: #4f88a9; }
+  body.oracle-classic .forms-block .form-control, body.oracle-classic .forms-block .custom-select,
+  body.oracle-classic .forms-block .select2-selection { background-color: #e1e1fa; border-color: #a9a9d6; }
+  body.oracle-classic .forms-block .form-control[readonly] { background-color: #e1e1fa; }
+  body.oracle-classic .forms-panel { background: #18c0f2; border: 3px solid #fff; }
+  body.oracle-classic .forms-panel .btn { background: #ececec; color: #000; border: 2px outset #fff; border-radius: 0; }
+  body.oracle-classic .page-title { color: #0b2f45; }
+</style>

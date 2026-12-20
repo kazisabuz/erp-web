@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<header class="page-title-bar"><h1 class="page-title">{{ title }}</h1></header>
+<div class="page-section">
+  <div class="card card-fluid"><div class="card-body text-center py-5">
+    <i class="fas fa-tools fa-3x text-warning mb-3"></i>
+    <h5>This screen is not in the web version yet.</h5>
+    {% if oracle %}<p class="text-muted mb-1">It replaces the Oracle {% if ".rep" in oracle|lower or ".rdf" in oracle|lower %}report{% else %}form{% endif %} <code>{{ oracle }}</code>.</p>{% endif %}
+    <p class="text-muted">Until it is ready, keep using it in Oracle Forms.</p>
+    <a href="{% url 'dashboard' %}" class="btn btn-primary mt-2">Back to Dashboard</a>
+  </div></div>
+</div>
+{% endblock %}

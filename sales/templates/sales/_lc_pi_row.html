@@ -1,0 +1,9 @@
+<tr class="pi-row">
+  <td>{{ f.id }}{{ f.pi_number }}{% for e in f.pi_number.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+      <div class="small text-warning pi-warn"></div></td>
+  <td><input class="form-control form-control-sm display-field pi-date" readonly tabindex="-1"></td>
+  <td><input class="form-control form-control-sm text-right display-field pi-value" readonly tabindex="-1"
+             value="{% if f.instance.pi_value %}{{ f.instance.pi_value|floatformat:2 }}{% endif %}"></td>
+  <td class="text-center">{% if f.instance.pk %}<div class="custom-control custom-checkbox d-inline-block" title="Remove this PI">{{ f.DELETE }}<label class="custom-control-label" for="{{ f.DELETE.id_for_label }}"></label></div>{% endif %}</td>
+</tr>
+<tr class="pi-lines-row d-none"><td colspan="4" class="pt-0"><table class="table table-sm table-borderless small mb-1 ml-3 pi-lines"></table></td></tr>

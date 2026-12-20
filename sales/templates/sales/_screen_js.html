@@ -1,0 +1,98 @@
+<script>
+$(function () {
+  var fmt = function (n) { return Number(n || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
+  var num = function (el) { return parseFloat(String($(el).val() || '').replace(/,/g, '')) || 0; };
+  var form = $('#screen-form');
+
+  try { if (localStorage.getItem('pi-classic') === '1') $('body').addClass('oracle-classic'); } catch (e) {}
+  $('#toggle-classic').on('click', function () {
+    $('body').toggleClass('oracle-classic');
+    try { localStorage.setItem('pi-classic', $('body').hasClass('oracle-classic') ? '1' : '0'); } catch (e) {}
+  });
+  function dates(scope) {
+    $(scope).find('input.datefield').each(function () {
+      if (!this._flatpickr) flatpickr(this, { altInput: true, altFormat: 'd-m-Y', dateFormat: 'Y-m-d', allowInput: true,
+                                              altInputClass: 'form-control form-control-sm' });
+    });
+  }
+  dates(document);
+
+  // ---- calculated columns (data-expr uses v('field')) and footer totals
+  var cache = {};
+  function fn(expr) { return cache[expr] || (cache[expr] = new Function('v', 'm', 'return (' + expr + ');')); }
+  function m(name) { return num($('#id_' + name)); }
+  function recalc() {
+    $('.s-table').each(function () {
+      var table = $(this), sums = {};
+      var want = table.find('[data-sum]').map(function () { return $(this).data('sum'); }).get();
+      table.find('tbody tr.s-row').each(function () {
+        var row = $(this);
+        var v = function (name) { var el = row.find('.f-' + name); if (!el.length) el = row.find('.c-' + name); return num(el); };
+        row.find('.calc').each(function () {
+          var r = 0; try { r = fn($(this).data('expr'))(v, m); } catch (e) {}
+          $(this).val(r ? fmt(r) : '');
+        });
+        want.forEach(function (n) { sums[n] = (sums[n] || 0) + v(n); });
+      });
+      want.forEach(function (n) { table.find('[data-sum="' + n + '"]').val(fmt(sums[n] || 0)); });
+    });
+    $('[data-mexpr]').each(function () {
+      var r = 0; try { r = fn($(this).data('mexpr'))(function () { return 0; }, m); } catch (e) {}
+      $(this).val(r ? fmt(r) : '');
+    });
+  }
+  form.on('input change', 'input, select', recalc);
+  recalc();
+
+  // ---- more lines
+  function addRow(prefix) {
+    var tf = $('#id_' + prefix + '-TOTAL_FORMS'), idx = parseInt(tf.val(), 10);
+    var row = $($('#tpl-' + prefix).html().replace(/__prefix__/g, idx)).appendTo('#blk-' + prefix + ' tbody');
+    tf.val(idx + 1); if (window.initLov) initLov(row); dates(row); return row;
+  }
+  form.on('click', '.add-row', function () { addRow($(this).data('prefix')); recalc(); });
+
+  // ---- fill: a master value brings other values and empty detail lines (Oracle KEY-NEXT-ITEM)
+  function setField(el, val) {
+    if (!el.length || val === null || val === undefined) return;
+    if (el.is('select')) {
+      if (!el.find('option').filter(function () { return this.value == String(val); }).length) el.append(new Option(String(val), String(val)));
+      el.val(String(val)).trigger('change');
+    } else if (el[0]._flatpickr) { el[0]._flatpickr.setDate(val, true); }
+    else el.val(val);
+  }
+  function rowEmpty(row) {
+    return !row.find('input:not([type=hidden]):not(.display-field):not([type=checkbox]), select').filter(function () { return $(this).val(); }).length;
+  }
+  {% for f in fill_fields %}
+  $('#id_{{ f }}').on('change', function () {
+    var val = $.trim($(this).val() || ''); if (!val) return;
+    $.getJSON("{% url 'sales:screen_fill' s.key f %}", { v: val, company: $('#id_company_name').val() || '' }, function (d) {
+      $('#fill-info').removeClass('text-danger').text(d.info || '');
+      if (d.error) { $('#fill-info').addClass('text-danger').text(d.error); return; }
+      $.each(d.master || {}, function (name, v) { if (name !== '{{ f }}') setField($('#id_' + name), v); });
+      $.each(d.children || {}, function (prefix, rows) {
+        var body = $('#blk-' + prefix + ' tbody');
+        if (body.find('tr.s-row').filter(function () { return !rowEmpty($(this)); }).length) return;   // keep typed lines
+        rows.forEach(function (r, i) {
+          var row = body.find('tr.s-row').eq(i); if (!row.length) row = addRow(prefix);
+          $.each(r, function (name, v) { setField(row.find('.f-' + name), v); });
+        });
+      });
+      recalc();
+    }).fail(function () { $('#fill-info').addClass('text-danger').text('Not found'); });
+  });
+  {% endfor %}
+
+  // ---- F10 save, Enter = next field
+  $(document).on('keydown', function (e) { if (e.key === 'F10') { e.preventDefault(); form.trigger('submit'); } });
+  form.on('keydown', 'input:not([type=submit]), select', function (e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var items = form.find('input:visible:not([readonly]):not([type=hidden]), select:visible, textarea:visible')
+                .filter(function () { return !$(this).is(':disabled') && this.tabIndex !== -1; });
+    var i = items.index(this);
+    if (i > -1 && i + 1 < items.length) items.eq(i + 1).focus();
+  });
+});
+</script>

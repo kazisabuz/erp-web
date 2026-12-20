@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block extra_css %}{% include "sales/_forms_css.html" %}{% endblock %}
+{% block content %}
+<header class="page-title-bar mb-2">
+  <h1 class="page-title mb-0">{{ s.title }}</h1>
+  <div class="small text-muted">Replaces {{ s.oracle }}{% if s.note %} &middot; {{ s.note }}{% endif %}</div>
+</header>
+<form method="get" class="forms-block form-inline">
+  {% for name, label, kind, value in filters %}
+  <label class="mr-1 small font-weight-bold">{{ label }}</label>
+  <input type="{% if kind == 'date' %}date{% else %}search{% endif %}" name="{{ name }}" value="{{ value }}" class="form-control form-control-sm mr-3">
+  {% endfor %}
+  <button class="btn btn-secondary btn-sm">Query</button>
+  {% if used %}<a href="{% url 'sales:screen_grid' s.key %}" class="btn btn-link btn-sm">Clear</a>{% endif %}
+</form>
+
+<form method="post" id="screen-form" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="_query" value="{{ query }}">
+  {{ fs.management_form }}
+  {% if fs.non_form_errors %}<div class="alert alert-danger">{{ fs.non_form_errors }}</div>{% endif %}
+  <div class="forms-block">
+    <div class="table-responsive">
+    <table class="table table-borderless table-sm mb-0 s-table" id="blk-rows">
+      <thead><tr>{% for l in ro_labels %}<th>{{ l }}</th>{% endfor %}{% for l in labels %}<th>{{ l }}</th>{% endfor %}{% if s.grid_extra %}<th style="width:36px"></th>{% endif %}</tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr class="s-row">
+          {% for v in r.ro %}<td class="align-middle small">{{ v|default_if_none:"" }}</td>{% endfor %}
+          {% for fld in r.form.visible_fields %}{% if fld.name != "DELETE" %}<td>{% if forloop.first %}{% for h in r.form.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ fld }}{% for e in fld.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>{% endif %}{% endfor %}
+          {% if s.grid_extra %}<td class="text-center">{% if r.form.instance.pk %}<div class="custom-control custom-checkbox d-inline-block" title="Delete">{{ r.form.DELETE }}<label class="custom-control-label" for="{{ r.form.DELETE.id_for_label }}"></label></div>{% endif %}</td>{% endif %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="20" class="text-center text-muted py-4">No records for this query.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="small text-muted">
+      {{ page.paginator.count }} records &middot; page {{ page.number }} of {{ page.paginator.num_pages }}
+      {% if page.has_previous %}<a href="?{{ keep }}&page={{ page.previous_page_number }}" class="ml-2">Previous</a>{% endif %}
+      {% if page.has_next %}<a href="?{{ keep }}&page={{ page.next_page_number }}" class="ml-2">Next</a>{% endif %}
+      &middot; save this page before moving to another one
+    </div>
+    <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Save <small>(F10)</small></button>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}{% with fill_fields=None %}{% include "sales/_screen_js.html" %}{% endwith %}{% endblock %}

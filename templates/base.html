@@ -131,60 +131,24 @@
             <li class="menu-item {% if url_name == 'dashboard' %}has-active{% endif %}">
               <a href="{% url 'dashboard' %}" class="menu-link"><span class="menu-icon fas fa-home"></span> <span class="menu-text">Dashboard</span></a>
             </li>
-
-            <li class="menu-header">Marketing</li>
-            <li class="menu-item has-child {% if url_name and 'pi_' in url_name %}has-active{% endif %}">
-              <a href="#" class="menu-link"><span class="menu-icon fas fa-file-invoice"></span> <span class="menu-text">Proforma Invoice</span></a>
-              <ul class="menu">
-                <li class="menu-item {% if url_name == 'pi_new' %}has-active{% endif %}"><a href="{% url 'sales:pi_new' %}" class="menu-link">New PI</a></li>
-                <li class="menu-item {% if url_name == 'pi_list' %}has-active{% endif %}"><a href="{% url 'sales:pi_list' %}" class="menu-link">PI List</a></li>
-              </ul>
-            </li>
-            <li class="menu-item has-child">
-              <a href="#" class="menu-link"><span class="menu-icon fas fa-university"></span> <span class="menu-text">LC</span> <span class="badge badge-subtle badge-warning">soon</span></a>
-              <ul class="menu">
-                <li class="menu-item"><a href="/admin/core/lcmaster/" class="menu-link">LC list (admin)</a></li>
-              </ul>
-            </li>
-            <li class="menu-item has-child">
-              <a href="#" class="menu-link"><span class="menu-icon fas fa-truck"></span> <span class="menu-text">Delivery Order</span> <span class="badge badge-subtle badge-warning">soon</span></a>
-              <ul class="menu">
-                <li class="menu-item"><a href="/admin/core/domaster/" class="menu-link">DO list (admin)</a></li>
-                <li class="menu-item"><a href="/admin/core/challanmst/" class="menu-link">Challan list (admin)</a></li>
-              </ul>
-            </li>
-            <li class="menu-item has-child">
-              <a href="#" class="menu-link"><span class="menu-icon fas fa-file-export"></span> <span class="menu-text">Export Documents</span> <span class="badge badge-subtle badge-warning">soon</span></a>
-              <ul class="menu">
-                <li class="menu-item"><a href="/admin/core/billexchange/" class="menu-link">Bill of Exchange (admin)</a></li>
-                <li class="menu-item"><a href="/admin/core/docrec/" class="menu-link">Document Receive (admin)</a></li>
-              </ul>
-            </li>
-
-            <li class="menu-header">Setup</li>
-            <li class="menu-item has-child">
-              <a href="#" class="menu-link"><span class="menu-icon fas fa-database"></span> <span class="menu-text">Master Data</span></a>
-              <ul class="menu">
-                <li class="menu-item"><a href="/admin/core/buyer/" class="menu-link">Buyers</a></li>
-                <li class="menu-item"><a href="/admin/core/bank/" class="menu-link">Banks</a></li>
-                <li class="menu-item"><a href="/admin/core/yarncount/" class="menu-link">Yarn Counts</a></li>
-                <li class="menu-item"><a href="/admin/core/countgroup/" class="menu-link">Count Groups</a></li>
-                <li class="menu-item"><a href="/admin/core/employee/" class="menu-link">Employees</a></li>
-                <li class="menu-item"><a href="/admin/core/companyinfo/" class="menu-link">Company Info</a></li>
-              </ul>
-            </li>
+            {# Same structure as the Oracle menu sms_menu2.mmb - edit erp_web/menu.py to change it #}
+            {% include "_menu_items.html" with items=erp_menu %}
             {% if user.is_staff %}
+            <li class="menu-header">Administration</li>
             <li class="menu-item has-child">
               <a href="#" class="menu-link"><span class="menu-icon oi oi-wrench"></span> <span class="menu-text">Users &amp; Access</span></a>
               <ul class="menu">
                 <li class="menu-item"><a href="/admin/auth/user/add/" class="menu-link">Create User</a></li>
                 <li class="menu-item"><a href="/admin/auth/user/" class="menu-link">Users</a></li>
                 <li class="menu-item"><a href="/admin/auth/group/" class="menu-link">Roles (Groups)</a></li>
+                <li class="menu-item"><a href="/admin/" class="menu-link">All tables (admin)</a></li>
               </ul>
             </li>
             {% endif %}
             <li class="menu-item">
-              <a href="#" class="menu-link"><span class="menu-icon fas fa-chart-bar"></span> <span class="menu-text">Reports</span> <span class="badge badge-subtle badge-warning">soon</span></a>
+              <form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}
+                <button type="submit" class="menu-link btn btn-link text-left w-100" style="text-decoration:none"><span class="menu-icon fas fa-sign-out-alt"></span> <span class="menu-text">Exit</span></button>
+              </form>
             </li>
           </ul>
         </nav>

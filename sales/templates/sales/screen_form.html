@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block extra_css %}{% include "sales/_forms_css.html" %}{% endblock %}
+
+{% block content %}
+<form method="post" id="screen-form" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="_parent" value="{{ parent_value }}">
+  <header class="page-title-bar mb-3">
+    <div class="d-md-flex align-items-md-center">
+      <div class="mr-sm-auto">
+        {% if parent_info and parent_info.url %}<a href="{{ parent_info.url }}" class="small"><i class="fas fa-angle-left mr-1"></i>Back to {{ parent_info.screen.title }}</a>{% endif %}
+        <h1 class="page-title mb-0">{{ s.title }}{% if key_value %} <small class="text-muted">{{ key_value }}</small>{% endif %}</h1>
+        <div class="small text-muted">Replaces {{ s.oracle }}{% if s.note %} &middot; {{ s.note }}{% endif %}</div>
+      </div>
+      <div class="btn-toolbar">
+        <button type="submit" class="btn btn-primary btn-sm mr-1"><i class="fas fa-save mr-1"></i> Save</button>
+        {% if s.menu_new or s.parent %}<a href="{% url 'sales:screen_new' s.key %}{% if parent_value %}?parent={{ parent_value|urlencode }}{% elif obj and s.parent %}?parent={{ parent_info.value|urlencode }}{% endif %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-file mr-1"></i> New</a>{% endif %}
+        <a href="{% url 'sales:screen_list' s.key %}{% if parent_info %}?parent={{ parent_info.value|urlencode }}{% endif %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-search mr-1"></i> Search</a>
+        <a href="{% if obj %}{% url 'sales:screen_edit' s.key obj.pk %}{% else %}{% url 'sales:screen_new' s.key %}{% endif %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-undo mr-1"></i> Clear</a>
+        {% if obj %}<button form="delete-form" class="btn btn-light btn-sm mr-1 text-danger" onclick="return confirm('Do you want to Delete this Record ?')"><i class="fas fa-trash mr-1"></i> Delete</button>{% endif %}
+        <button type="button" class="btn btn-light btn-sm mr-1" id="toggle-classic"><i class="fas fa-palette mr-1"></i> Classic look</button>
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-sm"><i class="fas fa-sign-out-alt mr-1"></i> Exit</a>
+      </div>
+    </div>
+  </header>
+
+  {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+
+  <div class="forms-block">
+    <div class="forms-title">{{ s.title }}</div>
+    <div class="row">
+      {% if s.key_field %}
+      <div class="col-12 col-md-6">
+        <div class="form-group row mb-2">
+          <label class="col-sm-4 col-form-label col-form-label-sm text-sm-right font-weight-bold">{{ s.key_label }} :</label>
+          <div class="col-sm-8"><input class="form-control form-control-sm display-field font-weight-bold" readonly tabindex="-1" value="{{ key_value }}" placeholder="Generated when saved"></div>
+        </div>
+      </div><div class="col-md-6"></div>
+      {% endif %}
+      {% for col in cols %}
+      <div class="col-md-{% if cols|length == 1 %}12{% elif cols|length == 3 %}4{% else %}6{% endif %}">
+        {% for field in col %}{% include "sales/_field.html" with field=field %}{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    {% if readonly or mcalc %}
+    <div class="row">
+      {% for label, value in readonly %}
+      <div class="col-md-6"><div class="form-group row mb-2">
+        <label class="col-sm-4 col-form-label col-form-label-sm text-sm-right">{{ label }} :</label>
+        <div class="col-sm-8"><input class="form-control form-control-sm display-field" readonly tabindex="-1" value="{{ value|default_if_none:'' }}"></div>
+      </div></div>
+      {% endfor %}
+      {% for name, label, expr in mcalc %}
+      <div class="col-md-6"><div class="form-group row mb-2">
+        <label class="col-sm-4 col-form-label col-form-label-sm text-sm-right">{{ label }} :</label>
+        <div class="col-sm-8"><input class="form-control form-control-sm display-field text-right font-weight-bold" data-mexpr="{{ expr }}" readonly tabindex="-1"></div>
+      </div></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div id="fill-info" class="small text-muted"></div>
+  </div>
+
+  {% for b in blocks %}
+  <div class="forms-block">
+    <div class="forms-title">{{ b.c.title }}</div>
+    {% include "sales/_screen_table.html" with fs=b.fs labels=b.labels calc=b.calc foot=b.foot rows=b.rows prefix=b.c.prefix has_drill=b.c.drill %}
+    {% if b.c.note %}<div class="small text-muted">{{ b.c.note }}</div>{% endif %}
+    {% if b.c.drill and not obj %}<div class="small text-muted">Save first; then each line has an <b>Open</b> button for its next level.</div>{% endif %}
+  </div>
+  {% endfor %}
+
+  <div class="text-right mb-4">
+    <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Save <small>(F10)</small></button>
+  </div>
+</form>
+{% if obj %}<form id="delete-form" method="post" action="{% url 'sales:screen_delete' s.key obj.pk %}">{% csrf_token %}</form>{% endif %}
+{% endblock %}
+
+{% block scripts %}{% include "sales/_screen_js.html" %}{% endblock %}

@@ -1,0 +1,13 @@
+{% for it in items %}
+  {% if it.children %}
+    <li class="menu-item has-child">
+      <a href="#" class="menu-link">{% if it.icon %}<span class="menu-icon {{ it.icon }}"></span> {% endif %}<span class="menu-text">{{ it.label }}</span></a>
+      <ul class="menu">{% include "_menu_items.html" with items=it.children %}</ul>
+    </li>
+  {% else %}
+    <li class="menu-item {% if request.get_full_path == it.url %}has-active{% endif %}">
+      <a href="{{ it.url }}" class="menu-link{% if it.soon %} text-muted{% endif %}" title="{% if it.oracle %}Oracle: {{ it.oracle }}{% endif %}">
+        <span class="menu-text">{{ it.label }}</span>{% if it.soon %} <span class="badge badge-subtle badge-warning">soon</span>{% endif %}</a>
+    </li>
+  {% endif %}
+{% endfor %}

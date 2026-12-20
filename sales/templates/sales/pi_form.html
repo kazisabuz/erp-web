@@ -14,6 +14,11 @@
   #details .select2-container .select2-selection--single { height: calc(1.5em + .5rem + 2px); }
   #details .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: calc(1.5em + .5rem); font-size: .875rem; }
   .pi-amt { font-size: 1.25rem; font-weight: bold; text-align: right; }
+  /* display-only fields (PI No, Validity Date, Lc No, totals) */
+  /* display-only: no focus, no text cursor, mouse clicks pass through (like an Oracle Forms display item) */
+  .display-field { background-color: #eef1f5 !important; cursor: default; pointer-events: none; caret-color: transparent; user-select: none; }
+  .display-field:focus { box-shadow: none; border-color: #c6c9d5; }
+  body.oracle-classic .display-field { background-color: #d3d3e6 !important; }
 
   /* ---- optional "Classic" look: the colours of the old Oracle form ---- */
   body.oracle-classic .page { background: #82c1e3; }
@@ -32,8 +37,16 @@
   {% csrf_token %}
   <header class="page-title-bar mb-3">
     <div class="d-md-flex align-items-md-center">
-      <h1 class="page-title mr-sm-auto mb-0">Proforma Invoice{% if pi %} <small class="text-muted">{{ pi.pi_number }}</small>{% endif %}</h1>
+      <div class="mr-sm-auto">
+        <h1 class="page-title mb-0">Proforma Invoice{% if pi %} <small class="text-muted">{{ pi.pi_number }}</small>{% endif %}</h1>
+        {% if pi %}<div class="small text-muted">
+          <i class="fas fa-user-edit mr-1"></i>Entered by
+          <b>{% if pi.created_by %}{{ pi.created_by.get_full_name|default:pi.created_by.username }}{% else %}Oracle (imported){% endif %}</b>
+          {% if pi.created_at %} on {{ pi.created_at|date:"d-m-Y h:i A" }}{% endif %}
+        </div>{% endif %}
+      </div>
       <div class="btn-toolbar">
+        <button type="submit" class="btn btn-primary btn-sm mr-1"><i class="fas fa-save mr-1"></i> Save</button>
         <a href="{% url 'sales:pi_new' %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-file mr-1"></i> New</a>
         <a href="{% url 'sales:pi_list' %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-search mr-1"></i> Find</a>
         <a href="{% if pi %}{% url 'sales:pi_edit' pi.pk %}{% else %}{% url 'sales:pi_new' %}{% endif %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-undo mr-1"></i> Clear</a>
@@ -56,20 +69,25 @@
         <div class="forms-title">PI Information</div>
         <div class="row">
           <div class="col-md-6">
-            {% include "sales/_field.html" with field=form.pi_number %}
+            <div class="form-group row mb-2">
+              <label class="col-sm-4 col-form-label col-form-label-sm text-sm-right font-weight-bold">PI No :</label>
+              <div class="col-sm-8"><input id="pi-no" class="form-control form-control-sm display-field font-weight-bold" readonly tabindex="-1"
+                   value="{% if pi %}{{ pi.pi_number }}{% endif %}" placeholder="Generated when saved"></div>
+            </div>
             {% include "sales/_field.html" with field=form.pi_date %}
             {% include "sales/_field.html" with field=form.buyer %}
             <div class="form-group row mb-2">
               <label class="col-sm-4 col-form-label col-form-label-sm text-sm-right font-weight-bold">Validity Date :</label>
-              <div class="col-sm-8"><input id="validity" class="form-control form-control-sm" readonly tabindex="-1" value="{{ pi.validity_date|date:'d-m-Y'|default:'' }}"></div>
+              <div class="col-sm-8"><input id="validity" class="form-control form-control-sm display-field" readonly tabindex="-1" placeholder="PI Date + Duration" value="{{ pi.validity_date|date:'d-m-Y'|default:'' }}"></div>
             </div>
             {% include "sales/_field.html" with field=form.at_sight %}
             {% include "sales/_field.html" with field=form.bank %}
           </div>
           <div class="col-md-6">
+            {% include "sales/_field.html" with field=form.company_name %}
             <div class="form-group row mb-2">
               <label class="col-sm-4 col-form-label col-form-label-sm text-sm-right font-weight-bold">Lc No :</label>
-              <div class="col-sm-8"><input class="form-control form-control-sm text-center" readonly tabindex="-1" value="{{ lc_numbers|join:', ' }}"></div>
+              <div class="col-sm-8"><input class="form-control form-control-sm text-center display-field" readonly tabindex="-1" value="{{ lc_numbers|join:', ' }}"></div>
             </div>
             {% include "sales/_field.html" with field=form.mc_stat %}
             {% include "sales/_field.html" with field=form.remarks1 %}
@@ -107,9 +125,9 @@
         <table class="table table-borderless table-sm mb-1">
           <tr>
             <td style="width:24%" class="text-right font-weight-bold align-middle">Total</td>
-            <td style="width:12%"><input id="qty-total" class="form-control form-control-sm text-right font-weight-bold" readonly tabindex="-1"></td>
+            <td style="width:12%"><input id="qty-total" class="form-control form-control-sm display-field text-right font-weight-bold" readonly tabindex="-1"></td>
             <td style="width:11%"></td><td style="width:10%"></td>
-            <td style="width:13%"><input id="grand-total" class="form-control form-control-sm text-right font-weight-bold" readonly tabindex="-1"></td>
+            <td style="width:13%"><input id="grand-total" class="form-control form-control-sm display-field text-right font-weight-bold" readonly tabindex="-1"></td>
             <td><button type="button" class="btn btn-sm btn-link" id="add-row"><i class="fas fa-plus mr-1"></i> More lines</button></td>
           </tr>
         </table>
@@ -125,8 +143,10 @@
         {% else %}
           <button type="button" class="btn btn-light btn-block" disabled title="Save the PI first"><u>R</u>ev. PI Form</button>
         {% endif %}
-        <a href="/admin/core/lcmaster/{% if lc_numbers %}?q={{ lc_numbers.0|urlencode }}{% endif %}" target="_blank" class="btn btn-light btn-block"><u>L</u> C Form</a>
-        <a href="/admin/core/domaster/{% if pi %}?q={{ pi.pi_number|urlencode }}{% endif %}" target="_blank" class="btn btn-light btn-block"><u>D</u>O Form</a>
+        {% if lc_numbers %}<a href="{% url 'sales:lc_list' %}?q={{ lc_numbers.0|urlencode }}" target="_blank" class="btn btn-light btn-block"><u>L</u> C Form</a>
+        {% elif pi %}<a href="{% url 'sales:lc_new' %}?pi={{ pi.pi_number|urlencode }}" target="_blank" class="btn btn-light btn-block" title="Open a new L/C for this PI"><u>L</u> C Form</a>
+        {% else %}<a href="{% url 'sales:lc_list' %}" target="_blank" class="btn btn-light btn-block"><u>L</u> C Form</a>{% endif %}
+        <a href="{% url 'sales:do_list' 'credit' %}{% if pi %}?q={{ pi.pi_number|urlencode }}{% endif %}" target="_blank" class="btn btn-light btn-block"><u>D</u>O Form</a>
         <a href="/admin/core/buyer/add/" target="_blank" class="btn btn-light btn-block"><u>B</u>uyer</a>
         <a href="/admin/core/yarncount/add/" target="_blank" class="btn btn-light btn-block"><u>C</u>ount</a>
         <a href="/admin/core/bank/add/" target="_blank" class="btn btn-light btn-block">Ba<u>n</u>k</a>
@@ -140,9 +160,10 @@
           <button type="button" class="btn btn-light btn-block" disabled>At Sight PI Print</button>
         {% endif %}
       </div>
-      <button type="submit" class="btn btn-primary btn-lg btn-block mb-3"><i class="fas fa-save mr-1"></i> Save as PI <small class="d-block font-weight-normal" style="font-size:.7rem">F10</small></button>
+      {% if pi %}<a href="{% url 'sales:pi_new' %}?copy={{ pi.pk }}" class="btn btn-outline-primary btn-block" title="PI_ENTRY_SAVE: a new PI with this PI's values and counts">Save as new PI (copy)</a>{% endif %}
+      <button type="submit" class="btn btn-primary btn-lg btn-block mb-3"><i class="fas fa-save mr-1"></i> Save PI <small class="d-block font-weight-normal" style="font-size:.7rem">F10</small></button>
       <label class="small text-muted mb-1">PI Amount</label>
-      <input id="pi-amt" class="form-control pi-amt" readonly tabindex="-1">
+      <input id="pi-amt" class="form-control pi-amt display-field" readonly tabindex="-1">
     </div>
   </div>
 </form>

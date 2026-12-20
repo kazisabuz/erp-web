@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block extra_css %}{% include "sales/_forms_css.html" %}{% endblock %}
+
+{% block content %}
+<form method="post" id="screen-form" novalidate>
+  {% csrf_token %}
+  <header class="page-title-bar mb-3">
+    <div class="d-md-flex align-items-md-center">
+      <div class="mr-sm-auto">
+        <h1 class="page-title mb-0">{{ s.title }}</h1>
+        <div class="small text-muted">Replaces {{ s.oracle }}{% if s.note %} &middot; {{ s.note }}{% endif %}</div>
+      </div>
+      <div class="btn-toolbar">
+        <button type="submit" class="btn btn-primary btn-sm mr-1"><i class="fas fa-save mr-1"></i> Save</button>
+        <a href="{% url 'sales:screen_new' s.key %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-file mr-1"></i> New</a>
+        <a href="{% url 'sales:screen_list' s.key %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-search mr-1"></i> Search</a>
+        {% if first %}<button form="delete-form" class="btn btn-light btn-sm mr-1 text-danger" onclick="return confirm('Delete all lines of this {{ s.title }} ?')"><i class="fas fa-trash mr-1"></i> Delete</button>{% endif %}
+        <button type="button" class="btn btn-light btn-sm mr-1" id="toggle-classic"><i class="fas fa-palette mr-1"></i> Classic look</button>
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-sm"><i class="fas fa-sign-out-alt mr-1"></i> Exit</a>
+      </div>
+    </div>
+  </header>
+  {% if header.non_field_errors %}<div class="alert alert-danger">{% for e in header.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+
+  <div class="forms-block">
+    <div class="forms-title">{{ s.title }}</div>
+    <div class="row">
+      {% for col in hcols %}<div class="col-md-6">{% for field in col %}{% include "sales/_field.html" with field=field %}{% endfor %}</div>{% endfor %}
+    </div>
+    <div id="fill-info" class="small text-muted"></div>
+  </div>
+  <div class="forms-block">
+    <div class="forms-title">Lines</div>
+    {% include "sales/_screen_table.html" with fs=lines labels=labels calc=calc foot=foot rows=rows prefix="lines" has_drill=False %}
+  </div>
+  <div class="text-right mb-4"><button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Save <small>(F10)</small></button></div>
+</form>
+{% if first %}<form id="delete-form" method="post" action="{% url 'sales:screen_delete' s.key first.pk %}">{% csrf_token %}</form>{% endif %}
+{% endblock %}
+{% block scripts %}{% include "sales/_screen_js.html" %}{% endblock %}

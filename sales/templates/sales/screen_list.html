@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block content %}
+<header class="page-title-bar">
+  <div class="d-md-flex align-items-md-start">
+    <div class="mr-sm-auto">
+      {% if parent_info and parent_info.url %}<a href="{{ parent_info.url }}" class="small"><i class="fas fa-angle-left mr-1"></i>Back to {{ parent_info.screen.title }}</a>{% endif %}
+      <h1 class="page-title">{{ s.title }}</h1>
+      <div class="small text-muted mb-2">Replaces {{ s.oracle }}</div>
+    </div>
+    {% if s.menu_new or parent %}<a href="{% url 'sales:screen_new' s.key %}{% if parent %}?parent={{ parent|urlencode }}{% endif %}" class="btn btn-primary"><i class="fas fa-plus mr-1"></i> New</a>{% endif %}
+  </div>
+</header>
+<div class="card card-fluid">
+  <div class="card-header">
+    <form method="get" class="form-inline">
+      {% if parent %}<input type="hidden" name="parent" value="{{ parent }}">{% endif %}
+      <input type="search" name="q" value="{{ q }}" class="form-control mr-2" style="min-width:320px" placeholder="Search by number, name, L/C, company ...">
+      <button class="btn btn-secondary">Search</button>
+      {% if q %}<a href="?{% if parent %}parent={{ parent|urlencode }}{% endif %}" class="btn btn-link">Clear</a>{% endif %}
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover table-sm mb-0">
+      <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for r in page.object_list %}
+        <tr>{% for c in r.cells %}<td>{% if forloop.first %}<a href="{% url 'sales:screen_edit' s.key r.pk %}" class="font-weight-bold">{{ c|default_if_none:"-" }}</a>{% else %}{{ c|default_if_none:"" }}{% endif %}</td>{% endfor %}</tr>
+      {% empty %}
+        <tr><td colspan="{{ headers|length }}" class="text-center text-muted py-4">No records.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.paginator.num_pages > 1 %}
+  <div class="card-footer d-flex justify-content-between align-items-center">
+    <span class="small text-muted">{{ page.paginator.count }} records</span>
+    <div>
+      {% if page.has_previous %}<a class="btn btn-sm btn-light" href="?{{ keep }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+      <span class="mx-2 small">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="btn btn-sm btn-light" href="?{{ keep }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

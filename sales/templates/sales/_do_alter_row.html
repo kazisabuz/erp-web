@@ -1,0 +1,5 @@
+<tr class="al-row">
+  <td>{{ f.id }}{{ f.yarn_count }}{% for e in f.yarn_count.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
+  <td>{{ f.unit_price }}</td>
+  <td class="text-center">{% if f.instance.pk %}<div class="custom-control custom-checkbox d-inline-block" title="Delete line">{{ f.DELETE }}<label class="custom-control-label" for="{{ f.DELETE.id_for_label }}"></label></div>{% endif %}</td>
+</tr>

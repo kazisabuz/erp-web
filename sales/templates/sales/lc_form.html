@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{% if lc %}L/C {{ lc.lc_number }}{% else %}New L/C{% endif %}{% endblock %}
+{% block extra_css %}{% include "sales/_forms_css.html" %}{% endblock %}
+
+{% block content %}
+<form method="post" id="lc-form" novalidate>
+  {% csrf_token %}
+  <header class="page-title-bar mb-3">
+    <div class="d-md-flex align-items-md-center">
+      <div class="mr-sm-auto">
+        <h1 class="page-title mb-0">L/C Entry Screen{% if lc %} <small class="text-muted">{{ lc.lc_number }}</small>{% endif %}</h1>
+        {% if lc %}<div class="small text-muted"><i class="fas fa-user-edit mr-1"></i>Entered by
+          <b>{% if lc.created_by %}{{ lc.created_by.get_full_name|default:lc.created_by.username }}{% else %}Oracle (imported){% endif %}</b>
+          {% if lc.created_at %} on {{ lc.created_at|date:"d-m-Y h:i A" }}{% endif %}</div>{% endif %}
+      </div>
+      <div class="btn-toolbar">
+        <button type="submit" class="btn btn-primary btn-sm mr-1"><i class="fas fa-save mr-1"></i> Save</button>
+        <a href="{% url 'sales:lc_new' %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-file mr-1"></i> New</a>
+        <a href="{% url 'sales:lc_list' %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-search mr-1"></i> Search LC</a>
+        <a href="{% if lc %}{% url 'sales:lc_edit' lc.pk %}{% else %}{% url 'sales:lc_new' %}{% endif %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-undo mr-1"></i> Clear</a>
+        {% if lc %}<button form="delete-form" class="btn btn-light btn-sm mr-1 text-danger" onclick="return confirm('Delete this L/C?')"><i class="fas fa-trash mr-1"></i> Delete</button>{% endif %}
+        <button type="button" class="btn btn-light btn-sm mr-1" id="toggle-classic"><i class="fas fa-palette mr-1"></i> Classic look</button>
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-sm"><i class="fas fa-sign-out-alt mr-1"></i> Exit</a>
+      </div>
+    </div>
+  </header>
+
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+  <div id="advance-alert" class="alert alert-warning d-none"></div>
+
+  <div class="row">
+    <div class="col-xl-10 col-lg-9">
+
+      <!-- ===== L/C information (LC_MASTER) ===== -->
+      <div class="forms-block">
+        <div class="forms-title">L/C Information</div>
+        <div class="row">
+          <div class="col-md-6">
+            {% include "sales/_field.html" with field=form.sl_no %}
+            {% include "sales/_field.html" with field=form.lc_number %}
+            {% include "sales/_field.html" with field=form.lc_date %}
+            {% include "sales/_field.html" with field=form.lc_rec_date %}
+            {% include "sales/_field.html" with field=form.buyer %}
+            {% include "sales/_field.html" with field=form.lc_value %}
+            {% include "sales/_field.html" with field=form.curren %}
+            {% include "sales/_field.html" with field=form.shipment_date %}
+            {% include "sales/_field.html" with field=form.expire_date %}
+            {% include "sales/_field.html" with field=form.status %}
+          </div>
+          <div class="col-md-6">
+            {% include "sales/_field.html" with field=form.company_name %}
+            {% include "sales/_field.html" with field=form.lc_op_bank_cd %}
+            <div class="form-group row mb-2">
+              <label class="col-sm-4 col-form-label col-form-label-sm text-sm-right font-weight-bold">L/C Bank Br. :</label>
+              <div class="col-sm-8"><input id="lc-bank-branch" class="form-control form-control-sm display-field" readonly tabindex="-1" value="{{ lc_bank_branch }}"></div>
+            </div>
+            {% include "sales/_field.html" with field=form.adv_bank_cd %}
+            {% include "sales/_field.html" with field=form.tenor %}
+            {% include "sales/_field.html" with field=form.ovr_due %}
+            {% include "sales/_field.html" with field=form.matur_opt %}
+            {% include "sales/_field.html" with field=form.lc_type %}
+            {% include "sales/_field.html" with field=form.mast_lcn_no %}
+            <div class="form-group row mb-2">
+              <label class="col-sm-4 col-form-label col-form-label-sm text-sm-right font-weight-bold">Germents Item&amp;Qnty :</label>
+              <div class="col-sm-4">{{ form.germents_item }}</div>
+              <div class="col-sm-2 px-1">{{ form.germent_qnt }}</div>
+              <div class="col-sm-2 pl-1">{{ form.unit_qnt }}</div>
+            </div>
+          </div>
+          <div class="col-12">{% include "sales/_field.html" with field=form.remarks lw=2 fw=10 %}</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <!-- ===== PI Info (LC_DETAIL) ===== -->
+        <div class="col-lg-6">
+          <div class="forms-block">
+            <div class="forms-title">PI Info</div>
+            {{ formset.management_form }}
+            <datalist id="pi-options">{% for p in pi_options %}<option value="{{ p }}">{% endfor %}</datalist>
+            <table class="table table-borderless table-sm mb-0" id="pis">
+              <thead><tr><th style="width:44%">PI Number</th><th>PI Date</th><th class="text-right">PI Value</th><th style="width:40px"></th></tr></thead>
+              <tbody>{% for f in formset %}{% include "sales/_lc_pi_row.html" with f=f %}{% endfor %}</tbody>
+              <tfoot><tr>
+                <td><button type="button" class="btn btn-sm btn-link px-0" id="add-pi"><i class="fas fa-plus mr-1"></i> More PIs</button></td>
+                <td class="text-right font-weight-bold align-middle">Total</td>
+                <td><input id="pi-total" class="form-control form-control-sm text-right font-weight-bold display-field" readonly tabindex="-1"></td><td></td>
+              </tr></tfoot>
+            </table>
+            <div class="small text-muted">Each PI's count lines are shown under it. Saving sets the PI status to <b>LC</b>.</div>
+          </div>
+        </div>
+
+        <!-- ===== Count summary (AD_PI_DETAILS) ===== -->
+        <div class="col-lg-6">
+          <div class="forms-block">
+            <div class="forms-title">Count Summary</div>
+            <table class="table table-sm mb-0">
+              <thead><tr><th>Count</th><th>Description</th><th class="text-right">No Of Kg</th><th class="text-right">Unit Price</th><th>Curr</th><th class="text-right">Total Amount</th></tr></thead>
+              <tbody>
+              {% for r in summary %}
+                <tr><td>{{ r.count_name }}</td><td class="small">{{ r.description }}</td><td class="text-right">{{ r.kg|floatformat:2|intcomma }}</td>
+                    <td class="text-right">{{ r.unit_price|floatformat:2 }}</td><td>{{ r.curren }}</td><td class="text-right">{{ r.total|floatformat:2|intcomma }}</td></tr>
+              {% empty %}
+                <tr><td colspan="6" class="text-muted text-center small">Filled from the PIs when you save.</td></tr>
+              {% endfor %}
+              </tbody>
+              {% if summary %}<tfoot><tr class="font-weight-bold"><td colspan="2" class="text-right">Grand total</td>
+                <td class="text-right">{{ summary_kg|floatformat:2|intcomma }}</td><td></td><td></td>
+                <td class="text-right">{{ summary_total|floatformat:2|intcomma }}</td></tr></tfoot>{% endif %}
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {% if lc %}
+      <!-- ===== Documents (INV_DT, display only) ===== -->
+      <div class="forms-block">
+        <div class="forms-title">Documents</div>
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Invoice</th><th>Buyer Submit</th><th>Doc Receive</th><th>Bank Submit</th><th>Date of Acceptance</th><th>Maturity</th><th>Realised</th></tr></thead>
+          <tbody>
+          {% for d in documents %}
+            <tr><td>{{ d.com_inv }}</td><td>{{ d.buyer_sub_date|date:"d-m-Y" }}</td><td>{{ d.doc_rec_date|date:"d-m-Y" }}</td>
+                <td>{{ d.bdoc_sub_date|date:"d-m-Y" }}</td><td>{{ d.baccept_date|date:"d-m-Y" }}</td><td>{{ d.maturity_date|date:"d-m-Y" }}</td><td>{{ d.p_reliz_date|date:"d-m-Y" }}</td></tr>
+          {% empty %}<tr><td colspan="7" class="text-muted text-center small">No export documents for this L/C yet.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+        {% if amendments %}
+        <h6 class="mt-3 mb-1">Amendments</h6>
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Amendment No.</th><th>Amd. Date</th><th>Correction</th><th>Remarks</th></tr></thead>
+          <tbody>{% for a in amendments %}<tr><td>{{ a.amnt_no }}</td><td>{{ a.amnt_date|date:"d-m-Y" }}</td><td>{{ a.amnt_correc }}</td><td>{{ a.remarks }}</td></tr>{% endfor %}</tbody>
+        </table>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ===== Right button panel ===== -->
+    <div class="col-xl-2 col-lg-3">
+      <div class="forms-panel">
+        <a href="{% url 'sales:lc_list' %}" class="btn btn-light btn-block"><u>S</u>earch LC</a>
+        <a href="{% url 'sales:pi_list' %}" target="_blank" class="btn btn-light btn-block"><u>P</u>I Form</a>
+        <a href="{% url 'sales:do_list' 'credit' %}{% if lc %}?q={{ lc.lc_number|urlencode }}{% endif %}" target="_blank" class="btn btn-light btn-block"><u>D</u>O Form</a>
+        <a href="/admin/core/lcamntdtl/add/" target="_blank" class="btn btn-light btn-block">A<u>m</u>endment</a>
+        <a href="/admin/core/buyer/add/" target="_blank" class="btn btn-light btn-block"><u>B</u>uyer</a>
+        <a href="/admin/core/bank/add/" target="_blank" class="btn btn-light btn-block">Ba<u>n</u>k</a>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg btn-block mb-3"><i class="fas fa-save mr-1"></i> Save L/C <small class="d-block font-weight-normal" style="font-size:.7rem">F10</small></button>
+      <label class="small text-muted mb-1">L/C Value</label>
+      <input id="lc-amt" class="form-control pi-amt display-field" readonly tabindex="-1" value="{{ lc.lc_value|default_if_none:''|floatformat:2 }}">
+    </div>
+  </div>
+</form>
+
+<template id="empty-pi-row">{% include "sales/_lc_pi_row.html" with f=formset.empty_form %}</template>
+{% if lc %}<form id="delete-form" method="post" action="{% url 'sales:lc_delete' lc.pk %}">{% csrf_token %}</form>{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(function () {
+  var fmt = function (n) { return Number(n || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
+
+  try { if (localStorage.getItem('pi-classic') === '1') $('body').addClass('oracle-classic'); } catch (e) {}
+  $('#toggle-classic').on('click', function () {
+    $('body').toggleClass('oracle-classic');
+    try { localStorage.setItem('pi-classic', $('body').hasClass('oracle-classic') ? '1' : '0'); } catch (e) {}
+  });
+
+  // ---- dates
+  ['#id_lc_date', '#id_lc_rec_date', '#id_shipment_date', '#id_expire_date'].forEach(function (sel) {
+    flatpickr(sel, { altInput: true, altFormat: 'd-m-Y', dateFormat: 'Y-m-d', altInputClass: 'form-control form-control-sm', allowInput: true });
+  });
+
+  // ---- LC Sl No suggestion (PRE-INSERT: max + 1 per company and year)
+  {% if not lc %}
+  function suggestSl() {
+    $.getJSON("{% url 'sales:api_next_sl_no' %}", { company: $('#id_company_name').val(), rec_date: $('#id_lc_rec_date').val() },
+      function (d) { $('#id_sl_no').attr('placeholder', 'auto: ' + d.sl_no); });
+  }
+  $('#id_company_name, #id_lc_rec_date').on('change', suggestSl); suggestSl();
+  {% endif %}
+
+  // ---- L/C Bank Br. (POST-CHANGE LC_OP_BANK_CD)
+  $('#id_lc_op_bank_cd').on('change', function () {
+    $.getJSON("{% url 'sales:api_bank_branch' %}", { bank: $(this).val() }, function (d) { $('#lc-bank-branch').val(d.branch); });
+  });
+
+  // ---- Buyer: PI list + "The Buyer has Advanced"
+  $('#id_buyer').on('change', function () {
+    $.getJSON("{% url 'sales:api_lc_buyer' %}", { buyer: $(this).val() }, function (d) {
+      var dl = $('#pi-options').empty();
+      d.pis.forEach(function (p) { dl.append($('<option>').attr('value', p)); });
+      if (d.advance_dos.length) {
+        $('#advance-alert').removeClass('d-none').text('The Buyer has Advanced: delivered without L/C on DO ' + d.advance_dos.join(', '));
+      } else { $('#advance-alert').addClass('d-none'); }
+    });
+  });
+
+  // ---- PI rows: value, date, count lines (POST-CHANGE LC_DETAIL.PI_NUMBER)
+  function loadPi(row) {
+    var num = $.trim(row.find('.pi-input').val()), lines = row.next('.pi-lines-row');
+    row.find('.pi-warn').text('');
+    if (!num) { row.find('.pi-date,.pi-value').val(''); lines.addClass('d-none'); total(); return; }
+    $.getJSON("{% url 'sales:api_pi_info' %}", { pi: num })
+      .done(function (d) {
+        row.find('.pi-date').val(d.pi_date);
+        row.find('.pi-value').val(fmt(d.value));
+        var others = d.used_in.filter(function (x) { return x !== $('#id_lc_number').val(); });
+        if (others.length) row.find('.pi-warn').text('Also in L/C: ' + others.join(', '));
+        if (!$('#id_adv_bank_cd').val() && d.bank_code) $('#id_adv_bank_cd').val(d.bank_code).trigger('change');
+        var t = lines.find('.pi-lines').empty();
+        d.lines.forEach(function (l) {
+          t.append('<tr><td>' + l.count + '</td><td class="text-right">' + fmt(l.kg) + ' kg</td><td class="text-right">' +
+                   fmt(l.price) + ' ' + (l.curren || '') + '</td><td class="text-right">' + fmt(l.total) + '</td></tr>');
+        });
+        lines.toggleClass('d-none', !d.lines.length);       // show the PI's count lines under it (PI_DETAILS block)
+        total();
+      })
+      .fail(function () { row.find('.pi-warn').text('PI not found'); row.find('.pi-date,.pi-value').val(''); total(); });
+  }
+  function total() {
+    var t = 0;
+    $('#pis .pi-value').each(function () { t += parseFloat(($(this).val() || '0').replace(/,/g, '')) || 0; });
+    $('#pi-total').val(fmt(t));
+  }
+  $('#pis').on('change', '.pi-input', function () { loadPi($(this).closest('tr')); });
+  $('#pis tbody .pi-row').each(function () { if ($.trim($(this).find('.pi-input').val())) loadPi($(this)); });
+  total();
+
+  $('#add-pi').on('click', function () {
+    var tf = $('#id_pis-TOTAL_FORMS'), idx = parseInt(tf.val(), 10);
+    $($('#empty-pi-row').html().replace(/__prefix__/g, idx)).appendTo('#pis tbody');
+    tf.val(idx + 1);
+  });
+
+  // ---- L/C value display
+  $('#id_lc_value').on('input', function () { $('#lc-amt').val(fmt(parseFloat($(this).val()) || 0)); });
+
+  // ---- F10 save, Enter = next field
+  $(document).on('keydown', function (e) { if (e.key === 'F10') { e.preventDefault(); $('#lc-form').trigger('submit'); } });
+  $('#lc-form').on('keydown', 'input:not([type=submit]), select', function (e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    var items = $('#lc-form').find('input:visible:not([readonly]):not([type=hidden]), select:visible, textarea:visible')
+                .filter(function () { return !$(this).is(':disabled') && this.tabIndex !== -1; });
+    var i = items.index(this);
+    if (i > -1 && i + 1 < items.length) items.eq(i + 1).focus();
+  });
+});
+</script>
+{% endblock %}

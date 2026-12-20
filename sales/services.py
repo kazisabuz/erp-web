@@ -8,25 +8,31 @@ from decimal import Decimal
 from django.db import connection, transaction
 from django.utils import timezone
 
-from core.models import Buyer, LcDetail, PiDetail, PiMaster
+from core.models import Buyer, LcDetail, McnBkDtl, PiDetail, PiMaster
 
 # --- PI number --------------------------------------------------------------
-# Form: 'MCTM/YARN-/' || LPAD(max serial of that year + 1, 4, '0') || '/' || YY
-# (PI_MASTER.PI_NUMBER is VARCHAR2(50)). Confirm the current format and change PI_PREFIX if needed.
-PI_PREFIX = "MCTM/YARN-/"
+# PI_ENTRY KEY-NEXT-ITEM (PI_NUMBER), the live code:
+#   :PI_NUMBER := 'MCTM/YARN-' || TO_CHAR(SYSDATE,'RRRR') || '/' || <number typed by the user>
+#   + 'The PI Number Already Exist' check.
+# (The 'MCTM/YARN-/0001/YY' version in the form is commented out.)  Existing data: MCTM/YARN-2013/586.
+# Here the number is the next one of that year, so users don't type it.
+PI_PREFIX = "MCTM/YARN-"
 _LOCK_KEY = 7001
 
 
 def next_pi_number(pi_date):
-    """Returns (pi_number, serial)."""
-    yy = pi_date.strftime("%y")
-    pattern = re.compile(rf"^{re.escape(PI_PREFIX)}(\d{{4}})/{yy}$")
+    """Returns (pi_number, serial): MCTM/YARN-<year>/<highest number of the year + 1>."""
+    year = pi_date.strftime("%Y")
+    prefix = f"{PI_PREFIX}{year}/"
+    pattern = re.compile(rf"^{re.escape(prefix)}(\d+)")       # '(Revised)' copies count with their number
     with connection.cursor() as cur:   # serialise numbering between users (released at commit)
         cur.execute("SELECT pg_advisory_xact_lock(%s)", [_LOCK_KEY])
-    numbers = PiMaster.objects.filter(pi_number__startswith=PI_PREFIX,
-                                      pi_number__endswith=f"/{yy}").values_list("pi_number", flat=True)
+    numbers = PiMaster.objects.filter(pi_number__startswith=prefix).values_list("pi_number", flat=True)
     serial = max((int(m.group(1)) for n in numbers if (m := pattern.match(n))), default=0) + 1
-    return f"{PI_PREFIX}{serial:04d}/{yy}", serial
+    number = f"{prefix}{serial}"
+    if PiMaster.objects.filter(pi_number=number).exists():
+        raise ValueError("The PI Number Already Exist")
+    return number, serial
 
 
 def default_nego_bank_code(buyer_code):
@@ -48,14 +54,20 @@ def lc_numbers_for_pi(pi_number):
 
 
 @transaction.atomic
-def save_pi(master_form, detail_formset, is_new):
+def save_pi(master_form, detail_formset, is_new, user=None):
     pi = master_form.save(commit=False)
+    if is_new:
+        pi.created_by = user if user and user.is_authenticated else None   # who entered the PI
+        pi.created_at = timezone.now()                                     # when
     if is_new and not pi.pi_number:
         pi.pi_number, pi.pi_sr = next_pi_number(pi.pi_date)
     if not pi.nego_bank_id and pi.buyer_id:
         pi.nego_bank_id = default_nego_bank_code(pi.buyer_id)
     pi.validity_date = validity_date(pi.pi_date, pi.mc_stat)
     pi.save()
+    if pi.status == "IN":
+        # WHEN-LIST-CHANGED (STATUS): IF :STATUS='IN' THEN UPDATE MCN_BK_DTL SET PI_ST='Y' WHERE PI_NO = PI
+        McnBkDtl.objects.filter(pi_no=pi.pi_number).update(pi_st="Y")
     detail_formset.instance = pi
     for d in detail_formset.save(commit=False):
         d.total = (d.no_of_kg or 0) * (d.unit_price or 0)   # FORMULA-CALCULATION (TOTAL), now stored
@@ -92,3 +104,13 @@ def totals(pi: PiMaster):
     qty = sum((d.no_of_kg or 0) for d in pi.details.all())
     amount = sum(((d.no_of_kg or 0) * (d.unit_price or 0) for d in pi.details.all()), Decimal("0"))
     return qty, amount
+
+
+def copy_initial(src: PiMaster):
+    """PI_ENTRY_SAVE ('Save as PI'): a new PI with the master values and count lines of another PI."""
+    master = {f: getattr(src, f) for f in ("company_name", "at_sight", "delivery_period", "over_due", "mc_stat",
+                                            "remarks1", "payment_type", "byr_req")}
+    master.update({"buyer": src.buyer_id, "bank": src.bank_id, "pi_date": timezone.localdate()})
+    lines = [{"yarn_count": d.yarn_count_id, "no_of_kg": d.no_of_kg, "unit_price": d.unit_price, "curren": d.curren}
+             for d in src.details.all()]
+    return master, lines

@@ -26,7 +26,9 @@ from django.utils import timezone
 
 MASTER_NAME_FIELD = {"Buyer": "buyer_name", "Bank": "bank_name", "YarnCount": "count_name", "Employee": "emp_name"}
 LEGACY_ISLAMI_BANK_CODE = "7"
-EXPECTED_NEW_FIELDS = {"default_nego_bank"}   # new columns, not in Oracle
+EXPECTED_NEW_FIELDS = {"default_nego_bank", "created_by", "created_at", "created_on", "ip_address",   # new columns, not in Oracle
+                       "delivery_order", "full_bil_id", "tran_id", "deposit", "con_rate", "conv_rate",
+                       "ex_rate_agt_loss", "total", "lc_rcv", "variance", "reg_inv_no"}
 LEGACY_ISLAMI_BANK_BUYERS = {52, 1, 5, 133, 57, 248, 48, 140, 257, 19, 323, 324, 325}
 
 

@@ -5,11 +5,9 @@ Migration of the Oracle Forms 6i "Marketing" system (Oracle schema `SMS`) to a w
 ```
 erp_web/
 ├── core/                       all data models (80 tables) + Oracle import + ported PL/SQL
-│   ├── models/masters.py       BANK, BUYER, COUNT, EMPLOYEE, COMPANY_INFO ...      (14)
-│   ├── models/sales.py         PI_*, LC_*, DO_* ...                                (15)
-│   ├── models/export_docs.py   BILL_*, DOC_REC, DOC_PI, MONTHLY_STATEMENT ...       (9)
-│   ├── models/production.py    MC_BOOKING, MCN_BK_*, SKFL_*, COUNT_STOCK_* ...     (36)
-│   ├── models/logistics.py     CHALLAN_*, TRIP_*, VAHICLE_*                         (6)
+│   ├── models.py               all 80 tables, in sections:
+│   │     MASTERS (14) · SALES PI/LC/DO (15) · EXPORT DOCS (9)
+│   │     PRODUCTION (36) · LOGISTICS (6)
 │   ├── queries.py              Oracle functions + views rewritten in Python
 │   ├── admin.py                list/search/edit screen for every table in /admin/
 │   └── management/commands/import_oracle.py   copies all Oracle data into PostgreSQL
@@ -88,3 +86,19 @@ python manage.py runserver 0.0.0.0:8000
 
 ## 7. Next
 LC_ENTRY → do_entry → BILL_ENTRY → doc/realisation → challan → machine booking, using the PI screen as the pattern.
+
+## Generic screens (sales/screens.py + sales/screen_defs.py)
+
+Challan, Bill, Bill of Exchange, the three document screens, PI/L/C audit, PI status and the
+production-planning screens are not hand-written views. Each is one `Screen(...)` in
+`sales/screen_defs.py`, served at `/s/<key>/` by `sales/screen_views.py`:
+
+* `mode="master"` – one record + detail blocks (`Child`). Details are linked by value
+  (`parent_key` on the master, `link` on the detail), so Oracle tables without foreign keys work too.
+  `drill="<screen key>"` puts an **Open** button on each saved detail line (next level).
+* `mode="grid"` – an editable list with filters (PI Audit, L/C Audit, PI Status).
+* `mode="group"` – rows that share header values (Challan Entry: LC_DEL rows of one challan).
+
+Hooks: `fill` (a field's value fills other fields and empty detail lines, like KEY-NEXT-ITEM),
+`clean` (validations), `store` / `numbers` / `key_field` (values computed on save), `after_save`.
+To change a screen, edit its definition; the templates are shared (`screen_*.html`).

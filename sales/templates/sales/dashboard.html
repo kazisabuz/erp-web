@@ -20,7 +20,7 @@
             <h2 class="metric-label">Proforma Invoices</h2><p class="metric-value h3"><span class="value">{{ stats.pis }}</span></p></a></div>
           <div class="col"><div class="metric metric-bordered align-items-center">
             <h2 class="metric-label">PIs this year</h2><p class="metric-value h3"><span class="value">{{ stats.pis_year }}</span></p></div></div>
-          <div class="col"><a href="/admin/core/lcmaster/" class="metric metric-bordered align-items-center">
+          <div class="col"><a href="{% url 'sales:lc_list' %}" class="metric metric-bordered align-items-center">
             <h2 class="metric-label">LCs</h2><p class="metric-value h3"><span class="value">{{ stats.lcs }}</span></p></a></div>
           <div class="col"><a href="/admin/core/domaster/" class="metric metric-bordered align-items-center">
             <h2 class="metric-label">Delivery Orders</h2><p class="metric-value h3"><span class="value">{{ stats.dos }}</span></p></a></div>

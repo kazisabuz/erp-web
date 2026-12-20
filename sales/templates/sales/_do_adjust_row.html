@@ -1,0 +1,8 @@
+<tr class="a-row">
+  <td>{{ f.id }}{{ f.do_no }}{% for e in f.do_no.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
+  <td>{{ f.conut_code }}{% for e in f.conut_code.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
+  <td>{{ f.qnty }}{% for e in f.qnty.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
+  <td>{{ f.rate }}</td>
+  <td><input class="form-control form-control-sm text-right display-field a-amt" readonly tabindex="-1"></td>
+  <td class="text-center">{% if f.instance.pk %}<div class="custom-control custom-checkbox d-inline-block" title="Delete line">{{ f.DELETE }}<label class="custom-control-label" for="{{ f.DELETE.id_for_label }}"></label></div>{% endif %}</td>
+</tr>
