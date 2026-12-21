@@ -5,5 +5,5 @@
   {% endif %}{% endfor %}
   {% for name, label, expr in calc %}<td><input class="form-control text-right display-field calc c-{{ name }}" data-expr="{{ expr }}" readonly tabindex="-1"></td>{% endfor %}
   {% if has_drill %}<td class="text-center">{% if drill %}<a href="{{ drill }}" class="btn btn-sm btn-light" title="Open the next level">Open <i class="fas fa-angle-right"></i></a>{% endif %}</td>{% endif %}
-  <td class="text-center">{% if f.instance.pk %}<span class="mf-del" title="Delete this line when saving">{{ f.DELETE }}<label for="{{ f.DELETE.id_for_label }}"><i class="fas fa-trash-alt"></i></label></span>{% endif %}</td>
+  <td class="text-center">{% if f.instance.pk and f.DELETE %}<span class="mf-del" title="Delete this line when saving">{{ f.DELETE }}<label for="{{ f.DELETE.id_for_label }}"><i class="fas fa-trash-alt"></i></label></span>{% endif %}</td>
 </tr>

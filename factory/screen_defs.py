@@ -36,17 +36,18 @@ def _lov(qs, value, label):
 S.LOVS.update({
     "rc_item": lambda: _lov(F.RcItemInfo.objects.order_by("name"), "item_id", "name"),
     "rc_cotton_gp": lambda: _lov(F.RcCottonGp.objects.order_by("cotton_group"), "cotton_mst_id", "cotton_group"),
-    "rc_supplier": lambda: _lov(F.RcSupplier.objects.order_by("name"), "supp_id", "name"),
-    "rc_party": lambda: _lov(F.RcPartyInfo.objects.order_by("name"), "party_id", "name"),
-    "rc_buyer": lambda: _lov(F.RcBuyerInfo.objects.order_by("buyer_name"), "buyer_id", "buyer_name"),
+    # supplier / party / buyer / count lists: one shared master list each (masterdata/models.py)
+    "rc_supplier": lambda: _lov(F.Supplier.objects.order_by("supp_name"), "st_supplier_id", "supp_name"),
+    "rc_party": lambda: _lov(F.Party.objects.order_by("name"), "party_id", "name"),
+    "rc_buyer": lambda: _lov(F.Buyer.objects.exclude(buyer_id=None).order_by("buyer_name"), "buyer_id", "buyer_name"),
     "rc_godown": lambda: _lov(F.RcGodownInfo.objects.order_by("godown_name"), "godown_id", "godown_name"),
     "wc_group": lambda: _lov(F.WcGroup.objects.order_by("wc_group_name"), "wc_group_id", "wc_group_name"),
     "wc_item": lambda: _lov(F.WcItem.objects.order_by("wc_item_name"), "wc_item_id", "wc_item_name"),
-    "wc_supplier": lambda: _lov(F.WcSuppInfo.objects.order_by("name"), "supp_id", "name"),
-    "wc_party": lambda: _lov(F.WcParty.objects.order_by("party_name"), "wc_party_id", "party_name"),
-    "ys_count": lambda: _lov(F.ProdCount.objects.order_by("prod_count"), "prod_count_id",
-                             lambda o: f"{o.prod_count}{' - ' + o.prod_type if o.prod_type else ''}"),
-    "ys_party": lambda: _lov(F.YsParty.objects.order_by("party_name"), "party_id", "party_name"),
+    "wc_supplier": lambda: _lov(F.Supplier.objects.order_by("supp_name"), "st_supplier_id", "supp_name"),
+    "wc_party": lambda: _lov(F.Party.objects.order_by("name"), "party_id", "name"),
+    "ys_count": lambda: _lov(F.Count.objects.exclude(prod_count_id=None).order_by("count_name"), "prod_count_id",
+                             lambda o: f"{o.count_name}{' - ' + o.prod_type if o.prod_type else ''}"),
+    "ys_party": lambda: _lov(F.Party.objects.order_by("name"), "party_id", "name"),
     "st_group": lambda: _lov(F.StGroup.objects.order_by("group_name"), "st_group_id",
                              lambda o: f"{o.group_code + ' - ' if o.group_code else ''}{o.group_name}"),
     "st_item": lambda: _lov(F.StGroupItem.objects.order_by("item_name"), "st_group_item_id",
@@ -178,17 +179,6 @@ register(
            icon="fas fa-seedling", group=RC_GROUP),
     _setup("rc_cotton_gp", "Cotton Group", "", F.RcCottonGp, ["cotton_group"], {"cotton_group": "Cotton Group"},
            number="cotton_mst_id", icon="fas fa-layer-group", group=RC_GROUP),
-    _setup("rc_supplier", "Raw Cotton Supplier Information", "supplier_info.fmx", F.RcSupplier,
-           ["name", "addr", "phone", "e_mail", "web_site"],
-           {"name": "Supplier Name", "addr": "Address", "phone": "Phone", "e_mail": "E-mail", "web_site": "Web Site"},
-           number="supp_id", icon="fas fa-truck", group=RC_GROUP),
-    _setup("rc_party", "Raw Cotton Party Information", "PARTY_INFO.fmx", F.RcPartyInfo,
-           ["name", "addr", "phone", "e_mail", "website"],
-           {"name": "Party Name", "addr": "Address", "phone": "Phone", "e_mail": "E-mail", "website": "Web Site"},
-           number="party_id", icon="fas fa-user-tie", group=RC_GROUP),
-    _setup("rc_buyer", "Raw Cotton Buyer Info", "buyer_INFO.fmx", F.RcBuyerInfo, ["buyer_name", "address"],
-           {"buyer_name": "Buyer Name", "address": "Address"}, number="buyer_id", icon="fas fa-handshake",
-           group=RC_GROUP),
     _setup("rc_godown", "Godown Information", "", F.RcGodownInfo, ["godown_name"], {"godown_name": "Godown Name"},
            number="godown_id", icon="fas fa-warehouse", group=RC_GROUP),
 )
@@ -382,9 +372,9 @@ def _rc_screen(key, title, oracle, ttype, mst_fields, dtl_fields, numbers=None, 
         list_columns=[(RC_MST_LABELS[f], f) for f in ("ph_no", "d_o_no", "memo_no", "challan_no") if f in mst_fields]
         + [("Date", "tran_date")]
         + ([("L/C No", "lc_no")] if "lc_no" in mst_fields else [])
-        + ([("Supplier", lambda o: _name(F.RcSupplier, "supp_id", o.supp_id_id, "name"))] if "supp_id_id" in mst_fields else [])
-        + ([("Buyer", lambda o: _name(F.RcBuyerInfo, "buyer_id", o.buyer_id, "buyer_name"))] if "buyer_id" in mst_fields else [])
-        + ([("Party", lambda o: _name(F.RcPartyInfo, "party_id", o.party_id_id, "name"))] if "party_id_id" in mst_fields else [])
+        + ([("Supplier", lambda o: _name(F.Supplier, "st_supplier_id", o.supp_id_id, "supp_name"))] if "supp_id_id" in mst_fields else [])
+        + ([("Buyer", lambda o: _name(F.Buyer, "buyer_id", o.buyer_id, "buyer_name"))] if "buyer_id" in mst_fields else [])
+        + ([("Party", lambda o: _name(F.Party, "party_id", o.party_id_id, "name"))] if "party_id_id" in mst_fields else [])
         + ([("Godown", lambda o: _name(F.RcGodownInfo, "godown_id", o.godown_id, "godown_name"))] if "godown_id" in mst_fields else []),
         search=[f"{f}__icontains" for f in ("ph_no", "d_o_no", "memo_no", "challan_no", "lc_no") if f in mst_fields],
         order=["-tran_date", "-tran_mst_id"], icon=icon, group=RC_GROUP, note=note)
@@ -482,14 +472,6 @@ register(
            ["wc_item_name", "unit", "wc_group_group_id"],
            {"wc_item_name": "Waste Cotton Name", "unit": "Unit", "wc_group_group_id": "Group"},
            number="wc_item_id", icon="fas fa-recycle", group=WC_GROUP),
-    _setup("wc_supplier", "Waste Cotton Supplier Information", "supplier_info.fmx", F.WcSuppInfo,
-           ["name", "address", "email", "wibsite"],
-           {"name": "Supplier Name", "address": "Address", "email": "E-mail", "wibsite": "Web Site"},
-           number="supp_id", icon="fas fa-truck", group=WC_GROUP),
-    _setup("wc_party", "Waste Cotton Party Information", "party_info.fmx", F.WcParty,
-           ["party_name", "addr", "phone", "e_mail"],
-           {"party_name": "Party Name", "addr": "Address", "phone": "Phone", "e_mail": "E-mail"},
-           number="wc_party_id", icon="fas fa-user-tie", group=WC_GROUP),
     _setup("wc_drop_dust", "Drop / Dust Daily", "wast_drop_dust.fmx", F.WcDropDustDaily,
            ["dr_date", "delv_by_id", "bag", "weight"],
            {"dr_date": "Date", "delv_by_id": "Delivered By", "bag": "Bag", "weight": "Weight"},
@@ -559,8 +541,8 @@ def _wc_screen(key, title, oracle, ttype, fields, numbers=None, required=None, c
         clean=_both(_no_negative(["qnty", "lbs", "bales", "bag", "unit_price"]), *(clean or [])),
         list_columns=[(WC_MST_LABELS[f], f) for f in ("ph_no", "do_no", "memo_no", "challan_no") if f in fields]
         + [("Date", "tran_date")]
-        + ([("Party", lambda o: _name(F.WcParty, "wc_party_id", o.party_id_id, "party_name"))] if "party_id_id" in fields else [])
-        + ([("Supplier", lambda o: _name(F.WcSuppInfo, "supp_id", o.supp_id, "name"))] if "supp_id" in fields else []),
+        + ([("Party", lambda o: _name(F.Party, "party_id", o.party_id_id, "name"))] if "party_id_id" in fields else [])
+        + ([("Supplier", lambda o: _name(F.Supplier, "st_supplier_id", o.supp_id, "supp_name"))] if "supp_id" in fields else []),
         search=[f"{f}__icontains" for f in ("ph_no", "do_no", "memo_no", "challan_no") if f in fields],
         order=["-tran_date", "-tran_mst_id"], icon=icon, group=WC_GROUP, note=note)
 
@@ -624,17 +606,7 @@ register(
 
 PROD_TYPES = ["EXPORT", "LOCAL", "ROTOR"]
 register(
-    _setup("ys_count", "Count Information", "Prod_Count_Entry.fmx", F.ProdCount,
-           ["prod_count", "prod_type", "prod_sub_type", "lbs_op_bal", "pkt_op_bal", "kg_op_bal"],
-           {"prod_count": "Count", "prod_type": "Type", "prod_sub_type": "Sub Type", "lbs_op_bal": "Opening Lbs",
-            "pkt_op_bal": "Opening Pkt", "kg_op_bal": "Opening Kg"},
-           number="prod_count_id", icon="fas fa-tags", group=YS_GROUP),
-    _setup("ys_party", "Yarn Party Name", "Party_Entry.fmx", F.YsParty,
-           ["party_name", "address", "phone", "fax", "email", "web"],
-           {"party_name": "Party Name", "address": "Address", "phone": "Phone", "fax": "Fax", "email": "E-mail",
-            "web": "Web"}, number="party_id", icon="fas fa-user-tie", group=YS_GROUP),
 )
-S.get("ys_count").choices = {"prod_type": PROD_TYPES, "prod_sub_type": ["EXPORT", "LOCAL"]}
 
 YS_MST_LABELS = {"tran_date": "Date", "emp_emp_id": "Employee", "do_no": "D.O. No", "ch_no": "Challan No",
                  "gp_no": "Gate Pass No", "rt_no": "Return No", "mr_no": "M.R. No", "party_party_id": "Party",
@@ -697,14 +669,14 @@ def _ys_stock_check(label):
         for c, q in want.items():
             st = ys_stock(c, exclude_mst=getattr(obj, "ys_tran_mst_id", None))
             if q > st:
-                errs.append(f"Count {_name(F.ProdCount, 'prod_count_id', c, 'prod_count') or c}: {label} "
+                errs.append(f"Count {_name(F.Count, 'prod_count_id', c, 'count_name') or c}: {label} "
                             f"{q:,.3f} lbs is greater than stock {st:,.3f} lbs.")
         return errs
     return check
 
 
 def _ys_party_name(obj):
-    return obj.party_name or _name(F.YsParty, "party_id", obj.party_party_id, "party_name")
+    return obj.party_name or _name(F.Party, "party_id", obj.party_party_id, "name")
 
 
 YS_BADGE = {"RCV": "mr_no", "ADD": "mr_no", "SALE": "ch_no", "CM": "ch_no", "RT": "rt_no"}
@@ -838,7 +810,7 @@ register(Screen(
                     convert=[("prod_qty", "prod_qty_kg", "/", 2.2046, 3), ("prod_qty_kg", "prod_qty", "*", 2.2046, 3)],
                     auto_id="prod_dtl_id", required=["prod_count_id"],
                     store={"prod_qty": _prod_qty,
-                           "prod_count": lambda r: _name(F.ProdCount, "prod_count_id", r.prod_count_id, "prod_count")},
+                           "prod_count": lambda r: _name(F.Count, "prod_count_id", r.prod_count_id, "count_name")},
                     note="type Lbs and Kg is filled in, or Kg and Lbs is filled in (1 kg = 2.2046 lbs)")],
     clean=_both(_prod_check, _no_negative(["prod_pkt", "prod_qty", "prod_qty_kg"])),
     list_columns=[("Date", "prod_date"), ("Type", "prod_type")],
@@ -862,10 +834,6 @@ register(
            {"st_location_id": "Location", "st_group_group_id_id": "Group", "item_code": "Item Code",
             "floor_no": "Floor No", "incharge_emp_id": "Incharge"},
            icon="fas fa-map-pin", group=SP_GROUP, order=["st_location_id", "item_code"], search=["item_code__icontains"]),
-    _setup("sp_supplier", "Supplier Name Entry", "supplier.fmx", F.StSupplier,
-           ["supp_name", "supp_address", "supp_phone", "supp_email", "supp_web"],
-           {"supp_name": "Supplier Name", "supp_address": "Address", "supp_phone": "Phone", "supp_email": "E-mail",
-            "supp_web": "Web"}, number="st_supplier_id", icon="fas fa-truck", group=SP_GROUP),
     _setup("sp_part_no", "Items Part No", "sp_part_no.fmx", F.SpPartNo,
            ["part_name", "group_group_id2", "st_group_item_id_id2"],
            {"part_name": "Part No", "group_group_id2": "Group", "st_group_item_id_id2": "Item"},

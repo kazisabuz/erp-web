@@ -13,6 +13,8 @@ from core.models import CompanyInfo, Employee
 from . import reports as R
 from .screens import lov_choices
 from factory import screen_defs as _factory_lovs  # noqa: F401,E402  (factory lists of values)
+from procurement import screen_defs as _procurement_lovs  # noqa: F401,E402
+from masterdata import screen_defs as _masterdata_lovs  # noqa: F401,E402
 
 
 def _company(values, variant):

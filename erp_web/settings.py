@@ -34,6 +34,8 @@ INSTALLED_APPS = [
     "core",
     "sales",
     "factory",
+    "procurement",
+    "masterdata",
 ]
 
 MIDDLEWARE = [
@@ -64,9 +66,9 @@ WSGI_APPLICATION = "erp_web.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": env("PG_DB", "erp"),
-        "USER": env("PG_USER", "erp"),
-        "PASSWORD": env("PG_PASSWORD", ""),
+        "NAME": env("PG_DB", "sms"),
+        "USER": env("PG_USER", "sms"),
+        "PASSWORD": env("mak@5656", ""),
         "HOST": env("PG_HOST", "localhost"),
         "PORT": env("PG_PORT", "5432"),
         "CONN_MAX_AGE": 60,

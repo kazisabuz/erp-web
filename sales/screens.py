@@ -16,7 +16,7 @@ on the detail row (for an FK use its attname, e.g. "bill_id"), Child.parent_key 
 """
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from django import forms
 from django.db import models as dj
@@ -152,6 +152,8 @@ class Child:
     # live conversions while typing (Oracle KEY-NEXT-ITEM :LBS_QTY := ROUND(:KG_QTY*2.2046,3)):
     # [(from field, to field, "*" or "/", factor, decimals)]
     convert: list = field(default_factory=list)
+    readonly: bool = False                           # lines are shown, not changed (e.g. approval screens)
+    display: list = field(default_factory=list)      # columns shown but not changed (the rest stay editable)
 
     @property
     def convert_json(self):
@@ -217,10 +219,12 @@ class Screen:
     badge: str = ""                                  # field shown as the record's number in the header
     badge_label: str = ""
     base_filter: dict = field(default_factory=dict)  # rows of this screen only (e.g. {"tran_type": "RC"}); set on insert
+    list_q: Any = None                               # extra condition (a Q) for the records this screen works on
     app: str = "sales"                               # breadcrumb module ("factory" screens show under Factory Module)
 
     def queryset(self):
-        return self.model.objects.filter(**self.base_filter) if self.base_filter else self.model.objects.all()
+        qs = self.model.objects.filter(**self.base_filter) if self.base_filter else self.model.objects.all()
+        return qs.filter(self.list_q() if callable(self.list_q) else self.list_q) if self.list_q is not None else qs
 
     @property
     def list_url_name(self):
@@ -396,8 +400,17 @@ def child_formset(child, data=None, parent_value=None, new=False):
         else child.model.objects.filter(**{child.link: parent_value}).order_by(*(child.order or ["pk"]))
     # one empty line to start; a record that already has lines shows no empty ones ('Add line' adds more)
     extra = 0 if (data is None and qs.exists()) else (child.extra and 1)
-    FS = forms.modelformset_factory(child.model, form=form, extra=extra, can_delete=True)
-    return FS(data, queryset=qs, prefix=child.prefix)
+    if child.readonly:
+        extra = 0
+    FS = forms.modelformset_factory(child.model, form=form, extra=extra, can_delete=not child.readonly)
+    fs = FS(data, queryset=qs, prefix=child.prefix)
+    for f in [*fs.forms, fs.empty_form]:
+        for n, fld in f.fields.items():
+            if child.readonly or n in child.display:
+                fld.disabled, fld.required = True, False
+                fld.widget.attrs["tabindex"] = "-1"
+                fld.widget.attrs["class"] = fld.widget.attrs.get("class", "") + " display-field"
+    return fs
 
 
 def grid_formset(screen, data=None, queryset=None):

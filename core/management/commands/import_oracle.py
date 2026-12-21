@@ -13,6 +13,10 @@ Rules:
     get a placeholder row "UNKNOWN <code>", so no transaction loses its reference.
   * Detail rows whose header does not exist (orphans) are skipped and reported.
   * Duplicate natural keys (e.g. the same INV_NO twice in BILL_EXCHANGE) - first row kept, rest reported.
+  * The old duplicate master lists (PROD_COUNT, RC_SUPPLIER, WC_SUPP_INFO, RC_PARTY_INFO, WC_PARTY, YS_PARTY,
+    RC_BUYER_INFO) are copied into MD_OLD_<name> and merged into the single lists (COUNT, ST_SUPPLIER,
+    PARTY, BUYER) by md_merge_all() (masterdata/sql/merge_masters.sql); the entries copied in the same run
+    are re-pointed from the old ids to the merged records.
 """
 import datetime as dt
 from collections import defaultdict
@@ -33,6 +37,19 @@ EXPECTED_NEW_FIELDS = {"default_nego_bank", "created_by", "created_at", "created
                        "btma_sub_date", "btma_rcv_date"}
 LEGACY_ISLAMI_BANK_BUYERS = {52, 1, 5, 133, 57, 248, 48, 140, 257, 19, 323, 324, 325}
 
+# old Oracle list -> (single list, PostgreSQL tables that use its ids)   see masterdata/sql/merge_masters.sql
+MERGED_LISTS = {
+    "PROD_COUNT": ("count", ["ys_tran_dtl", "prod_dtl", "tran_dtl_ring", "tran_dtl_cone", "tran_dtl_rotton"]),
+    "RC_SUPPLIER": ("supplier", ["rc_tran_mst", "rc_landed_mst", "rcp_planing_dtl"]),
+    "WC_SUPP_INFO": ("supplier", ["wc_tran_mst"]),
+    "RC_PARTY_INFO": ("party", ["rc_tran_mst", "rc_landed_mst"]),
+    "WC_PARTY": ("party", ["wc_tran_mst"]),
+    "YS_PARTY": ("party", ["ys_tran_mst"]),
+    "RC_BUYER_INFO": ("buyer", ["rc_tran_mst", "rc_landed_mst"]),
+}
+# the single list a master table belongs to (reloading it means merging its old lists again)
+MERGED_MASTERS = {"count": "count", "st_supplier": "supplier", "party": "party", "buyer": "buyer"}
+
 
 class DryRun(Exception):
     pass
@@ -40,7 +57,7 @@ class DryRun(Exception):
 
 def ordered_models():
     """Models in dependency order: referenced tables first."""
-    ms = [m for app in ("core", "factory") for m in apps.get_app_config(app).get_models()
+    ms = [m for app in ("core", "factory", "procurement") for m in apps.get_app_config(app).get_models()
           if getattr(m, "ORACLE_TABLE", None)]
     done, out = set(), []
 
@@ -96,7 +113,7 @@ class Command(BaseCommand):
         models_ = ordered_models()
         if o["tables"]:
             wanted = {t.upper() for t in o["tables"]}
-            unknown = wanted - {m.ORACLE_TABLE for m in models_}
+            unknown = wanted - {m.ORACLE_TABLE for m in models_} - set(MERGED_LISTS)
             if unknown:
                 raise CommandError(f"Unknown tables: {', '.join(sorted(unknown))}")
             if o["replace"]:
@@ -122,6 +139,8 @@ class Command(BaseCommand):
                 for m in models_:
                     self.import_model(conn, m)
                 self.post_import()
+                legacy = [t for t in MERGED_LISTS if not o["tables"] or t in {x.upper() for x in o["tables"]}]
+                self.merge_lists(conn, legacy, {m._meta.db_table for m in models_})
                 if o["dry_run"]:
                     raise DryRun
         except DryRun:
@@ -265,6 +284,47 @@ class Command(BaseCommand):
         codes = [b for b in Buyer.objects.values_list("buyer_code", flat=True)
                  if b.isdigit() and int(b) in LEGACY_ISLAMI_BANK_BUYERS]
         Buyer.objects.filter(buyer_code__in=codes).update(default_nego_bank_id=LEGACY_ISLAMI_BANK_CODE)
+
+    def merge_lists(self, conn, legacy, loaded):
+        """Copy the old duplicate lists into MD_OLD_<name> and merge them into the single master lists."""
+        with connection.cursor() as c:
+            c.execute("SELECT to_regproc('md_merge_all') IS NOT NULL")
+            if not c.fetchone()[0]:
+                self.note("MASTER DATA", "md_merge_all() missing: run migrate first (masterdata 0001)")
+                return
+            lists = {MERGED_MASTERS[t] for t in loaded if t in MERGED_MASTERS}
+            for table in legacy:
+                old = "md_old_" + table.lower()
+                c.execute("SELECT to_regclass(%s) IS NOT NULL", [old])
+                if not c.fetchone()[0]:
+                    continue
+                cur = conn.cursor()
+                try:
+                    cur.execute(f'SELECT * FROM "{table}"')
+                except Exception as e:
+                    self.note(table, f"cannot read table: {e}")
+                    continue
+                c.execute("SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() "
+                          "AND table_name = %s AND column_name <> 'id'", [old])
+                pg_cols = {r[0] for r in c.fetchall()}
+                ora = [d[0].lower() for d in cur.description]
+                cols = [x for x in ora if x in pg_cols]
+                rows = [[(v.strip() if isinstance(v, str) else v) for i, v in enumerate(r) if ora[i] in cols] for r in cur]
+                c.execute(f"TRUNCATE {old}")
+                if rows:
+                    c.executemany(f"INSERT INTO {old} ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))})", rows)
+                lists.add(MERGED_LISTS[table][0])
+                self.stdout.write(f"{table:<24} {len(rows):>8} rows  (merged into the single list)")
+            for lst in sorted(lists):
+                # merge this list again; re-point only the entries copied in this run (they carry the old ids)
+                c.execute("DELETE FROM md_id_map WHERE list = %s", [lst])
+                c.execute("DELETE FROM md_done WHERE step LIKE %s", [f"merge {lst} %"])
+                for tbl in loaded:
+                    c.execute("DELETE FROM md_done WHERE step LIKE %s", [f"repoint {lst} % {tbl}.%"])
+            if lists:
+                c.execute("SELECT * FROM md_merge_all()")
+                for (line,) in c.fetchall():
+                    self.stdout.write("  " + line)
 
     def print_report(self):
         self.stdout.write("\n===== REPORT =====")

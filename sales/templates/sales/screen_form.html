@@ -12,7 +12,7 @@
     <div>
       <div class="mf-crumb">
         {% if parent_info and parent_info.url %}<a href="{{ parent_info.url }}"><i class="fas fa-angle-left mr-1"></i>{{ parent_info.screen.title }}</a>
-        {% else %}{{ s.group|default:"Input Screen" }} &rsaquo; <a href="{% url 'sales:screen_list' s.key %}">{{ s.title }}</a>{% endif %}
+        {% else %}{{ s.group|default:"Commercial · Input Screen" }} &rsaquo; <a href="{% url 'sales:screen_list' s.key %}">{{ s.title }}</a>{% endif %}
       </div>
       <h1 class="mf-title">{{ s.title }}
         {% if key_value %}<span class="mf-badge">{{ badge_label }} {{ key_value }}</span>{% elif not obj %}<span class="mf-badge new">Not saved yet</span>{% endif %}
@@ -63,7 +63,7 @@
   <div class="mf-card">
     <div class="mf-card-h"><div class="ic"><i class="fas fa-layer-group"></i></div><h3>{{ b.c.title }}</h3>
       {% if b.c.note %}<div class="help">{{ b.c.note }}</div>{% endif %}</div>
-    {% include "sales/_screen_table.html" with fs=b.fs labels=b.labels calc=b.calc foot=b.foot rows=b.rows prefix=b.c.prefix has_drill=b.c.drill convert=b.c.convert_json %}
+    {% include "sales/_screen_table.html" with fs=b.fs labels=b.labels calc=b.calc foot=b.foot rows=b.rows prefix=b.c.prefix has_drill=b.c.drill convert=b.c.convert_json readonly=b.c.readonly %}
     {% if b.c.drill and not obj %}<div class="help-line">Save first; then each line has an <b>Open</b> button for its next level.</div>{% endif %}
   </div>
   {% endfor %}

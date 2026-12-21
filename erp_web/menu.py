@@ -1,5 +1,6 @@
 """
-Side menu = the Oracle Forms menu sms_menu2.mmb (Input Screen / Master Data / Reports).
+Side menu: Commercial (sms_menu2.mmb Input Screen + Reports), Factory Module, Procurement;
+Master Data of all modules is under the Administration header (ADMINISTRATION, with Users & Access).
 
 Each item:  (label, target, oracle_name)
   target = "url:<url name>"  -> a screen already built in Django (args after a '|', e.g. "url:sales:do_new|credit")
@@ -43,19 +44,67 @@ INPUT_SCREEN = [
     ("Realised Entry Form", "url:sales:screen_list|realised", "Relice_ENTRY.fmx"),
 ]
 
-MASTER_DATA = [
-    ("Company", "url:sales:screen_list|company", "company_info.fmx"),
-    ("Employee", "url:sales:screen_grid|employee", "EMPLOYEE_INFO.fmx"),
-    ("Buyer", "url:sales:screen_list|buyer", "byer_inf.fmx"),
-    ("Default Buyer (Nego Bank)", "url:sales:screen_grid|default_buyer", "Defult_Buyer_entry.fmx"),
-    ("Buyer Group", "url:sales:screen_grid|buyer_group", "group_name.fmx"),
-    ("Bank", "url:sales:screen_list|bank", "BANK_INFO.fmx"),
-    ("Bank Type", "url:sales:screen_grid|bank_type", "BANK_INFO.fmx"),
-    ("Count Group", "url:sales:screen_grid|count_group", "count_group.fmx"),
-    ("Count", "url:sales:screen_list|count", "COUNT_INFO.fmx"),
-    ("Terms & Condition", "url:sales:screen_grid|terms", "condition.fmx"),
-    ("D.O Number Settings", "/admin/core/donumbersetting/", ""),
+# One place for every master table of every module, numbered in the order they are set up:
+# group first, then the items of the group. Master forms are ONLY here (not in the module menus);
+# count, supplier, bank, buyer, party and cotton group are one list each (masterdata/models.py).
+MASTER_DATA_SECTIONS = [
+    ("1. Company & Employee", "fas fa-building", [
+        ("1.1 Company", "url:sales:screen_list|company", "company_info.fmx"),
+        ("1.2 Employee (Head Office)", "url:sales:screen_grid|employee", "EMPLOYEE_INFO.fmx"),
+        ("1.3 Employee (Factory / Store)", "url:sales:screen_grid|sp_user", "sp_user_info.fmx"),
+    ]),
+    ("2. Bank Information", "fas fa-university", [
+        ("2.1 Bank Type", "url:sales:screen_grid|bank_type", "BANK_INFO.fmx"),
+        ("2.2 Bank", "url:sales:screen_list|bank", "BANK_INFO.fmx / Bank_info.fmx"),
+        ("2.3 Default Buyer (Nego Bank)", "url:sales:screen_grid|default_buyer", "Defult_Buyer_entry.fmx"),
+    ]),
+    ("3. Buyer Information", "fas fa-user-tie", [
+        ("3.1 Buyer Group", "url:sales:screen_grid|buyer_group", "group_name.fmx"),
+        ("3.2 Buyer", "url:sales:screen_list|buyer", "byer_inf.fmx / buyer_INFO.fmx"),
+    ]),
+    ("4. Supplier Information", "fas fa-truck", [
+        ("4.1 Supplier Category", "url:sales:screen_grid|pr_supp_cat", "SUPPLIER_CATA.fmx"),
+        ("4.2 Supplier", "url:sales:screen_list|pr_supplier", "Buyer_info.fmx / supplier_info.fmx / supplier.fmx"),
+    ]),
+    ("5. Party Information", "fas fa-handshake", [
+        ("5.1 Party", "url:sales:screen_grid|party", "PARTY_INFO.fmx / party_info.fmx / Party_Entry.fmx"),
+    ]),
+    ("6. Count Information", "fas fa-stream", [
+        ("6.1 Count Group", "url:sales:screen_grid|count_group", "count_group.fmx"),
+        ("6.2 Count", "url:sales:screen_list|count", "COUNT_INFO.fmx / Prod_Count_Entry.fmx"),
+    ]),
+    ("7. Raw Cotton", "fas fa-cloud", [
+        ("7.1 Cotton Group", "url:sales:screen_grid|rc_cotton_gp", "ROW_COTTON_GROUP"),
+        ("7.2 Cotton Name", "url:sales:screen_grid|rc_item", "ITEM_INFO.fmx / COTTON_INFO.fmx"),
+        ("7.3 Godown", "url:sales:screen_grid|rc_godown", ""),
+    ]),
+    ("8. Waste Cotton", "fas fa-recycle", [
+        ("8.1 Waste Cotton Group", "url:sales:screen_grid|wc_group", ""),
+        ("8.2 Waste Cotton Name", "url:sales:screen_grid|wc_item", "ITEM_INFO.fmx"),
+    ]),
+    ("9. Spare Parts", "fas fa-cogs", [
+        ("9.1 Spare Parts Group", "url:sales:screen_grid|sp_group", "sp_group_item.fmx"),
+        ("9.2 Spare Parts Item", "url:sales:screen_grid|sp_item", "sp_group_item.fmx / sp_item.fmx"),
+        ("9.3 Item Part No", "url:sales:screen_grid|sp_part_no", "sp_part_no.fmx"),
+        ("9.4 Unit Convert", "url:sales:screen_grid|sp_unit", "sp_convert_unit.fmx"),
+        ("9.5 Store Location", "url:sales:screen_grid|sp_location", "sp_location_name.fmx"),
+        ("9.6 Item Location", "url:sales:screen_grid|sp_location_item", "location_setup.fmx"),
+    ]),
+    ("10. Production", "fas fa-industry", [
+        ("10.1 Shift", "url:sales:screen_grid|prod_shift", ""),
+        ("10.2 Shift Names (Reports)", "url:sales:screen_grid|prod_pay_shift", ""),
+        ("10.3 Shift Incharge", "url:sales:screen_grid|prod_shift_incharge", "prod_shift_incharge.fmx"),
+        ("10.4 Interruption Purpose", "url:sales:screen_grid|prod_br", "Prod_intarup_Entry.fmx"),
+    ]),
+    ("11. Terms & Settings", "fas fa-file-contract", [
+        ("11.1 Terms & Condition (PI)", "url:sales:screen_grid|terms", "condition.fmx"),
+        ("11.2 Condition (Work Order)", "url:sales:screen_grid|pr_condition", "CONDITION.fmx"),
+        ("11.3 D.O Number Settings", "/admin/core/donumbersetting/", ""),
+    ]),
 ]
+
+MASTER_DATA = [("All Master Data (one page)", "url:master_data", "")] + [
+    (title, items, "") for title, _icon, items in MASTER_DATA_SECTIONS]
 
 REPORTS = [
     ("PI Statement", [
@@ -198,20 +247,12 @@ REPORTS = _link_reports(REPORTS)
 
 # ---------------------------------------------------------------------------
 # Factory Module = the Oracle menu s_erp_menu.mmb (D:\s_erp). One sub-menu per module (the MODULE_NAME the
-# Oracle menu checked for user rights), each split into Setup / Entry Forms / Reports.
+# Oracle menu checked for user rights), each split into Entry Forms / Reports (master forms are in Master Data).
 # None = not converted yet (opens "coming soon" with the Oracle form name).
 FACTORY = [
     ('Raw Cotton Store', [
-        ('Setup', [
-            ('Cotton Name Information', 'url:sales:screen_grid|rc_item', 'ITEM_INFO.fmx'),
-            ('Supplier Information', 'url:sales:screen_grid|rc_supplier', 'supplier_info.fmx'),
-            ('Party Information', 'url:sales:screen_grid|rc_party', 'PARTY_INFO.fmx'),
-            ('Buyer Info', 'url:sales:screen_grid|rc_buyer', 'buyer_INFO.fmx'),
-            ('Actual Landed Weight Entry', 'url:sales:screen_list|rc_landed', 'landed_info.fmx'),
-            ('Cotton Group', 'url:sales:screen_grid|rc_cotton_gp', ''),
-            ('Godown Information', 'url:sales:screen_grid|rc_godown', ''),
-        ], ""),
         ('Entry Forms', [
+            ('Actual Landed Weight Entry', 'url:sales:screen_list|rc_landed', 'landed_info.fmx'),
             ('Raw Cotton Purchase/Opening', 'url:sales:screen_list|rc_receive', 'rcv_info.fmx'),
             ('Rest of Raw Cotton Purchase', 'url:sales:screen_list|rc_rest_purchase', 'REST_RAW_COTTON_PURCHASE.fmx'),
             ('Raw Cotton Sales', 'url:sales:screen_list|rc_sales_store', 'sales_info_store.fmx'),
@@ -235,14 +276,8 @@ FACTORY = [
         ], ""),
     ], ""),
     ('Waste Cotton', [
-        ('Setup', [
-            ('Cotton Name Information', 'url:sales:screen_grid|wc_item', 'ITEM_INFO.fmx'),
-            ('Supplier Information', 'url:sales:screen_grid|wc_supplier', 'supplier_info.fmx'),
-            ('Party Information', 'url:sales:screen_grid|wc_party', 'party_info.fmx'),
-            ('Waste Cotton Group', 'url:sales:screen_grid|wc_group', ''),
-            ('Drop / Dust Daily', 'url:sales:screen_grid|wc_drop_dust', 'wast_drop_dust.fmx'),
-        ], ""),
         ('Entry Forms', [
+            ('Drop / Dust Daily', 'url:sales:screen_grid|wc_drop_dust', 'wast_drop_dust.fmx'),
             ('Waste Cotton Receive From Mill', 'url:sales:screen_list|wc_receive', 'rcv.fmx'),
             ('Waste Cotton Purchase', 'url:sales:screen_list|wc_purchase', 'purches.fmx'),
             ('Waste Cotton D.O.', 'url:sales:screen_list|wc_do', 'wast_do.fmx'),
@@ -266,10 +301,6 @@ FACTORY = [
         ], ""),
     ], ""),
     ('Yarn Store', [
-        ('Setup', [
-            ('Count Information', 'url:sales:screen_grid|ys_count', 'Prod_Count_Entry.fmx'),
-            ('Party Name', 'url:sales:screen_grid|ys_party', 'Party_Entry.fmx'),
-        ], ""),
         ('Entry Forms', [
             ('Receive Entry', 'url:sales:screen_list|ys_receive', 'Receive_Entry.fmx'),
             ('Sales Entry', 'url:sales:screen_list|ys_sales_store', 'Sales_Entry_store.fmx'),
@@ -301,14 +332,6 @@ FACTORY = [
         ], ""),
     ], ""),
     ('Production', [
-        ('Setup', [
-            ('Count Information', 'url:sales:screen_grid|ys_count', 'prod_count.fmx'),
-            ('Count Information (BDR)', None, 'BDR_PROD_COUNT_ENTRY.fmx'),
-            ('Interruption Purpose', 'url:sales:screen_grid|prod_br', 'Prod_intarup_Entry.fmx'),
-            ('Shift Incharge', 'url:sales:screen_grid|prod_shift_incharge', 'prod_shift_incharge.fmx'),
-            ('Shift', 'url:sales:screen_grid|prod_shift', ''),
-            ('Shift Names (Reports)', 'url:sales:screen_grid|prod_pay_shift', ''),
-        ], ""),
         ('Entry Forms', [
             ('Production', 'url:sales:screen_list|prod_production', 'prod_production.fmx'),
             ('Daily Production', None, 'bdr_production.fmx'),
@@ -326,20 +349,8 @@ FACTORY = [
         ], ""),
     ], ""),
     ('Spare Parts', [
-        ('Setup', [
-            ('Unit Convert', 'url:sales:screen_grid|sp_unit', 'sp_convert_unit.fmx'),
-            ('Store Location', 'url:sales:screen_grid|sp_location', 'sp_location_name.fmx'),
-            ('Items Locations', 'url:sales:screen_grid|sp_location_item', 'location_setup.fmx'),
-            ('Supplier Name Entry', 'url:sales:screen_grid|sp_supplier', 'supplier.fmx'),
-            ('Items Part No', 'url:sales:screen_grid|sp_part_no', 'sp_part_no.fmx'),
-            ('Group Entry', 'url:sales:screen_grid|sp_group', 'sp_group_item.fmx'),
-            ('Item Entry', 'url:sales:screen_grid|sp_item', 'sp_group_item.fmx'),
-            ('Opening Balance', 'url:sales:screen_list|sp_opbal', 'sp_opbal.fmx'),
-            ('Opening Search', 'url:sales:screen_list|sp_opbal', 'OPENING_SEARCH.fmx'),
-            ('Module Related Employee', 'url:sales:screen_grid|sp_user', 'sp_user_info.fmx'),
-        ], ""),
         ('Entry Forms', [
-            ('Spare Parts Stock', 'url:sales:report|f_sp_stock_report_item_wise_all', 'SPARE_STOCK.fmx'),
+            ('Opening Balance / Search', 'url:sales:screen_list|sp_opbal', 'sp_opbal.fmx'),
             ('Requisition Entry', 'url:sales:screen_list|sp_req', 'sp_req.fmx'),
             ('Purchase Entry', 'url:sales:screen_list|sp_purchase', 'sp_purchase.fmx'),
             ('Issue Entry', 'url:sales:screen_list|sp_issue', 'sp_issue2.fmx'),
@@ -363,11 +374,54 @@ FACTORY = [
     ], ""),
 ]
 
+# Procurement (sms_menu.mmb > Procurement; forms in procurement/screen_defs.py)
+PROCUREMENT = [
+    ('Entry Forms', [
+        ('Normal Purchase', 'url:sales:screen_list|pr_normal_purchase', 'nor_sp_item.fmx'),
+        ('PI (Requisition)', 'url:sales:screen_list|pr_requisition', 'Req_sp_item.fmx'),
+        ('Approval Manager (Store)', 'url:sales:screen_list|pr_appr_store', 'Req_mg_fr.fmx'),
+        ('Approval Executive Director', 'url:sales:screen_list|pr_appr_ed', 'Re_ed_fr.fmx'),
+        ('Approval Managing Director', 'url:sales:screen_list|pr_appr_md', 'Re_md_fr.fmx'),
+        ('All Approval', 'url:sales:screen_list|pr_appr_final', 'Req_final.fmx'),
+        ('Work Order Entry', 'url:sales:screen_list|pr_work_order', 'pur_sp_item.fmx'),
+        ('Return/Replace', None, 'Ret_sp_item.fmx'),
+        ('Export Purchase', 'url:sales:screen_list|pr_export_purchase', 'ex_pur_sp_item.fmx'),
+        ('Booking Info', 'url:sales:screen_list|pr_booking', 'BOOKIN_SP_ITEM.fmx'),
+        ('L/C Info', 'url:sales:screen_list|pr_lc_info', 'LC_SP_ITEM.fmx'),
+        ('Procurement Planning', 'url:sales:screen_list|pr_planning', 'RCP_PLANING.fmx'),
+        ('Vehicle Scheduler', None, 'Vehicale Scheduler'),
+        ('Bill Entry', 'url:sales:screen_grid|pr_bill', 'bill_info.fmx'),
+        ('Bank Forecasting Entry', None, 'Bank Forcasting'),
+    ], ""),
+    ('Reports', [
+        ('L/C Statement', 'url:sales:report|f_pc_l_c_statement', 'LC_STATE_PR.fmx'),
+        ('Supplier List', 'url:sales:report|f_pc_supplier_list', 'supplier_info_pr.fmx'),
+        ('Supplier Evaluation', 'url:sales:report|f_pc_supplier_evaluation', 'supplier_eva.fmx'),
+        ('Bank List', 'url:sales:report|f_pc_bank_list', 'BANK_INFO_PR.fmx'),
+        ('Local Purchase Report', 'url:sales:report|f_pc_local_purchase_report', 'work_order_pr.fmx'),
+        ('Local Purchase Report (Without Order)', 'url:sales:report|f_pc_local_purchase_report_without_order', 'work_order_pr_up.fmx'),
+        ('Rest Of Purchase', 'url:sales:report|f_pc_rest_of_purchase', 'rest_purchase.fmx'),
+        ('Booking Statement', 'url:sales:report|f_pc_booking_statement', 'booking_state_pr.fmx'),
+        ('Work Order Print', 'url:sales:report|f_pc_work_order_print', 'WORK_ORDER.rep'),
+        ('Requisition Print', 'url:sales:report|f_pc_requisition_print', 'req_print.rep'),
+    ], ""),
+]
+
+# Commercial = the head office (export) work of sms_menu2.mmb: Input Screen + Reports
+COMMERCIAL = [
+    ("Input Screen", INPUT_SCREEN, ""),
+    ("Reports", REPORTS, ""),
+]
+
 MENU = [
-    ("Input Screen", "fas fa-keyboard", INPUT_SCREEN),
-    ("Master Data", "fas fa-database", MASTER_DATA),
-    ("Reports", "fas fa-chart-bar", REPORTS),
+    ("Commercial", "fas fa-briefcase", COMMERCIAL),
     ("Factory Module", "fas fa-industry", FACTORY),
+    ("Procurement", "fas fa-shopping-cart", PROCUREMENT),
+]
+
+# shown under the existing "Administration" header of the side menu (templates/base.html), above Users & Access
+ADMINISTRATION = [
+    ("Master Data", "fas fa-database", MASTER_DATA),
 ]
 
 
@@ -399,3 +453,7 @@ def build(items):
 
 def menu_tree():
     return [{"label": label, "icon": icon, "children": build(items)} for label, icon, items in MENU]
+
+
+def admin_menu_tree():
+    return [{"label": label, "icon": icon, "children": build(items)} for label, icon, items in ADMINISTRATION]

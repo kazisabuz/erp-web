@@ -10,7 +10,7 @@
   <div class="mf-head">
     <div class="mf-tile"><i class="{{ s.icon|default:'fas fa-database' }}"></i></div>
     <div>
-      <div class="mf-crumb">{{ s.group|default:"Master Data" }} &rsaquo; <a href="{% url 'sales:screen_list' s.key %}">{{ s.title }}</a></div>
+      <div class="mf-crumb">{{ s.group|default:"Administration · Master Data" }} &rsaquo; <a href="{% url 'sales:screen_list' s.key %}">{{ s.title }}</a></div>
       <h1 class="mf-title">
         {% if obj %}{{ heading|default:s.title }}{% else %}New {{ s.title|lower }}{% endif %}
         {% if key_value %}<span class="mf-badge">{{ badge_label }} {{ key_value }}</span>{% elif not obj %}<span class="mf-badge new">Not saved yet</span>{% endif %}
@@ -58,7 +58,7 @@
           <h3>{{ b.c.title }}</h3>
           {% if b.c.note %}<div class="help">{{ b.c.note }}</div>{% endif %}
         </div>
-        {% include "sales/_screen_table.html" with fs=b.fs labels=b.labels calc=b.calc foot=b.foot rows=b.rows prefix=b.c.prefix has_drill=b.c.drill convert=b.c.convert_json %}
+        {% include "sales/_screen_table.html" with fs=b.fs labels=b.labels calc=b.calc foot=b.foot rows=b.rows prefix=b.c.prefix has_drill=b.c.drill convert=b.c.convert_json readonly=b.c.readonly %}
       </div>
       {% endfor %}
 

@@ -1,0 +1,1608 @@
+[
+ {
+  "key": "f_pc_l_c_statement",
+  "group": "Procurement",
+  "label": "L/C Statement",
+  "oracle": "LC_STATE_PR.fmx",
+  "form": "lc_state_pr.fmb",
+  "variants": [
+   {
+    "file": "LC_STATE.RDF",
+    "name": "LC STATE",
+    "heading": "Sypplier Name",
+    "params": [
+     {
+      "name": "fdate",
+      "type": "date",
+      "label": "From date",
+      "lov": null,
+      "column": "lc_date",
+      "optional": false,
+      "order": 1
+     },
+     {
+      "name": "tdate",
+      "type": "date",
+      "label": "To date",
+      "lov": null,
+      "column": "lc_date",
+      "optional": false,
+      "order": 2
+     },
+     {
+      "name": "buyr_cd",
+      "type": "text",
+      "label": "Supplier",
+      "lov": "st_supplier",
+      "column": "sypplyer_code",
+      "optional": true,
+      "order": 0
+     },
+     {
+      "name": "id",
+      "type": "text",
+      "label": "Group",
+      "lov": "pr_rc_group",
+      "column": "group_group_id",
+      "optional": true,
+      "order": 3
+     }
+    ],
+    "sections": [
+     {
+      "func": "f_pc_lc_state_q1",
+      "ok": true,
+      "header": false,
+      "params": [
+       "buyr_cd",
+       "fdate",
+       "tdate",
+       "id"
+      ],
+      "links": {},
+      "columns": [
+       [
+        "supp_name",
+        "text"
+       ],
+       [
+        "bank_name",
+        "text"
+       ],
+       [
+        "lc_number",
+        "text"
+       ],
+       [
+        "lc",
+        "date"
+       ],
+       [
+        "pi_number",
+        "text"
+       ],
+       [
+        "pi",
+        "date"
+       ],
+       [
+        "shipped_on",
+        "date"
+       ],
+       [
+        "shipment_date",
+        "date"
+       ],
+       [
+        "arrive_date",
+        "date"
+       ],
+       [
+        "file_no",
+        "numeric"
+       ],
+       [
+        "comments",
+        "text"
+       ],
+       [
+        "item_dtl",
+        "text"
+       ],
+       [
+        "pay_date",
+        "date"
+       ],
+       [
+        "claim_status",
+        "text"
+       ],
+       [
+        "reg_no",
+        "text"
+       ],
+       [
+        "reg_date",
+        "date"
+       ],
+       [
+        "item_item_id",
+        "numeric"
+       ],
+       [
+        "qnty",
+        "numeric"
+       ],
+       [
+        "pur_qnty",
+        "text"
+       ],
+       [
+        "unit_price",
+        "numeric"
+       ],
+       [
+        "qty",
+        "text"
+       ],
+       [
+        "mt_qty",
+        "numeric"
+       ],
+       [
+        "sen_peding",
+        "text"
+       ],
+       [
+        "total",
+        "numeric"
+       ],
+       [
+        "bal",
+        "text"
+       ],
+       [
+        "group_group_id",
+        "numeric"
+       ],
+       [
+        "cf_group",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT (SELECT ST_SUPPLIER.SUPP_NAME FROM ST_SUPPLIER WHERE ST_SUPPLIER.ST_SUPPLIER_ID=a.SYPPLYER_CODE) SUPP_NAME, (SELECT BANK_NAME  FROM BANK WHERE BANK.BANK_CODE=a.BANK_CODE) bank_name,\na.LC_NUMBER,a.LC_DATE LC,a.PI_NUMBER,a.PI_DATE pi,a.SHIPPED_ON,a.SHIPMENT_DATE,a.ARRIVE_DATE,a.FILE_NO,a.comments,b.ITEM_DTL,PAY_DATE, CLAIM_STATUS\n ,a.REG_NO,a.REG_DATE,b.ITEM_ITEM_ID,b.QNTY,b.PUR_QNTY||' '||b.UNIT PUR_QNTY,b.UNIT_PRICE,(b.QNTY||' -'||b.UNIT) QTY,MT_QTY,SEN_PEDING,\n (b.PUR_QNTY*b.UNIT_PRICE)total,(b.QNTY-b.PUR_QNTY)||' '||b.UNIT bal,b.GROUP_GROUP_ID\nFROM PR_REP_MST a,PR_REG_DTL b\nWHERE a.REG_MST_ID=b.REG_DTL_ID\nAND a.TRAN_TYPE='LC'\nAND a.LC_NUMBER IS NOT NULL\nAND a.SYPPLYER_CODE LIKE NVL(:BUYR_CD,'%')\nAND a.LC_DATE BETWEEN :FDATE AND :TDATE\nAND b.GROUP_GROUP_ID LIKE NVL(:ID,'%')\nAND b.ITEM_ITEM_ID NOT IN (6,7)\norder by a.FILE_NO  asc"
+     },
+     {
+      "func": "f_pc_lc_state_q2",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "com_name",
+        "text"
+       ],
+       [
+        "address",
+        "text"
+       ],
+       [
+        "phone",
+        "text"
+       ],
+       [
+        "fax",
+        "text"
+       ],
+       [
+        "email",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT upper(COMPANY_INFO.COM_NAME)  COM_NAME,COMPANY_INFO.ADDRESS,COMPANY_INFO.PHONE,COMPANY_INFO.FAX,EMAIL\nFROM SMS.COMPANY_INFO\n--WHERE COMPANY_INFO.COMP_SORT=:COM_ID"
+     }
+    ]
+   },
+   {
+    "file": "LC_STATE_SP.RDF",
+    "name": "LC STATE SP",
+    "heading": "MON-DD-RR HH24:MI:SS AM",
+    "params": [
+     {
+      "name": "fdate",
+      "type": "date",
+      "label": "From date",
+      "lov": null,
+      "column": "lc_date",
+      "optional": false,
+      "order": 1
+     },
+     {
+      "name": "tdate",
+      "type": "date",
+      "label": "To date",
+      "lov": null,
+      "column": "lc_date",
+      "optional": false,
+      "order": 2
+     },
+     {
+      "name": "buyr_cd",
+      "type": "text",
+      "label": "Supplier",
+      "lov": "st_supplier",
+      "column": "sypplyer_code",
+      "optional": true,
+      "order": 0
+     },
+     {
+      "name": "id",
+      "type": "text",
+      "label": "Group",
+      "lov": "st_group",
+      "column": "group_group_id",
+      "optional": true,
+      "order": 3
+     }
+    ],
+    "sections": [
+     {
+      "func": "f_pc_lc_state_sp_q1",
+      "ok": true,
+      "header": false,
+      "params": [
+       "buyr_cd",
+       "fdate",
+       "tdate",
+       "id"
+      ],
+      "links": {},
+      "columns": [
+       [
+        "supp_name",
+        "text"
+       ],
+       [
+        "bank_name",
+        "text"
+       ],
+       [
+        "lc_number",
+        "text"
+       ],
+       [
+        "lc",
+        "date"
+       ],
+       [
+        "pi_number",
+        "text"
+       ],
+       [
+        "pi",
+        "date"
+       ],
+       [
+        "shipped_on",
+        "date"
+       ],
+       [
+        "shipment_date",
+        "date"
+       ],
+       [
+        "arrive_date",
+        "date"
+       ],
+       [
+        "file_no",
+        "numeric"
+       ],
+       [
+        "comments",
+        "text"
+       ],
+       [
+        "item_dtl",
+        "text"
+       ],
+       [
+        "pay_date",
+        "date"
+       ],
+       [
+        "claim_status",
+        "text"
+       ],
+       [
+        "group_group_id",
+        "numeric"
+       ],
+       [
+        "reg_no",
+        "text"
+       ],
+       [
+        "reg_date",
+        "date"
+       ],
+       [
+        "item_item_id",
+        "numeric"
+       ],
+       [
+        "qnty",
+        "numeric"
+       ],
+       [
+        "pur_qnty",
+        "text"
+       ],
+       [
+        "unit_price",
+        "numeric"
+       ],
+       [
+        "qty",
+        "text"
+       ],
+       [
+        "mt_qty",
+        "numeric"
+       ],
+       [
+        "total",
+        "numeric"
+       ],
+       [
+        "bal",
+        "text"
+       ],
+       [
+        "cf_group",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT (SELECT ST_SUPPLIER.SUPP_NAME FROM ST_SUPPLIER WHERE ST_SUPPLIER.ST_SUPPLIER_ID=a.SYPPLYER_CODE) SUPP_NAME, (SELECT BANK_NAME  FROM BANK WHERE BANK.BANK_CODE=a.BANK_CODE) bank_name,\na.LC_NUMBER,a.LC_DATE LC,a.PI_NUMBER,a.PI_DATE pi,a.SHIPPED_ON,a.SHIPMENT_DATE,a.ARRIVE_DATE,a.FILE_NO,a.comments,b.ITEM_DTL,PAY_DATE, CLAIM_STATUS,GROUP_GROUP_ID\n ,a.REG_NO,a.REG_DATE,b.ITEM_ITEM_ID,b.QNTY,b.PUR_QNTY||' '||b.UNIT PUR_QNTY,b.UNIT_PRICE,(b.QNTY||' -'||b.UNIT) QTY,MT_QTY,\n (b.PUR_QNTY*b.UNIT_PRICE)total,(b.QNTY-b.PUR_QNTY)||' '||b.UNIT bal\nFROM PR_REP_MST a,PR_REG_DTL b\nWHERE a.REG_MST_ID=b.REG_DTL_ID\nAND a.TRAN_TYPE='LC'\nAND a.LC_NUMBER IS NOT NULL\nAND a.SYPPLYER_CODE LIKE NVL(:BUYR_CD,'%')\nAND a.LC_DATE BETWEEN :FDATE AND :TDATE\nAND b.GROUP_GROUP_ID LIKE NVL(:ID,'%')\norder by a.FILE_NO  asc"
+     },
+     {
+      "func": "f_pc_lc_state_sp_q2",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "com_name",
+        "text"
+       ],
+       [
+        "address",
+        "text"
+       ],
+       [
+        "phone",
+        "text"
+       ],
+       [
+        "fax",
+        "text"
+       ],
+       [
+        "email",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT upper(COMPANY_INFO.COM_NAME)  COM_NAME,COMPANY_INFO.ADDRESS,COMPANY_INFO.PHONE,COMPANY_INFO.FAX,EMAIL\nFROM SMS.COMPANY_INFO\n--WHERE COMPANY_INFO.COMP_SORT=:COM_ID"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "f_pc_supplier_list",
+  "group": "Procurement",
+  "label": "Supplier List",
+  "oracle": "supplier_info_pr.fmx",
+  "form": "supplier_info_pr.fmb",
+  "variants": [
+   {
+    "file": "Supp_info.RDF",
+    "name": "Supp info",
+    "heading": "DD-MON-RR HH24:MI:SS AM",
+    "params": [
+     {
+      "name": "ctgo_cd",
+      "type": "text",
+      "label": "Supplier category",
+      "lov": "pr_supp_cat",
+      "column": "catagory_code",
+      "optional": true,
+      "order": 0
+     }
+    ],
+    "sections": [
+     {
+      "func": "f_pc_supp_info_q1",
+      "ok": true,
+      "header": false,
+      "params": [
+       "ctgo_cd"
+      ],
+      "links": {},
+      "columns": [
+       [
+        "supp_name",
+        "text"
+       ],
+       [
+        "st_supplier_id",
+        "numeric"
+       ],
+       [
+        "catagory_code",
+        "numeric"
+       ],
+       [
+        "supp_address",
+        "text"
+       ],
+       [
+        "supp_phone",
+        "text"
+       ],
+       [
+        "efax",
+        "text"
+       ],
+       [
+        "mdmob",
+        "text"
+       ],
+       [
+        "kemob",
+        "text"
+       ],
+       [
+        "country",
+        "text"
+       ],
+       [
+        "scope",
+        "text"
+       ],
+       [
+        "cf_supplier",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT a.SUPP_NAME,a.ST_SUPPLIER_ID,a.CATAGORY_CODE,a.SUPP_ADDRESS,a.SUPP_PHONE,'  '||a.SUPP_EMAIL||'  '||\na.FAX efax,a.COM_MD||'  '|| a.MD_MOB mdmob,a.KEY_PERSON||'  '||a.KEY_PER_MOB kemob,a.COUNTRY,a.scope\nFROM ST_SUPPLIER a \nWHERE a.CATAGORY_CODE LIKE NVL(:CTGO_CD,'%')\nORDER BY 1"
+     },
+     {
+      "func": "f_pc_supp_info_q2",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "com_name",
+        "text"
+       ],
+       [
+        "address",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT a.COM_NAME,a.ADDRESS\nFROM SMS.COMPANY_INFO a"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "f_pc_supplier_evaluation",
+  "group": "Procurement",
+  "label": "Supplier Evaluation",
+  "oracle": "supplier_eva.fmx",
+  "form": "supplier_eva.fmb",
+  "variants": [
+   {
+    "file": "Supp_eva.RDF",
+    "name": "Supp eva",
+    "heading": "Catagory :",
+    "params": [
+     {
+      "name": "ctgo_cd",
+      "type": "text",
+      "label": "Supplier category",
+      "lov": "pr_supp_cat",
+      "column": "catagory_code",
+      "optional": true,
+      "order": 0
+     }
+    ],
+    "sections": [
+     {
+      "func": "f_pc_supp_eva_q1",
+      "ok": true,
+      "header": false,
+      "params": [
+       "ctgo_cd"
+      ],
+      "links": {},
+      "columns": [
+       [
+        "supp_name",
+        "text"
+       ],
+       [
+        "st_supplier_id",
+        "numeric"
+       ],
+       [
+        "catagory_code",
+        "numeric"
+       ],
+       [
+        "supp_address",
+        "text"
+       ],
+       [
+        "supp_phone",
+        "text"
+       ],
+       [
+        "efax",
+        "text"
+       ],
+       [
+        "mdmob",
+        "text"
+       ],
+       [
+        "kemob",
+        "text"
+       ],
+       [
+        "country",
+        "text"
+       ],
+       [
+        "scope",
+        "text"
+       ],
+       [
+        "cat_qual",
+        "text"
+       ],
+       [
+        "cat_price",
+        "text"
+       ],
+       [
+        "cat_del",
+        "text"
+       ],
+       [
+        "key_person",
+        "text"
+       ],
+       [
+        "key_per_mob",
+        "text"
+       ],
+       [
+        "fax",
+        "text"
+       ],
+       [
+        "cf_supplier",
+        "text"
+       ],
+       [
+        "cf_grade",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT a.SUPP_NAME,a.ST_SUPPLIER_ID,a.CATAGORY_CODE,a.SUPP_ADDRESS,a.SUPP_PHONE,'  '||a.SUPP_EMAIL||'  '||\na.FAX efax,a.COM_MD||'  '|| a.MD_MOB mdmob,a.KEY_PERSON||'  '||a.KEY_PER_MOB kemob,a.COUNTRY,a.scope,a.CAT_QUAL, a.CAT_PRICE, a.CAT_DEL,KEY_PERSON, KEY_PER_MOB,FAX\nFROM ST_SUPPLIER a \nWHERE a.CATAGORY_CODE LIKE NVL(:CTGO_CD,'%')\nand a. ST_SUPPLIER_ID is not null\nORDER BY 1"
+     },
+     {
+      "func": "f_pc_supp_eva_q2",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "com_name",
+        "text"
+       ],
+       [
+        "address",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT a.COM_NAME,a.ADDRESS\nFROM SMS.COMPANY_INFO a"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "f_pc_bank_list",
+  "group": "Procurement",
+  "label": "Bank List",
+  "oracle": "BANK_INFO_PR.fmx",
+  "form": "bank_info_pr.fmb",
+  "variants": [
+   {
+    "file": "Bank_info.RDF",
+    "name": "Bank info",
+    "heading": "Web Site",
+    "params": [],
+    "sections": [
+     {
+      "func": "f_pc_bank_info_q1",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "com_name",
+        "text"
+       ],
+       [
+        "address",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT a.COM_NAME,a.ADDRESS\nFROM SMS.COMPANY_INFO a"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "f_pc_local_purchase_report",
+  "group": "Procurement",
+  "label": "Local Purchase Report",
+  "oracle": "work_order_pr.fmx",
+  "form": "work_order_pr.fmb",
+  "variants": [
+   {
+    "file": "WORK_ORD_STATE.RDF",
+    "name": "WORK ORD STATE",
+    "heading": "Sypplier Name",
+    "params": [
+     {
+      "name": "fdate",
+      "type": "date",
+      "label": "From date",
+      "lov": null,
+      "column": "work_or_date",
+      "optional": false,
+      "order": 1
+     },
+     {
+      "name": "tdate",
+      "type": "date",
+      "label": "To date",
+      "lov": null,
+      "column": "work_or_date",
+      "optional": false,
+      "order": 2
+     },
+     {
+      "name": "buyr_cd",
+      "type": "text",
+      "label": "Supplier",
+      "lov": "st_supplier",
+      "column": "sypplyer_code",
+      "optional": true,
+      "order": 0
+     }
+    ],
+    "sections": [
+     {
+      "func": "f_pc_work_ord_state_q1",
+      "ok": true,
+      "header": false,
+      "params": [
+       "buyr_cd",
+       "fdate",
+       "tdate"
+      ],
+      "links": {},
+      "columns": [
+       [
+        "sypplyer_code",
+        "numeric"
+       ],
+       [
+        "reg_no",
+        "text"
+       ],
+       [
+        "ord_no",
+        "text"
+       ],
+       [
+        "work_or_date",
+        "date"
+       ],
+       [
+        "item_item_id",
+        "numeric"
+       ],
+       [
+        "qnty",
+        "numeric"
+       ],
+       [
+        "pur_qnty",
+        "numeric"
+       ],
+       [
+        "unit_price",
+        "numeric"
+       ],
+       [
+        "qty",
+        "text"
+       ],
+       [
+        "total",
+        "numeric"
+       ],
+       [
+        "total_disct",
+        "numeric"
+       ],
+       [
+        "gr_tatoal",
+        "numeric"
+       ],
+       [
+        "bal",
+        "text"
+       ],
+       [
+        "ed_date",
+        "date"
+       ],
+       [
+        "reg_mst_id",
+        "numeric"
+       ],
+       [
+        "cf_supplier",
+        "text"
+       ],
+       [
+        "cf_item",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT a.SYPPLYER_CODE,a.REG_NO,a.ORD_NO,a.WORK_OR_DATE,b.ITEM_ITEM_ID,b.QNTY,b.PUR_QNTY,b.UNIT_PRICE,(b.QNTY||' '||b.UNIT) QTY,\n (b.PUR_QNTY*b.UNIT_PRICE)total,a.TOTAL_DISCT,(total-a.TOTAL_DISCT)gr_tatoal,(b.QNTY-b.PUR_QNTY)||' '||b.UNIT bal,a.ED_DATE,a.REG_MST_ID\nFROM PR_REP_MST a,PR_REG_DTL b\nWHERE a.REG_MST_ID=b.REG_DTL_ID\nAND a.TRAN_TYPE='PUR'\nAND a.SYPPLYER_CODE LIKE NVL(:BUYR_CD,'%')\nAND a.WORK_OR_DATE BETWEEN :FDATE AND :TDATE\nand  a.ORD_NO is not null\n---ORDER BY TO_NUMBER(SUBSTR(a.ORD_NO,21))\norder by a.REG_MST_ID asc"
+     },
+     {
+      "func": "f_pc_work_ord_state_q2",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "com_name",
+        "text"
+       ],
+       [
+        "address",
+        "text"
+       ],
+       [
+        "phone",
+        "text"
+       ],
+       [
+        "fax",
+        "text"
+       ],
+       [
+        "email",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT upper(COMPANY_INFO.COM_NAME)  COM_NAME,COMPANY_INFO.ADDRESS,COMPANY_INFO.PHONE,COMPANY_INFO.FAX,EMAIL\nFROM SMS.COMPANY_INFO\n--WHERE COMPANY_INFO.COMP_SORT=:COM_ID"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "f_pc_local_purchase_report_without_order",
+  "group": "Procurement",
+  "label": "Local Purchase Report (Without Order)",
+  "oracle": "work_order_pr_up.fmx",
+  "form": "work_order_pr_up.fmb",
+  "variants": [
+   {
+    "file": "WORK_ORD_STATE_up.RDF",
+    "name": "WORK ORD STATE up",
+    "heading": "Supp Name",
+    "params": [
+     {
+      "name": "fdate",
+      "type": "date",
+      "label": "From date",
+      "lov": null,
+      "column": "pur_date",
+      "optional": false,
+      "order": 1
+     },
+     {
+      "name": "tdate",
+      "type": "date",
+      "label": "To date",
+      "lov": null,
+      "column": "pur_date",
+      "optional": false,
+      "order": 2
+     },
+     {
+      "name": "buyr_cd",
+      "type": "text",
+      "label": "Supplier",
+      "lov": "st_supplier",
+      "column": "sypplyer_code",
+      "optional": true,
+      "order": 0
+     }
+    ],
+    "sections": [
+     {
+      "func": "f_pc_work_ord_state_up_q1",
+      "ok": true,
+      "header": false,
+      "params": [
+       "buyr_cd",
+       "fdate",
+       "tdate"
+      ],
+      "links": {},
+      "columns": [
+       [
+        "supp_name",
+        "text"
+       ],
+       [
+        "reg_no",
+        "numeric"
+       ],
+       [
+        "ord_no",
+        "numeric"
+       ],
+       [
+        "work_or_date",
+        "date"
+       ],
+       [
+        "item_item_id",
+        "numeric"
+       ],
+       [
+        "qnty",
+        "numeric"
+       ],
+       [
+        "pur_qnty",
+        "numeric"
+       ],
+       [
+        "unit_price",
+        "numeric"
+       ],
+       [
+        "qty",
+        "text"
+       ],
+       [
+        "total",
+        "numeric"
+       ],
+       [
+        "total_disct",
+        "numeric"
+       ],
+       [
+        "gr_tatoal",
+        "numeric"
+       ],
+       [
+        "bal",
+        "text"
+       ],
+       [
+        "ed_date",
+        "date"
+       ],
+       [
+        "pur_date",
+        "date"
+       ],
+       [
+        "brand_name",
+        "text"
+       ],
+       [
+        "cut_orijin",
+        "text"
+       ],
+       [
+        "cf_payable",
+        "numeric"
+       ]
+      ],
+      "oracle": "SELECT (SELECT SUPP_NAME FROM ST_SUPPLIER WHERE ST_SUPPLIER.ST_SUPPLIER_ID=a.SYPPLYER_CODE) SUPP_NAME ,TO_NUMBER(a.REG_NO) REG_NO,TO_NUMBER(a.ORD_NO) ORD_NO,a.WORK_OR_DATE,b.ITEM_ITEM_ID,b.QNTY,b.PUR_QNTY,b.UNIT_PRICE,(b.QNTY||' '||b.UNIT) QTY,\n (b.PUR_QNTY*b.UNIT_PRICE)total,a.TOTAL_DISCT,(total-a.TOTAL_DISCT)gr_tatoal,(b.QNTY-b.PUR_QNTY)||' '||b.UNIT bal,a.ED_DATE,a.PUR_DATE,b.BRAND_NAME,b.CUT_ORIJIN\nFROM PR_REP_MST a,PR_REG_DTL b\nWHERE a.REG_MST_ID=b.REG_DTL_ID\nAND a.TRAN_TYPE='PUR'\nand  b.UNIT_PRICE is not null\nAND a.ORD_NO IS NULL\nand a.REG_NO is not null\nAND a.SYPPLYER_CODE LIKE NVL(:BUYR_CD,'%')\nAND a.pur_DATE BETWEEN :FDATE AND :TDATE\nORDER BY TO_NUMBER(a.REG_NO)"
+     },
+     {
+      "func": "f_pc_work_ord_state_up_q2",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "com_name",
+        "text"
+       ],
+       [
+        "address",
+        "text"
+       ],
+       [
+        "phone",
+        "text"
+       ],
+       [
+        "fax",
+        "text"
+       ],
+       [
+        "email",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT upper(COMPANY_INFO.COM_NAME)  COM_NAME,COMPANY_INFO.ADDRESS,COMPANY_INFO.PHONE,COMPANY_INFO.FAX,EMAIL\nFROM SMS.COMPANY_INFO\n--WHERE COMPANY_INFO.COMP_SORT=:COM_ID"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "f_pc_rest_of_purchase",
+  "group": "Procurement",
+  "label": "Rest Of Purchase",
+  "oracle": "rest_purchase.fmx",
+  "form": "rest_purchase.fmb",
+  "variants": [
+   {
+    "file": "Bal_puchase_rep.RDF",
+    "name": "Bal puchase rep",
+    "heading": "Item Name",
+    "params": [],
+    "sections": [
+     {
+      "func": "f_pc_bal_puchase_rep_q1",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "com_name",
+        "text"
+       ],
+       [
+        "address",
+        "text"
+       ],
+       [
+        "phone",
+        "text"
+       ],
+       [
+        "fax",
+        "text"
+       ],
+       [
+        "email",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT upper(COMPANY_INFO.COM_NAME)  COM_NAME,COMPANY_INFO.ADDRESS,COMPANY_INFO.PHONE,COMPANY_INFO.FAX,EMAIL\nFROM SMS.COMPANY_INFO\n--WHERE COMPANY_INFO.COMP_SORT=:COM_ID"
+     },
+     {
+      "func": "f_pc_bal_puchase_rep_q2",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "reg_no",
+        "text"
+       ],
+       [
+        "item_name",
+        "text"
+       ],
+       [
+        "rq_qty",
+        "text"
+       ],
+       [
+        "reg_dept",
+        "text"
+       ],
+       [
+        "bal",
+        "text"
+       ],
+       [
+        "pur_qnty",
+        "text"
+       ],
+       [
+        "reg_date",
+        "date"
+       ],
+       [
+        "item_item_id",
+        "numeric"
+       ],
+       [
+        "stock",
+        "numeric"
+       ]
+      ],
+      "oracle": "SELECT DISTINCT reg_no, item_name, rg_qty||' '||unit rq_qty,reg_dept,bal||' '||unit bal,pur_qnty||' '||unit pur_qnty,reg_date,item_item_id,FU_ST_ITEM_STOCK(REG_NO,ITEM_ITEM_ID,sysdate) STOCK \n           FROM (SELECT DISTINCT reg_no, SUM (rg_qty) - SUM (pur_qnty) bal,reg_dept,unit,sum(pur_qnty) pur_qnty,reg_date,item_item_id,\n                                 item_name, SUM (rg_qty) rg_qty\n                            FROM (SELECT a.reg_no, a.reg_dept, a.reg_date,\n                                         a.remarks, b.group_group_id,\n                                         b.item_item_id, c.group_name,\n                                         d.item_name, b.unit, b.qnty rg_qty,\n                                         0 pur_qnty, e.emp_name emp_name,\n                                         f.dept_name dept_name,\n                                         e.emp_id emp_id, f.dept_id dept_id\n                                    FROM pr_rep_mst a,\n                                         pr_reg_dtl b,\n                                         st_group c,\n                                         st_group_item d,\n                                         emp_info e,\n                                         dept f\n                                   WHERE a.reg_mst_id = b.reg_dtl_id\n                                     AND b.group_group_id = c.st_group_id\n                                     AND b.item_item_id = d.st_group_item_id\n                                     AND a.req_person = e.emp_id\n                                     AND a.reg_dept = f.dept_id\n                                     AND b.status IS NULL\n                                     AND a.req_type = 'Export'\n                                     --and a.REG_NO=:REG_SL\n                                     AND a.tran_type = 'RG'\n                                     AND a.store_mgr = 'Y'\n                                  --and a.DGM_APR='Y'\n                                  --and a.ED_EV='Y'\n                                  --a.MD_EV='Y'\n                                  UNION ALL\n                                  SELECT a.reg_no, a.reg_dept, a.reg_date,\n                                         ' ' remarks, b.group_group_id,\n                                         b.item_item_id, c.group_name,\n                                         d.item_name, b.unit, 0 rg_qty,\n                                         b.pur_qnty pur_qnty, ' ' emp_name,\n                                         e.dept_name, 0 emp_id, e.dept_id\n                                    FROM pr_rep_mst a,\n                                         pr_reg_dtl b,\n                                         st_group c,\n                                         st_group_item d,\n                                         dept e\n                                   WHERE a.reg_mst_id = b.reg_dtl_id\n                                     AND b.group_group_id = c.st_group_id\n                                     AND b.item_item_id = d.st_group_item_id\n                                     --and a.REQ_PERSON=e.EMP_ID\n                                     AND a.reg_dept = e.dept_id\n                                     AND a.tran_type = 'PUR'\n                                                            --and a.REQ_TYPE='Export'\n                                                            --and b.STATUS is null\n                                                            --and a.REG_NO=:REG_SL\n                                 )\n                        GROUP BY reg_no,\n                                 reg_dept,\n                                 reg_date,\n                                 group_group_id,\n                                 item_item_id,\n                                 group_name,\n                                 item_name,\n                                 unit,\n                                 dept_name,\n                                 dept_id\n                          HAVING SUM (rg_qty) - SUM (pur_qnty) > 0)\n       ORDER BY TO_NUMB"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "f_pc_booking_statement",
+  "group": "Procurement",
+  "label": "Booking Statement",
+  "oracle": "booking_state_pr.fmx",
+  "form": "booking_state_pr.fmb",
+  "variants": [
+   {
+    "file": "BOOKING_STATE.RDF",
+    "name": "BOOKING STATE",
+    "heading": "Shipment Date",
+    "params": [
+     {
+      "name": "fdate",
+      "type": "date",
+      "label": "From date",
+      "lov": null,
+      "column": "reg_date",
+      "optional": false,
+      "order": 1
+     },
+     {
+      "name": "tdate",
+      "type": "date",
+      "label": "To date",
+      "lov": null,
+      "column": "reg_date",
+      "optional": false,
+      "order": 2
+     },
+     {
+      "name": "buyr_cd",
+      "type": "text",
+      "label": "Supplier",
+      "lov": "st_supplier",
+      "column": "sypplyer_code",
+      "optional": true,
+      "order": 0
+     },
+     {
+      "name": "id",
+      "type": "text",
+      "label": "Group",
+      "lov": "pr_rc_group",
+      "column": "group_group_id",
+      "optional": true,
+      "order": 3
+     }
+    ],
+    "sections": [
+     {
+      "func": "f_pc_booking_state_q1",
+      "ok": true,
+      "header": false,
+      "params": [
+       "buyr_cd",
+       "fdate",
+       "tdate",
+       "id"
+      ],
+      "links": {},
+      "columns": [
+       [
+        "supp_name",
+        "text"
+       ],
+       [
+        "bank_name",
+        "text"
+       ],
+       [
+        "lc_number",
+        "text"
+       ],
+       [
+        "lc",
+        "date"
+       ],
+       [
+        "pi_number",
+        "text"
+       ],
+       [
+        "pi",
+        "date"
+       ],
+       [
+        "shipped_on",
+        "date"
+       ],
+       [
+        "shipment_date",
+        "date"
+       ],
+       [
+        "arrive_date",
+        "date"
+       ],
+       [
+        "file_no",
+        "numeric"
+       ],
+       [
+        "comments",
+        "text"
+       ],
+       [
+        "item_dtl",
+        "text"
+       ],
+       [
+        "pay_date",
+        "date"
+       ],
+       [
+        "claim_status",
+        "text"
+       ],
+       [
+        "eta_ship_date",
+        "date"
+       ],
+       [
+        "eta_lc_date",
+        "date"
+       ],
+       [
+        "reg_no",
+        "text"
+       ],
+       [
+        "reg_date",
+        "date"
+       ],
+       [
+        "item_item_id",
+        "numeric"
+       ],
+       [
+        "qnty",
+        "numeric"
+       ],
+       [
+        "pur_qnty",
+        "text"
+       ],
+       [
+        "unit_price",
+        "numeric"
+       ],
+       [
+        "qty",
+        "text"
+       ],
+       [
+        "mt_qty",
+        "numeric"
+       ],
+       [
+        "total",
+        "numeric"
+       ],
+       [
+        "bal",
+        "text"
+       ],
+       [
+        "group_group_id",
+        "numeric"
+       ]
+      ],
+      "oracle": "SELECT (SELECT ST_SUPPLIER.SUPP_NAME FROM ST_SUPPLIER WHERE ST_SUPPLIER.ST_SUPPLIER_ID=a.SYPPLYER_CODE) SUPP_NAME, (SELECT BANK_NAME  FROM BANK WHERE BANK.BANK_CODE=a.BANK_CODE) bank_name,\na.LC_NUMBER,a.LC_DATE LC,a.PI_NUMBER,a.PI_DATE pi,a.SHIPPED_ON,a.SHIPMENT_DATE,a.ARRIVE_DATE,a.FILE_NO,a.comments,b.ITEM_DTL,PAY_DATE, CLAIM_STATUS,a.ETA_SHIP_DATE, a.ETA_LC_DATE,REG_DATE\n ,a.REG_NO,a.REG_DATE,b.ITEM_ITEM_ID,b.QNTY,b.PUR_QNTY||' '||b.UNIT PUR_QNTY,b.UNIT_PRICE,(b.QNTY||' -'||b.UNIT) QTY,MT_QTY,\n (b.LBS_QTY*b.UNIT_PRICE)total,(b.QNTY-b.PUR_QNTY)||' '||b.UNIT bal,B.GROUP_GROUP_ID\nFROM PR_REP_MST a,PR_REG_DTL b\nWHERE a.REG_MST_ID=b.REG_DTL_ID\nAND a.TRAN_TYPE='BOK'\n---AND a.LC_NUMBER IS NOT NULL\nAND a.SYPPLYER_CODE LIKE NVL(:BUYR_CD,'%')\nAND a.REG_DATE BETWEEN :FDATE AND :TDATE\nAND b.GROUP_GROUP_ID LIKE NVL(:ID,'%')\norder by 1"
+     },
+     {
+      "func": "f_pc_booking_state_q2",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "com_name",
+        "text"
+       ],
+       [
+        "address",
+        "text"
+       ],
+       [
+        "phone",
+        "text"
+       ],
+       [
+        "fax",
+        "text"
+       ],
+       [
+        "email",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT upper(COMPANY_INFO.COM_NAME)  COM_NAME,COMPANY_INFO.ADDRESS,COMPANY_INFO.PHONE,COMPANY_INFO.FAX,EMAIL\nFROM SMS.COMPANY_INFO\n--WHERE COMPANY_INFO.COMP_SORT=:COM_ID"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "f_pc_work_order_print",
+  "group": "Procurement",
+  "label": "Work Order Print",
+  "oracle": "WORK_ORDER.rep",
+  "form": null,
+  "variants": [
+   {
+    "file": "WORK_ORDER.RDF",
+    "name": "WORK ORDER",
+    "heading": "Cond State",
+    "params": [
+     {
+      "name": "p_1",
+      "type": "text",
+      "label": "Work order no",
+      "lov": "pr_work_order",
+      "column": "ord_no",
+      "optional": false,
+      "order": 0
+     }
+    ],
+    "sections": [
+     {
+      "func": "f_pc_work_order_q1",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "ord_no",
+        "text"
+       ]
+      ],
+      "oracle": "select ORD_NO from pr_rep_mst \nwhere ORD_NO is not null\norder by ORD_NO desc"
+     },
+     {
+      "func": "f_pc_work_order_q2",
+      "ok": true,
+      "header": false,
+      "params": [
+       "p_1"
+      ],
+      "links": {},
+      "columns": [
+       [
+        "reg_mst_id",
+        "numeric"
+       ],
+       [
+        "ord_no",
+        "text"
+       ],
+       [
+        "work_or_date",
+        "date"
+       ],
+       [
+        "subject",
+        "text"
+       ],
+       [
+        "sypplyer_code",
+        "numeric"
+       ],
+       [
+        "total_disct",
+        "numeric"
+       ],
+       [
+        "attention",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT A.REG_MST_ID,a.ORD_NO,a.WORK_OR_DATE,a.SUBJECT,a.SYPPLYER_CODE,a.SUBJECT,a.TOTAL_DISCT,ATTENTION\n ,a.TOTAL_DISCT \nFROM PR_REP_MST a \nWHERE a.TRAN_TYPE='PUR'\nAND a.LC_NUMBER IS NULL\nAND a.ORD_NO=:P_1"
+     },
+     {
+      "func": "f_pc_work_order_q3",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "reg_dtl_id",
+        "numeric"
+       ],
+       [
+        "item_item_id",
+        "numeric"
+       ],
+       [
+        "unit",
+        "text"
+       ],
+       [
+        "rownum",
+        "numeric"
+       ],
+       [
+        "item_dtl",
+        "text"
+       ],
+       [
+        "pur_qnty",
+        "numeric"
+       ],
+       [
+        "unit_price",
+        "numeric"
+       ],
+       [
+        "total",
+        "numeric"
+       ]
+      ],
+      "oracle": "SELECT a.REG_DTL_ID,a.ITEM_ITEM_ID,UNIT,rownum,a.ITEM_DTL,\n       a.PUR_QNTY,a.UNIT_PRICE,(a.PUR_QNTY*a.UNIT_PRICE) total \nFROM PR_REG_DTL a"
+     },
+     {
+      "func": "f_pc_work_order_q4",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "cm_pic",
+        "text"
+       ]
+      ],
+      "oracle": "select SMS.comp_logo.CM_PIC\nfrom SMS.comp_logo"
+     },
+     {
+      "func": "f_pc_work_order_q5",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "com_name",
+        "text"
+       ],
+       [
+        "address",
+        "text"
+       ],
+       [
+        "phone",
+        "text"
+       ],
+       [
+        "fax",
+        "text"
+       ],
+       [
+        "email",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT upper(COMPANY_INFO.COM_NAME)  COM_NAME,COMPANY_INFO.ADDRESS,COMPANY_INFO.PHONE,COMPANY_INFO.FAX,EMAIL\nFROM SMS.COMPANY_INFO\n--WHERE COMPANY_INFO.COMP_SORT=:COM_ID"
+     },
+     {
+      "func": "f_pc_work_order_q6",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "conditoin",
+        "text"
+       ],
+       [
+        "cond_state",
+        "text"
+       ],
+       [
+        "reg_dtl_id",
+        "numeric"
+       ]
+      ],
+      "oracle": "select CONDITOIN, COND_STATE, REG_DTL_ID from WORK_OREDER_COND\nwhere COND_STATE is not null"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "key": "f_pc_requisition_print",
+  "group": "Procurement",
+  "label": "Requisition Print",
+  "oracle": "req_print.rep",
+  "form": null,
+  "variants": [
+   {
+    "file": "req_print.rdf",
+    "name": "req print",
+    "heading": "Department :",
+    "params": [
+     {
+      "name": "req_no",
+      "type": "text",
+      "label": "Requisition no",
+      "lov": "pr_req_all",
+      "column": "reg_no",
+      "optional": false,
+      "order": 0
+     }
+    ],
+    "sections": [
+     {
+      "func": "f_pc_req_print_q1",
+      "ok": true,
+      "header": false,
+      "params": [
+       "req_no"
+      ],
+      "links": {},
+      "columns": [
+       [
+        "reg_no",
+        "text"
+       ],
+       [
+        "reg_dept",
+        "text"
+       ],
+       [
+        "item_item_id",
+        "numeric"
+       ],
+       [
+        "item",
+        "text"
+       ],
+       [
+        "group_group_id",
+        "numeric"
+       ],
+       [
+        "req_type",
+        "text"
+       ],
+       [
+        "remarks",
+        "text"
+       ],
+       [
+        "req_person",
+        "text"
+       ],
+       [
+        "stock",
+        "numeric"
+       ],
+       [
+        "unit",
+        "text"
+       ],
+       [
+        "item_name",
+        "text"
+       ],
+       [
+        "req_date",
+        "date"
+       ],
+       [
+        "qnty",
+        "numeric"
+       ],
+       [
+        "mst_date",
+        "date"
+       ],
+       [
+        "cf_daily_con",
+        "numeric"
+       ],
+       [
+        "cf_1formula0007",
+        "text"
+       ],
+       [
+        "cf_1formula0010",
+        "text"
+       ],
+       [
+        "group_name",
+        "text"
+       ],
+       [
+        "all_qty",
+        "text"
+       ]
+      ],
+      "oracle": "select PR_REP_MST.REG_NO,PR_REP_MST.REG_DEPT,PR_REG_DTL.ITEM_ITEM_ID,(\n select ITEM_NAME v from ST_GROUP_ITEM where ST_GROUP_ITEM_ID=PR_REG_DTL.item_item_id) ITEM,\n PR_REG_DTL.GROUP_GROUP_ID,PR_REP_MST.REQ_TYPE ,PR_REP_MST.remarks,PR_REP_MST.REQ_PERSON,FU_ST_ITEM_STOCK(PR_REP_MST.REG_NO,PR_REG_DTL.ITEM_ITEM_ID,PR_REP_MST.REG_DATE) STOCK ,\nPR_REG_DTL.UNIT,PR_REG_DTL.item_name,PR_REG_DTL.REQ_DATE,QNTY,PR_REP_MST.REG_DATE mst_date  from \nPR_REP_MST,PR_REG_DTL\nWhere PR_REP_MST.REG_MST_ID=PR_REG_DTL.REG_DTL_ID\n--and ST_REQ_MST.USING_UNIT_ID=ST_REQ_DTL.UNIT_ID_ID\nand PR_REP_MST.REG_NO=:req_no\nAND PR_REP_MST.TRAN_TYPE='RG'\nORDER BY REG_DTL_ID ASC"
+     },
+     {
+      "func": "f_pc_req_print_q2",
+      "ok": true,
+      "header": true,
+      "params": [],
+      "links": {},
+      "columns": [
+       [
+        "comp_name",
+        "text"
+       ],
+       [
+        "comp_add",
+        "text"
+       ]
+      ],
+      "oracle": "SELECT ALL COMPANY_INFO.COMP_NAME, COMPANY_INFO.COMP_ADD\nFROM COMPANY_INFO"
+     }
+    ]
+   }
+  ]
+ }
+]

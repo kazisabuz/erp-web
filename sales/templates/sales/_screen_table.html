@@ -8,8 +8,8 @@
   {% if foot %}<tfoot><tr><td></td>{% for n in foot %}<td>{% if n %}<input class="form-control text-right font-weight-bold display-field" data-sum="{{ n }}" readonly tabindex="-1">{% elif forloop.first %}Total{% endif %}</td>{% endfor %}{% if has_drill %}<td></td>{% endif %}<td></td></tr></tfoot>{% endif %}
 </table>
 </div>
-<div class="pi-add">
+{% if not readonly %}<div class="pi-add">
   <button type="button" class="btn btn-light btn-sm add-row" data-prefix="{{ prefix }}"><i class="fas fa-plus mr-1"></i> Add line</button>
   <span class="small text-muted"><i class="fas fa-trash-alt mr-1"></i>marks a saved line to delete</span>
-</div>
+</div>{% endif %}
 <template id="tpl-{{ prefix }}">{% include "sales/_screen_row.html" with f=fs.empty_form drill="" %}</template>

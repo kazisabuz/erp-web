@@ -9,9 +9,11 @@ def app_context(request):
         full_name = user.get_full_name() or user.username
         group = user.groups.first()
         role = group.name if group else ("Administrator" if user.is_superuser else "User")
-    from .menu import menu_tree
+    from .menu import admin_menu_tree, menu_tree
+    signed_in = bool(user and user.is_authenticated)
     return {
-        "erp_menu": menu_tree() if user and user.is_authenticated else [],
+        "erp_menu": menu_tree() if signed_in else [],
+        "erp_admin_menu": admin_menu_tree() if signed_in else [],
         "application_title": settings.APPLICATION_TITLE,
         "application_short_title": settings.APPLICATION_SHORT_TITLE,
         "company_name": settings.COMPANY_NAME,

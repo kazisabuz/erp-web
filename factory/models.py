@@ -3,81 +3,43 @@ Generated from the Oracle DDL - one model per table, same table and column names
 """
 from django.db import models
 
+# Master tables live in masterdata/models.py (one place for all master data); imported here so
+# existing code that uses core.models.X / factory.models.X keeps working.
+from masterdata.models import (  # noqa: E402,F401
+    Bank,
+    Buyer,
+    CottonGroup,
+    Count,
+    Dept,
+    Designation,
+    FacLocation,
+    FacParty,
+    FacShift,
+    Party,
+    PayShift,
+    ProdBr,
+    RcCottonGp,
+    RcGodownInfo,
+    RcItemInfo,
+    Section,
+    ShiftIncharge,
+    SpPartNo,
+    StGroup,
+    StGroupItem,
+    StLocation,
+    StLocationItem,
+    StSupplier,
+    StUnitConvert,
+    Supplier,
+    WcGroup,
+    WcItem,
+    YarnCount,
+)
+
 
 # ====================================================================================================
 # Raw Cotton Store
 # ====================================================================================================
-
-class RcItemInfo(models.Model):
-    ORACLE_TABLE = "RC_ITEM_INFO"
-    item_id = models.BigIntegerField(unique=True)
-    name = models.CharField(max_length=100, blank=True, default="")
-    unit = models.CharField(max_length=10, blank=True, default="")
-    cotton_gp = models.DecimalField(max_digits=24, decimal_places=6, null=True, blank=True)
-
-    class Meta:
-        db_table = "rc_item_info"
-        verbose_name = "Rc Item Info"
-
-
-class RcCottonGp(models.Model):
-    ORACLE_TABLE = "RC_COTTON_GP"
-    cotton_mst_id = models.BigIntegerField(unique=True)
-    cotton_group = models.CharField(max_length=120, blank=True, default="")
-
-    class Meta:
-        db_table = "rc_cotton_gp"
-        verbose_name = "Rc Cotton Gp"
-
-
-class RcSupplier(models.Model):
-    ORACLE_TABLE = "RC_SUPPLIER"
-    supp_id = models.BigIntegerField(unique=True)
-    name = models.CharField(max_length=100, blank=True, default="")
-    addr = models.CharField(max_length=200, blank=True, default="")
-    phone = models.CharField(max_length=50, blank=True, default="")
-    e_mail = models.CharField(max_length=100, blank=True, default="")
-    web_site = models.CharField(max_length=100, blank=True, default="")
-
-    class Meta:
-        db_table = "rc_supplier"
-        verbose_name = "Rc Supplier"
-
-
-class RcPartyInfo(models.Model):
-    ORACLE_TABLE = "RC_PARTY_INFO"
-    party_id = models.BigIntegerField(unique=True)
-    name = models.CharField(max_length=100, blank=True, default="")
-    addr = models.CharField(max_length=200, blank=True, default="")
-    phone = models.CharField(max_length=100, blank=True, default="")
-    e_mail = models.CharField(max_length=100, blank=True, default="")
-    website = models.CharField(max_length=100, blank=True, default="")
-
-    class Meta:
-        db_table = "rc_party_info"
-        verbose_name = "Rc Party Info"
-
-
-class RcBuyerInfo(models.Model):
-    ORACLE_TABLE = "RC_BUYER_INFO"
-    buyer_id = models.BigIntegerField(unique=True)
-    buyer_name = models.CharField(max_length=120, blank=True, default="")
-    address = models.CharField(max_length=200, blank=True, default="")
-
-    class Meta:
-        db_table = "rc_buyer_info"
-        verbose_name = "Rc Buyer Info"
-
-
-class RcGodownInfo(models.Model):
-    ORACLE_TABLE = "RC_GODOWN_INFO"
-    godown_id = models.BigIntegerField(unique=True)
-    godown_name = models.CharField(max_length=120, blank=True, default="")
-
-    class Meta:
-        db_table = "rc_godown_info"
-        verbose_name = "Rc Godown Info"
-
 
 class RcTranMst(models.Model):
     ORACLE_TABLE = "RC_TRAN_MST"
@@ -198,54 +160,6 @@ class RcLandedDtl(models.Model):
 # Waste Cotton
 # ====================================================================================================
 
-class WcGroup(models.Model):
-    ORACLE_TABLE = "WC_GROUP"
-    wc_group_id = models.BigIntegerField(unique=True)
-    wc_group_name = models.CharField(max_length=50, blank=True, default="")
-
-    class Meta:
-        db_table = "wc_group"
-        verbose_name = "Wc Group"
-
-
-class WcItem(models.Model):
-    ORACLE_TABLE = "WC_ITEM"
-    wc_item_id = models.BigIntegerField(unique=True)
-    wc_item_name = models.CharField(max_length=200, blank=True, default="")
-    unit = models.CharField(max_length=20, blank=True, default="")
-    wc_group_group_id = models.BigIntegerField(null=True, blank=True)
-
-    class Meta:
-        db_table = "wc_item"
-        verbose_name = "Wc Item"
-
-
-class WcSuppInfo(models.Model):
-    ORACLE_TABLE = "WC_SUPP_INFO"
-    supp_id = models.BigIntegerField(unique=True)
-    name = models.CharField(max_length=120, blank=True, default="")
-    address = models.CharField(max_length=200, blank=True, default="")
-    email = models.CharField(max_length=100, blank=True, default="")
-    wibsite = models.CharField(max_length=120, blank=True, default="")
-
-    class Meta:
-        db_table = "wc_supp_info"
-        verbose_name = "Wc Supp Info"
-
-
-class WcParty(models.Model):
-    ORACLE_TABLE = "WC_PARTY"
-    wc_party_id = models.BigIntegerField(unique=True)
-    party_name = models.CharField(max_length=100, blank=True, default="")
-    addr = models.CharField(max_length=200, blank=True, default="")
-    phone = models.CharField(max_length=10, blank=True, default="")
-    e_mail = models.CharField(max_length=100, blank=True, default="")
-
-    class Meta:
-        db_table = "wc_party"
-        verbose_name = "Wc Party"
-
-
 class WcTranMst(models.Model):
     ORACLE_TABLE = "WC_TRAN_MST"
     tran_mst_id = models.BigIntegerField(unique=True)
@@ -331,36 +245,6 @@ class WcDropDustDaily(models.Model):
 # ====================================================================================================
 # Yarn Store
 # ====================================================================================================
-
-class ProdCount(models.Model):
-    ORACLE_TABLE = "PROD_COUNT"
-    prod_count_id = models.BigIntegerField(unique=True)
-    prod_count = models.CharField(max_length=100, blank=True, default="")
-    prod_type = models.CharField(max_length=50, blank=True, default="")
-    lbs_op_bal = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
-    pkt_op_bal = models.BigIntegerField(null=True, blank=True)
-    kg_op_bal = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
-    prod_sub_type = models.CharField(max_length=50, blank=True, default="")
-
-    class Meta:
-        db_table = "prod_count"
-        verbose_name = "Prod Count"
-
-
-class YsParty(models.Model):
-    ORACLE_TABLE = "YS_PARTY"
-    party_id = models.BigIntegerField(unique=True)
-    party_name = models.CharField(max_length=150, blank=True, default="")
-    address = models.CharField(max_length=200, blank=True, default="")
-    phone = models.CharField(max_length=50, blank=True, default="")
-    fax = models.CharField(max_length=50, blank=True, default="")
-    email = models.CharField(max_length=50, blank=True, default="")
-    web = models.CharField(max_length=50, blank=True, default="")
-
-    class Meta:
-        db_table = "ys_party"
-        verbose_name = "Ys Party"
-
 
 class YsTranMst(models.Model):
     ORACLE_TABLE = "YS_TRAN_MST"
@@ -473,16 +357,6 @@ class ProdDtl(models.Model):
         verbose_name = "Prod Dtl"
 
 
-class ProdBr(models.Model):
-    ORACLE_TABLE = "PROD_BR"
-    pur_code = models.BigIntegerField(unique=True)
-    name = models.CharField(max_length=200, blank=True, default="")
-
-    class Meta:
-        db_table = "prod_br"
-        verbose_name = "Prod Br"
-
-
 class ProdBrMst(models.Model):
     ORACLE_TABLE = "PROD_BR_MST"
     tran_mst_id = models.BigIntegerField(unique=True)
@@ -505,36 +379,6 @@ class ProdBrDtl(models.Model):
     class Meta:
         db_table = "prod_br_dtl"
         verbose_name = "Prod Br Dtl"
-
-
-class FacShift(models.Model):
-    ORACLE_TABLE = "SHIFT"
-    shift_id = models.BigIntegerField(unique=True)
-    shift_name = models.CharField(max_length=50, blank=True, default="")
-
-    class Meta:
-        db_table = "shift"
-        verbose_name = "Shift"
-
-
-class PayShift(models.Model):
-    """PAY_SHIFT: the shift names the production reports print (A / B / C)."""
-    ORACLE_TABLE = "PAY_SHIFT"
-    shift_id = models.BigIntegerField(null=True, blank=True)
-    shift_name = models.CharField(max_length=50, blank=True, default="")
-
-    class Meta:
-        db_table = "pay_shift"
-        verbose_name = "Pay Shift"
-
-
-class ShiftIncharge(models.Model):
-    ORACLE_TABLE = "SHIFT_INCHARGE"
-    name = models.CharField(max_length=120, blank=True, default="")
-
-    class Meta:
-        db_table = "shift_incharge"
-        verbose_name = "Shift Incharge"
 
 
 class TranMstRing(models.Model):
@@ -622,107 +466,6 @@ class TranDtlRotton(models.Model):
 # ====================================================================================================
 # Spare Parts
 # ====================================================================================================
-
-class StGroup(models.Model):
-    ORACLE_TABLE = "ST_GROUP"
-    st_group_id = models.BigIntegerField(unique=True)
-    group_name = models.CharField(max_length=50, blank=True, default="")
-    group_code = models.CharField(max_length=10, blank=True, default="")
-
-    class Meta:
-        db_table = "st_group"
-        verbose_name = "St Group"
-
-
-class StGroupItem(models.Model):
-    ORACLE_TABLE = "ST_GROUP_ITEM"
-    st_group_item_id = models.BigIntegerField(unique=True)
-    group_group_id = models.BigIntegerField(null=True, blank=True)
-    item_name = models.CharField(max_length=100, blank=True, default="")
-    unit_name = models.CharField(max_length=50, blank=True, default="")
-    rate = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
-    re_order_level = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
-    st_convert_convert_id = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
-    opbal = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
-    entry_date = models.DateField(null=True, blank=True)
-    convert_unit_qty = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
-    item_code = models.CharField(max_length=25, blank=True, default="")
-    part_number = models.CharField(max_length=120, blank=True, default="")
-    location = models.CharField(max_length=200, blank=True, default="")
-
-    class Meta:
-        db_table = "st_group_item"
-        verbose_name = "St Group Item"
-
-
-class StUnitConvert(models.Model):
-    ORACLE_TABLE = "ST_UNIT_CONVERT"
-    st_unit_convert_id = models.BigIntegerField(unique=True)
-    unit_name = models.CharField(max_length=50, blank=True, default="")
-    convert_unit = models.CharField(max_length=50, blank=True, default="")
-    convert_qty = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
-
-    class Meta:
-        db_table = "st_unit_convert"
-        verbose_name = "St Unit Convert"
-
-
-class StLocation(models.Model):
-    ORACLE_TABLE = "ST_LOCATION"
-    st_location_id = models.BigIntegerField(unique=True)
-    loc_name = models.CharField(max_length=50, blank=True, default="")
-    address = models.CharField(max_length=100, blank=True, default="")
-    floor_no = models.CharField(max_length=25, blank=True, default="")
-    incharge_emp_id = models.BigIntegerField(null=True, blank=True)
-
-    class Meta:
-        db_table = "st_location"
-        verbose_name = "St Location"
-
-
-class StLocationItem(models.Model):
-    ORACLE_TABLE = "ST_LOCATION_ITEM"
-    st_location_id = models.BigIntegerField(null=True, blank=True)
-    loc_name = models.CharField(max_length=50, blank=True, default="")
-    address = models.CharField(max_length=100, blank=True, default="")
-    floor_no = models.CharField(max_length=25, blank=True, default="")
-    incharge_emp_id = models.BigIntegerField(null=True, blank=True)
-    item_code = models.CharField(max_length=30, blank=True, default="")
-    st_group_group_id_id = models.BigIntegerField(null=True, blank=True)
-
-    class Meta:
-        db_table = "st_location_item"
-        verbose_name = "St Location Item"
-
-
-class StSupplier(models.Model):
-    ORACLE_TABLE = "ST_SUPPLIER"
-    st_supplier_id = models.BigIntegerField(unique=True)
-    supp_name = models.CharField(max_length=50, blank=True, default="")
-    supp_address = models.CharField(max_length=100, blank=True, default="")
-    supp_phone = models.CharField(max_length=25, blank=True, default="")
-    supp_email = models.CharField(max_length=25, blank=True, default="")
-    supp_web = models.CharField(max_length=25, blank=True, default="")
-
-    class Meta:
-        db_table = "st_supplier"
-        verbose_name = "St Supplier"
-
-
-class SpPartNo(models.Model):
-    ORACLE_TABLE = "SP_PART_NO"
-    part_id = models.BigIntegerField(null=True, blank=True)
-    part_name = models.CharField(max_length=50, blank=True, default="")
-    item_name = models.CharField(max_length=50, blank=True, default="")
-    group_name = models.CharField(max_length=50, blank=True, default="")
-    item_code = models.CharField(max_length=50, blank=True, default="")
-    st_group_item_id_id2 = models.BigIntegerField(null=True, blank=True)
-    group_group_id2 = models.BigIntegerField(null=True, blank=True)
-
-    class Meta:
-        db_table = "sp_part_no"
-        verbose_name = "Sp Part No"
-
 
 class StReqMst(models.Model):
     ORACLE_TABLE = "ST_REQ_MST"
@@ -835,55 +578,3 @@ class SpGetDtl(models.Model):
 # ====================================================================================================
 # Shared
 # ====================================================================================================
-
-class Dept(models.Model):
-    ORACLE_TABLE = "DEPT"
-    dept_id = models.BigIntegerField(unique=True)
-    dept_name = models.CharField(max_length=50, blank=True, default="")
-
-    class Meta:
-        db_table = "dept"
-        verbose_name = "Dept"
-
-
-class Section(models.Model):
-    ORACLE_TABLE = "SECTION"
-    sec_id = models.BigIntegerField(unique=True)
-    sec_name = models.CharField(max_length=50, blank=True, default="")
-    dept_id_id = models.BigIntegerField(null=True, blank=True)
-
-    class Meta:
-        db_table = "section"
-        verbose_name = "Section"
-
-
-class Designation(models.Model):
-    ORACLE_TABLE = "DESIGNATION"
-    desig_id = models.BigIntegerField(unique=True)
-    desig_name = models.CharField(max_length=100, blank=True, default="")
-
-    class Meta:
-        db_table = "designation"
-        verbose_name = "Designation"
-
-
-class FacLocation(models.Model):
-    ORACLE_TABLE = "LOCATION"
-    loc_id = models.BigIntegerField(unique=True)
-    loc_name = models.CharField(max_length=50, blank=True, default="")
-
-    class Meta:
-        db_table = "location"
-        verbose_name = "Location"
-
-
-class FacParty(models.Model):
-    ORACLE_TABLE = "PARTY"
-    party_id = models.BigIntegerField(unique=True)
-    name = models.CharField(max_length=120, blank=True, default="")
-    email = models.CharField(max_length=100, blank=True, default="")
-    addr = models.CharField(max_length=200, blank=True, default="")
-
-    class Meta:
-        db_table = "party"
-        verbose_name = "Party"

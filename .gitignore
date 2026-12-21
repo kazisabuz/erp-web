@@ -5,3 +5,11 @@ venv/
 .venv/
 dev.sqlite3
 staticfiles/
+.env.example
+.env.txt
+backup_before_masterdata.dump
+erp_theme_update.zip
+factory_module.zip
+db.sqlite3
+media/
+local_settings.py

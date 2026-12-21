@@ -15,6 +15,8 @@ from django.views.decorators.http import require_POST
 
 from . import master_defs, screen_defs  # noqa: F401  (register the screens)
 from factory import screen_defs as _factory_screens  # noqa: F401,E402
+from procurement import screen_defs as _procurement_screens  # noqa: F401,E402
+from masterdata import screen_defs as _masterdata_screens  # noqa: F401,E402  (last: single master forms)
 from . import screens as S
 
 
@@ -100,6 +102,8 @@ def _cell(v):
 
 def _child_errors(child, fs):
     errs = []
+    if child.readonly:
+        return errs
     for f in fs.forms:
         if not hasattr(f, "cleaned_data") or f.cleaned_data.get("DELETE") or not S.row_has_data(f):
             continue
@@ -119,6 +123,9 @@ def screen_edit(request, key, pk=None):
         raise Http404
     obj = get_object_or_404(s.queryset(), pk=pk) if pk else None
     is_new = obj is None
+    if is_new and not s.menu_new and s.mode == "master":       # e.g. approval screens: only existing records
+        messages.info(request, f"{s.title}: pick a record from the list.")
+        return redirect("sales:screen_list", key=key)
     parent_value = request.GET.get("parent") or request.POST.get("_parent") or ""
     F = S.master_form_class(s)
     data = request.POST if request.method == "POST" else None
@@ -191,11 +198,14 @@ def _save_master(s, form, sets, is_new, parent_value, request):
         if s.parent and parent_value:
             setattr(obj, s.parent[2], parent_value)
     for f, v in s.base_filter.items():
-        setattr(obj, f, v)
+        if "__" not in f:                      # e.g. tran_type__in lists records, the form's store sets the type
+            setattr(obj, f, v)
     for f, fn in s.store.items():
         setattr(obj, f, fn(obj))
     obj.save()
     for c, fs in sets:
+        if c.readonly:
+            continue
         pv = getattr(obj, c.parent_key)
         old = old_keys.get(c.prefix)
         if old not in (None, "") and old != pv:      # master key renamed: keep the details with it
@@ -336,7 +346,8 @@ def screen_grid(request, key):
                             row = f.save(commit=False)
                             if not row.pk:               # PRE-INSERT: generated codes
                                 for fld, v in s.base_filter.items():
-                                    setattr(row, fld, v)
+                                    if "__" not in fld:
+                                        setattr(row, fld, v)
                                 for fld, fn in s.numbers.items():
                                     if getattr(row, fld) in (None, ""):
                                         setattr(row, fld, fn(row))

@@ -8,7 +8,7 @@
   <div class="mf-head">
     <div class="mf-tile"><i class="{{ icon }}"></i></div>
     <div>
-      <div class="mf-crumb">{{ s.group|default:"Input Screen" }} &rsaquo; <a href="{% url 'sales:screen_list' s.key %}">{{ s.title }}</a></div>
+      <div class="mf-crumb">{{ s.group|default:"Commercial · Input Screen" }} &rsaquo; <a href="{% url 'sales:screen_list' s.key %}">{{ s.title }}</a></div>
       <h1 class="mf-title">{{ s.title }}{% if not first %} <span class="mf-badge new">Not saved yet</span>{% endif %}</h1>
       {% if s.note %}<div class="mf-sub">{{ s.note }}</div>{% endif %}
     </div>

@@ -59,7 +59,7 @@ def wc_stock(item, exclude_mst=None):
 
 def ys_stock(count, exclude_mst=None):
     """Lbs in stock of a count (YS_STOCK_VIEW)."""
-    op = F.ProdCount.objects.filter(prod_count_id=count).values_list("lbs_op_bal", flat=True).first() or Z
+    op = F.Count.objects.filter(prod_count_id=count).values_list("lbs_op_bal", flat=True).first() or Z
 
     def part(types):
         m = F.YsTranMst.objects.filter(tran_type__in=types)

@@ -19,6 +19,7 @@ from django.db import connection
 
 DEFS_FILE = Path(__file__).resolve().parent / "report_defs.json"
 FACTORY_DEFS_FILE = Path(__file__).resolve().parents[1] / "factory" / "report_defs.json"
+PROCUREMENT_DEFS_FILE = Path(__file__).resolve().parents[1] / "procurement" / "report_defs.json"
 MAX_MASTER_ROWS_WITH_DETAIL = 400        # detail queries run once per master row
 MAX_ROWS = 20000
 
@@ -26,8 +27,9 @@ MAX_ROWS = 20000
 @lru_cache(maxsize=1)
 def all_reports():
     defs = json.loads(DEFS_FILE.read_text(encoding="utf-8"))
-    if FACTORY_DEFS_FILE.exists():
-        defs += json.loads(FACTORY_DEFS_FILE.read_text(encoding="utf-8"))
+    for extra in (FACTORY_DEFS_FILE, PROCUREMENT_DEFS_FILE):
+        if extra.exists():
+            defs += json.loads(extra.read_text(encoding="utf-8"))
     return {d["key"]: d for d in defs}
 
 

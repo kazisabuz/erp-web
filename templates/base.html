@@ -133,8 +133,10 @@
             </li>
             {# Same structure as the Oracle menu sms_menu2.mmb - edit erp_web/menu.py to change it #}
             {% include "_menu_items.html" with items=erp_menu %}
-            {% if user.is_staff %}
             <li class="menu-header">Administration</li>
+            {# Master Data of all modules - erp_web/menu.py ADMINISTRATION #}
+            {% include "_menu_items.html" with items=erp_admin_menu %}
+            {% if user.is_staff %}
             <li class="menu-item has-child">
               <a href="#" class="menu-link"><span class="menu-icon oi oi-wrench"></span> <span class="menu-text">Users &amp; Access</span></a>
               <ul class="menu">
