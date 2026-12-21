@@ -1,0 +1,9 @@
+{# one table: cols, rows (list of [(text, is_num)]), totals, has_totals #}
+<table class="rpt">
+  <thead><tr>{% for c in cols %}<th{% if c.num %} class="r"{% endif %}>{{ c.label }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in rows %}<tr>{% for v, num in r %}<td{% if num %} class="r"{% endif %}>{{ v }}</td>{% endfor %}</tr>
+  {% empty %}<tr><td colspan="{{ cols|length }}" class="empty">No data for these parameters.</td></tr>{% endfor %}
+  </tbody>
+  {% if has_totals and rows %}<tfoot><tr>{% for v, num in totals %}<td class="r">{% if forloop.first and not v %}{{ total_label|default:"Total" }}{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr></tfoot>{% endif %}
+</table>

@@ -102,3 +102,18 @@ production-planning screens are not hand-written views. Each is one `Screen(...)
 Hooks: `fill` (a field's value fills other fields and empty detail lines, like KEY-NEXT-ITEM),
 `clean` (validations), `store` / `numbers` / `key_field` (values computed on save), `after_save`.
 To change a screen, edit its definition; the templates are shared (`screen_*.html`).
+
+## Reports (Oracle Reports -> PostgreSQL functions + web pages)
+
+Every item of the Oracle menu's *Reports* has a page at `/report/<key>/`:
+parameter form (from the Oracle parameter form / report parameters) -> **Show** (on screen, with totals and an
+optional *Group by*), **Print** (print layout, A4 portrait/landscape) and **Excel (CSV)**.
+
+* `core/sql/report_functions.sql` - one PostgreSQL function per Oracle report query: `rpt.<report>_q<n>(p_<param> ...)`.
+  Translated from the SQL inside the `.rep`/`.rdf` files (NVL/DECODE/(+) joins/SYSDATE/... converted; Oracle's
+  `'' = NULL` handled). Detail queries that used `:COLUMN` of a master query run once per master row.
+* `core/sql/oracle_functions.sql` - the SMS Oracle functions (PI_ARR, LC_COUNT_QTY, DEL_COMP, COUNT_CONVRT ...).
+* `core/sql/report_views.sql` - Oracle views LC_DELIVERY_VIEW, CHALLAN_WISE_BILL, INCOM_DEL_VIEW.
+* `sales/report_defs.json` - which functions/parameters each menu report uses (labels, lists, optional = "all").
+
+Installed by migration `0009_report_sql`; after editing a `.sql` file run `python manage.py install_report_sql`.

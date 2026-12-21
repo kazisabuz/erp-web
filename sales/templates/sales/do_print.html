@@ -1,0 +1,164 @@
+{% load humanize %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ label }} {{ do.do_number }}</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { font-family: "Book Antiqua", "Palatino Linotype", Palatino, Georgia, serif; font-size: 11.5px; color: #000; margin: 0; background: #e9ecef; }
+  .sheet { width: 210mm; min-height: 297mm; margin: 10px auto; padding: 12mm 12mm 14mm 14mm; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.25); display: flex; flex-direction: column; }
+  .toolbar { text-align: center; padding: 10px; font-family: Arial, sans-serif; }
+  .toolbar button, .toolbar a { font-size: 14px; padding: 6px 16px; cursor: pointer; margin: 0 3px; }
+  @media print { body { background: #fff; } .sheet { margin: 0; box-shadow: none; width: auto; min-height: 297mm; } .toolbar { display: none; } }
+
+  .head { display: flex; align-items: center; border-bottom: 2px solid #000; padding-bottom: 6px; }
+  .head .logo { width: 80px; height: 70px; object-fit: contain; margin-right: 12px; }
+  .head .co { flex: 1; text-align: center; }
+  .co-name { font-size: 22px; font-weight: bold; letter-spacing: .5px; }
+  .co-line { font-size: 10.5px; }
+  .title { text-align: center; margin: 10px 0 4px; }
+  .title span { display: inline-block; border: 1.5px solid #000; padding: 3px 26px; font-size: 17px; font-weight: bold; letter-spacing: 1px; }
+  .banner { text-align: center; font-weight: bold; font-size: 13px; letter-spacing: 2px; margin-bottom: 6px; }
+  .meta { display: flex; justify-content: space-between; gap: 16px; margin: 8px 0; }
+  .meta .to { flex: 1; }
+  .meta table td { padding: 1px 4px; vertical-align: top; }
+  .lbl { font-weight: bold; white-space: nowrap; }
+  .box { border: 1px solid #000; padding: 5px 8px; margin: 6px 0; }
+  .box h4 { margin: 0 0 3px; font-size: 12px; text-decoration: underline; }
+  .box table { width: 100%; } .box td { padding: 1px 4px; vertical-align: top; }
+  h3 { font-size: 12.5px; margin: 10px 0 2px; text-decoration: underline; }
+  .grid { width: 100%; border-collapse: collapse; margin: 4px 0; }
+  .grid th, .grid td { border: 1px solid #000; padding: 3px 5px; vertical-align: top; }
+  .grid th { background: #eee; text-align: center; }
+  .grid tfoot td { font-weight: bold; }
+  .r { text-align: right; } .c { text-align: center; } .small { font-size: 10px; }
+  .words { margin: 4px 0 8px; } .words b { font-weight: bold; }
+  .sign { display: flex; justify-content: space-between; gap: 14px; margin-top: auto; padding-top: 60px; }
+  .sign div { flex: 1; text-align: center; border-top: 1px solid #000; padding-top: 4px; font-weight: bold; }
+  .printed { font-size: 9.5px; color: #555; text-align: right; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button onclick="window.print()">Print / Save as PDF</button>
+</div>
+
+<div class="sheet">
+  <div class="head">
+    {% if has_logo %}<img class="logo" src="{% url 'sales:company_logo' %}" alt="">{% endif %}
+    <div class="co">
+      <div class="co-name">{{ company.com_name|upper }}</div>
+      <div class="co-line">{% if company.fac_addr %}<b>Factory :</b> {{ company.fac_addr }}{% else %}{{ company.address }}{% endif %}</div>
+      <div class="co-line">{% if company.phone %}Phone : {{ company.phone }}{% endif %}{% if company.email %}&nbsp;&nbsp;Email : {{ company.email }}{% endif %}</div>
+    </div>
+    {% if has_logo %}<div style="width:92px"></div>{% endif %}
+  </div>
+
+  {% if v == "history" %}
+  <div class="title"><span>D.O. HISTORY</span></div>
+  {% else %}
+  <div class="title"><span>DELIVERY ORDER</span></div>
+  {% if banner %}<div class="banner">{{ banner }}</div>{% endif %}
+  {% endif %}
+
+  <div class="meta">
+    <div class="to">
+      {% if v != "history" %}<div>Please deliver the undermentioned goods to</div>{% endif %}
+      <div><b>{{ do.buyer.buyer_name }}</b></div>
+      {% for a in buyer_address %}<div>{{ a }}</div>{% endfor %}
+    </div>
+    <table>
+      <tr><td class="lbl">DO Number</td><td>:</td><td><b>{{ do.do_number }}</b></td></tr>
+      <tr><td class="lbl">DO Type</td><td>:</td><td>{{ do.type }}</td></tr>
+      <tr><td class="lbl">DO Date</td><td>:</td><td>{{ do.do_date|date:"d-m-Y" }}</td></tr>
+      {% if do.count_type %}<tr><td class="lbl">Count Type</td><td>:</td><td>{{ do.count_type }}</td></tr>{% endif %}
+    </table>
+  </div>
+
+  {% if show_lc and lc %}
+  <div class="box">
+    <h4>LC Information</h4>
+    <table>
+      <tr><td class="lbl" style="width:16%">LC Number</td><td>: {{ lc.lc_number }}</td><td class="lbl" style="width:16%">LC Date</td><td>: {{ do.lc_date|default:lc.lc_date|date:"d-m-Y" }}</td></tr>
+      <tr><td class="lbl">PI Number</td><td>: {{ lc_pis }}</td><td class="lbl">PI Date</td><td>: {{ pi_dates }}</td></tr>
+      <tr><td class="lbl">Shipment Date</td><td>: {{ lc.shipment_date|date:"d-m-Y" }}</td><td class="lbl">Expiry Date</td><td>: {{ lc.expire_date|date:"d-m-Y" }}</td></tr>
+      <tr><td class="lbl">Tenor</td><td>: {{ lc.tenor }}</td><td class="lbl">Bank</td><td>: {{ bank }}</td></tr>
+      {% if amendment %}<tr><td class="lbl">Amnt</td><td>: {{ amendment.amnt }}</td><td class="lbl">Amendment Date</td><td>: {{ amendment.date|date:"d-m-Y" }}</td></tr>{% endif %}
+    </table>
+  </div>
+  {% elif show_pi %}
+  <div class="box">
+    <h4>PI Information</h4>
+    <table>
+      <tr><td class="lbl" style="width:16%">PI Number</td><td>: {{ do.pi_no }}</td><td class="lbl" style="width:16%">PI Date</td><td>: {{ do.pi_date|date:"d-m-Y" }}</td></tr>
+      {% if do.lc_number %}<tr><td class="lbl">LC Number</td><td>: {{ do.lc_number }}</td><td class="lbl">LC Date</td><td>: {{ do.lc_date|date:"d-m-Y" }}</td></tr>{% endif %}
+    </table>
+  </div>
+  {% endif %}
+
+  {% if v == "history" %}
+  <table class="grid">
+    <thead><tr><th>SL</th><th>Delivery Date</th><th>Challan</th><th>Count Name</th><th>Delivery Qnty (Kg)</th><th>Rate Per Kg</th><th>Amount</th></tr></thead>
+    <tbody>
+    {% for h in history %}
+      <tr><td class="c">{{ forloop.counter }}</td><td class="c">{{ h.date|date:"d-m-Y" }}</td><td>{{ h.challan }}</td><td>{{ h.count }}</td>
+          <td class="r">{{ h.kg|floatformat:2|intcomma }}</td><td class="r">{{ h.rate|floatformat:4 }}</td><td class="r">{{ h.amount|floatformat:2|intcomma }}</td></tr>
+    {% empty %}<tr><td colspan="7" class="c">No delivery (challan) against this D.O yet.</td></tr>{% endfor %}
+    </tbody>
+    <tfoot><tr><td colspan="4" class="r">Total</td><td class="r">{{ hist_kg|floatformat:2|intcomma }}</td><td></td><td class="r">{{ hist_amount|floatformat:2|intcomma }}</td></tr>
+      <tr><td colspan="4" class="r">D.O quantity / Balance</td><td class="r">{{ total_kg|floatformat:2|intcomma }}</td><td class="r">Balance</td><td class="r">{{ hist_bal|floatformat:2|intcomma }} Kg</td></tr></tfoot>
+  </table>
+  {% else %}
+
+  <h3>Description of Goods</h3>
+  <table class="grid">
+    <thead><tr><th style="width:28px">SL</th>{% if show_pi or kind == "export" or kind == "adjust" %}<th>PI No</th>{% endif %}<th>Description of Goods</th>
+      <th>Quantity (Kg)</th>{% if show_lbs %}<th>Lbs</th>{% endif %}<th>Pkts</th><th>Rate{% if show_lbs %} (BDT){% endif %}</th>{% if show_lbs %}<th>Rate / Lbs</th>{% endif %}<th>Amount</th></tr></thead>
+    <tbody>
+    {% for l in lines %}
+      <tr><td class="c">{{ forloop.counter }}</td>{% if show_pi or kind == "export" or kind == "adjust" %}<td>{{ l.pi }}</td>{% endif %}
+        <td><b>{{ l.count }}</b>{% if l.desc %}<div class="small">{{ l.desc }}</div>{% endif %}</td>
+        <td class="r">{{ l.kg|floatformat:2|intcomma }}</td>{% if show_lbs %}<td class="r">{{ l.lbs|floatformat:2|intcomma }}</td>{% endif %}
+        <td class="r">{{ l.bag|floatformat:2|intcomma }}</td><td class="r">{{ l.rate|floatformat:4 }} {{ l.curren }}</td>
+        {% if show_lbs %}<td class="r">{{ l.rate_lbs|floatformat:4 }}</td>{% endif %}<td class="r">{{ l.amount|floatformat:2|intcomma }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td colspan="{% if show_pi or kind == 'export' or kind == 'adjust' %}3{% else %}2{% endif %}" class="r">Total :</td>
+      <td class="r">{{ total_kg|floatformat:2|intcomma }}</td>{% if show_lbs %}<td></td>{% endif %}<td class="r">{{ total_bag|floatformat:2|intcomma }}</td><td></td>{% if show_lbs %}<td></td>{% endif %}
+      <td class="r">{{ total_amount|floatformat:2|intcomma }}</td></tr></tfoot>
+  </table>
+  <div class="words"><b>Quantity in words :</b> {{ kg_words }}</div>
+
+  {% if deliveries and kind != "cash" %}
+  <h3>Delivery Information</h3>
+  <table class="grid">
+    <thead><tr><th style="width:28px">SL</th><th>PI No</th><th>Count</th><th>Quantity (Kg)</th><th>Pkts</th><th>Rate</th><th>Amount</th></tr></thead>
+    <tbody>{% for l in deliveries %}<tr><td class="c">{{ forloop.counter }}</td><td>{{ l.pi }}</td><td>{{ l.count }}{% if l.desc %} <span class="small">{{ l.desc }}</span>{% endif %}</td>
+      <td class="r">{{ l.kg|floatformat:2|intcomma }}</td><td class="r">{{ l.bag|floatformat:2|intcomma }}</td><td class="r">{{ l.rate|floatformat:4 }} {{ l.curren }}</td><td class="r">{{ l.amount|floatformat:2|intcomma }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="3" class="r">Total :-</td><td class="r">{{ del_kg|floatformat:2|intcomma }}</td><td></td><td></td><td class="r">{{ del_amount|floatformat:2|intcomma }}</td></tr></tfoot>
+  </table>
+  {% endif %}
+
+  {% if adjusts %}
+  <h3>Adjustment</h3>
+  <table class="grid">
+    <thead><tr><th style="width:28px">SL</th><th>Advance D.O No</th><th>Count</th><th>Quantity (Kg)</th><th>Rate</th><th>Amount</th></tr></thead>
+    <tbody>{% for a in adjusts %}<tr><td class="c">{{ forloop.counter }}</td><td>{{ a.do }}</td><td>{{ a.count }}</td><td class="r">{{ a.kg|floatformat:2|intcomma }}</td><td class="r">{{ a.rate|floatformat:4 }}</td><td class="r">{{ a.amount|floatformat:2|intcomma }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="3" class="r">Total :</td><td class="r">{{ adj_kg|floatformat:2|intcomma }}</td><td></td><td class="r">{{ adj_amount|floatformat:2|intcomma }}</td></tr></tfoot>
+  </table>
+  {% endif %}
+
+  {% if do.remarks or do.comments %}
+  <div class="box">
+    {% if do.remarks %}<div><span class="lbl">Delivery Place :</span> {{ do.remarks }}</div>{% endif %}
+    {% if do.comments %}<div><span class="lbl">Remarks :</span> {{ do.comments }}</div>{% endif %}
+  </div>
+  {% endif %}
+  {% endif %}
+
+  <div class="sign">{% for s in signs %}<div>{{ s }}</div>{% endfor %}</div>
+  <div class="printed">Printed by {{ request.user.username }} on {% now "d-m-Y H:i" %}</div>
+</div>
+</body>
+</html>

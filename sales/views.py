@@ -51,7 +51,7 @@ def pi_edit(request, pk=None):
         master, lines = services.copy_initial(src)
         form = PiMasterForm(initial=master, user=request.user)
         FS = inlineformset_factory(PiMaster, PiDetail, form=PiDetailForm, formset=BasePiDetailFormSet,
-                                   extra=max(8, len(lines)), can_delete=True, min_num=1, validate_min=True)
+                                   extra=max(0, len(lines) - 1), can_delete=True, min_num=1, validate_min=True)
         formset = FS(instance=PiMaster(), initial=lines)
         messages.info(request, f"Copied from PI {src.pi_number}. Check the values and save to create the new PI.")
     else:
@@ -59,7 +59,9 @@ def pi_edit(request, pk=None):
         formset = PiDetailFormSet(instance=pi or PiMaster())
     lc_numbers = services.lc_numbers_for_pi(pi.pi_number) if pi else []
     count_info = dict(YarnCount.objects.values_list("count_code", "count_details"))   # Description column
-    return render(request, "sales/pi_form.html", {"form": form, "formset": formset, "pi": pi,
+    # ?layout=classic shows the earlier Oracle-style layout (same fields, same saving)
+    tpl = "sales/pi_form_classic.html" if request.GET.get("layout") == "classic" else "sales/pi_form.html"
+    return render(request, tpl, {"form": form, "formset": formset, "pi": pi,
                                                   "lc_numbers": lc_numbers, "count_info": count_info})
 
 

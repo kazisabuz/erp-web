@@ -1,9 +1,12 @@
+from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from core.models import DoMaster
@@ -74,11 +77,13 @@ def do_edit(request, kind, pk=None):
             do = do_services.save_do(form, details, deliveries, is_new, do_type, request.user,
                                      do_services.client_ip(request), kind=kind, adjust_fs=adjusts, alter_fs=alters)
             messages.success(request, f"D.O {do.do_number} saved.")
+            if request.POST.get("_print"):          # ABC_COMMIT_CHECK: save, then print the D.O report
+                return redirect(reverse("sales:do_print", args=[kind, do.pk]))
             return redirect("sales:do_edit", kind=kind, pk=do.pk)
 
     buyer = form["buyer"].value() or ""
     ctx = {"form": form, "details": details, "deliveries": deliveries, "adjusts": adjusts, "alters": alters, "do": do, "kind": kind,
-           "title": title, "do_type": do_type, "cfg": cfg,
+           "title": title, "do_type": do_type, "cfg": cfg, "print_options": print_options(kind),
            "next_do_number": do_services.next_do_number(do_type, form["company_name"].value() or "", preview=True)
                              if is_new else "",
            "pi_options": do_services.pi_list_for_buyer(buyer),
@@ -143,3 +148,104 @@ def api_do_lc(request):
 def api_do_advance(request):
     """Adjustment D.O: advance (export) deliveries of the buyer."""
     return JsonResponse({"rows": do_services.advance_deliveries(request.GET.get("buyer", ""))})
+
+
+# --------------------------------------------------------------------------- D.O print (Oracle report buttons)
+# CREDIT_DO_ENTRY: ADV_Credit_DO.rep (also after Save), DO_NO_AMNT_REP.rep, do_history.rep
+# do_entry (Export): DO_NO_REP.rep (also after Save), DO_NO_AMNT_REP.rep, Credit_DO_REP.rep, do_history.rep
+# adj_do_entry: ADJUSTMENT_DO_REP.rep (also after Save), DO_NO_REP.REP, DO_NO_AMNT_REP.rep, Credit_DO_REP.rep, do_history.rep
+# do_entry_CASH: DO_cash_REP.rep (also after Save)
+PRINTS = {
+    "credit": [("do", "Advance D.O", "ADV_Credit_DO.rep"), ("amnt", "D.O with L/C amendment", "DO_NO_AMNT_REP.rep"),
+               ("history", "D.O History", "do_history.rep")],
+    "export": [("do", "Delivery Order", "DO_NO_REP.rep"), ("amnt", "D.O with L/C amendment", "DO_NO_AMNT_REP.rep"),
+               ("pi", "D.O with PI information", "Credit_DO_REP.rep"), ("history", "D.O History", "do_history.rep")],
+    "adjust": [("do", "Adjustment D.O", "ADJUSTMENT_DO_REP.rep"), ("lc", "Delivery Order (L/C)", "DO_NO_REP.rep"),
+               ("amnt", "D.O with L/C amendment", "DO_NO_AMNT_REP.rep"), ("pi", "D.O with PI information", "Credit_DO_REP.rep"),
+               ("history", "D.O History", "do_history.rep")],
+    "cash": [("do", "Cash D.O", "DO_cash_REP.rep"), ("history", "D.O History", "do_history.rep")],
+}
+BANNER = {"credit": "ADVANCE DO", "cash": "CASH DO", "export": "", "adjust": "ADJUSTMENT DO"}
+
+
+def print_options(kind):
+    return [(k, label) for k, label, _ in PRINTS.get(kind, [])]
+
+
+def _kg_words(total, printing):
+    """Quantity in words: 'Twelve Thousand Five Hundred Point Five Kg'."""
+    total = Decimal(total or 0).quantize(Decimal("0.01"))
+    whole = int(total)
+    text = printing.number_in_words(whole)
+    frac = str(total).split(".")[1].rstrip("0") if "." in str(total) else ""
+    if frac:
+        text += " Point " + " ".join(printing.number_in_words(int(c)) for c in frac)
+    return text + " Kg Only"
+
+
+@login_required
+def do_print(request, kind, pk):
+    from core.models import CompanyInfo, LcDel, LcMaster, PiMaster, YarnCount
+    from . import printing
+    do_type, title = _type(kind)
+    do = get_object_or_404(DoMaster.objects.select_related("buyer"), pk=pk, type=do_type)
+    options = PRINTS.get(kind, [])
+    v = request.GET.get("type") or "do"
+    if v not in [k for k, _, _ in options]:
+        v = "do"
+    names = dict(YarnCount.objects.values_list("count_code", "count_name"))
+    details = dict(YarnCount.objects.values_list("count_code", "count_details"))
+
+    def kg(x):
+        return Decimal(str(x or 0))
+
+    lines = []
+    for d in do.details.select_related("yarn_count").order_by("id"):
+        code = d.yarn_count_id
+        q, r = kg(d.no_of_kg), kg(d.rate_per_kg)
+        lines.append({"pi": d.pi_no, "count": names.get(code, code or ""), "desc": details.get(code, ""),
+                      "kg": q, "bag": q / 50, "rate": r, "amount": q * r, "curren": d.curren,
+                      "lbs": d.lbs, "rate_lbs": d.rate_lbs})
+    deliveries = []
+    for c in do.challan_counts.order_by("id"):
+        code = str(c.ch_count_code) if c.ch_count_code is not None else ""
+        q, r = kg(c.ch_no_of_kg), kg(c.c_rate_per_kg)
+        deliveries.append({"pi": c.ch_pi_no, "count": c.ch_count_name or names.get(code, code),
+                           "desc": details.get(code, ""), "kg": q, "bag": q / 50, "rate": r, "amount": q * r, "curren": c.ch_curren})
+    adjusts = [{"do": a.do_no, "count": a.count_name or names.get(a.conut_code, a.conut_code), "kg": kg(a.qnty),
+                "rate": kg(a.rate), "amount": kg(a.qnty) * kg(a.rate)} for a in do.adjustments.order_by("id")]
+    history = []
+    if v == "history":
+        for h in LcDel.objects.filter(do_no=do.do_number, company_name=do.company_name).order_by("del_date", "challan_no"):
+            q, r = kg(h.no_of_kg), kg(h.rate_per_kg)
+            history.append({"date": h.del_date, "challan": h.challan_no, "count": names.get(h.yarn_count_id, h.yarn_count_id or ""),
+                            "kg": q, "rate": r, "amount": q * r})
+
+    lc = LcMaster.objects.filter(lc_number=do.lc_number).first() if do.lc_number else None
+    lc_pis = list(lc.pis.values_list("pi_number", flat=True)) if lc else []
+    pi_dates = [d.strftime("%d-%m-%Y") for d in PiMaster.objects.filter(pi_number__in=lc_pis).values_list("pi_date", flat=True) if d]
+    # DO_NO_AMNT_REP: "Amnt :" / "Amendment Date :" = LC_MASTER.AMNT, AMNT_DATE
+    amendment = {"amnt": lc.amnt, "date": lc.amnt_date} if (lc and v == "amnt") else None
+    bank, _ = printing.bank_text(lc.lc_op_bank_cd, with_branch=True) if lc else ("", "")
+
+    total_kg = sum((l["kg"] for l in lines), Decimal(0))
+    company = CompanyInfo.objects.filter(comp_sort__iexact=(do.company_name or "").strip()).first() or CompanyInfo.objects.first()
+    label = dict((k, l) for k, l, _ in options).get(v, "Delivery Order")
+    ctx = {
+        "do": do, "kind": kind, "v": v, "label": label, "banner": BANNER.get(kind, "") if v == "do" else "",
+        "lines": lines, "deliveries": deliveries, "adjusts": adjusts, "history": history,
+        "total_kg": total_kg, "total_bag": total_kg / 50, "total_amount": sum((l["amount"] for l in lines), Decimal(0)),
+        "del_kg": sum((l["kg"] for l in deliveries), Decimal(0)), "del_amount": sum((l["amount"] for l in deliveries), Decimal(0)),
+        "adj_kg": sum((a["kg"] for a in adjusts), Decimal(0)), "adj_amount": sum((a["amount"] for a in adjusts), Decimal(0)),
+        "hist_kg": sum((h["kg"] for h in history), Decimal(0)), "hist_amount": sum((h["amount"] for h in history), Decimal(0)),
+        "kg_words": _kg_words(total_kg, printing),
+        "hist_bal": total_kg - sum((h["kg"] for h in history), Decimal(0)),
+        "currency": ", ".join(sorted({(l["curren"] or "").strip() for l in lines if l["curren"]})) or ("BDT" if kind == "cash" else "USD"),
+        "lc": lc, "lc_pis": ", ".join(lc_pis), "pi_dates": ", ".join(pi_dates), "bank": bank, "amendment": amendment,
+        "show_lc": v in ("do", "lc", "amnt") and kind in ("export", "adjust") or v in ("lc", "amnt"),
+        "show_pi": v == "pi" or (v == "do" and kind == "credit"),
+        "show_lbs": kind == "cash", "company": company, "has_logo": printing.logo_bytes()[0] is not None,
+        "buyer_address": printing.buyer_address(do.buyer),
+        "signs": ["Manager (Marketing)", "GM (Marketing)", "Executive Director", "CS/CEO"],
+    }
+    return render(request, "sales/do_print.html", ctx)

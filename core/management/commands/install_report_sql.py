@@ -1,0 +1,55 @@
+"""python manage.py install_report_sql  -  (re)create the PostgreSQL report objects:
+core/sql/report_views.sql      Oracle views (LC_DELIVERY_VIEW, CHALLAN_WISE_BILL, INCOM_DEL_VIEW)
+core/sql/oracle_functions.sql  the SMS Oracle functions (PI_ARR, LC_COUNT_QTY, DEL_COMP ...) in PostgreSQL
+core/sql/report_functions.sql  one function per Oracle report query (schema rpt), installed one by one:
+core/sql/factory_report_functions.sql  the same for the Factory Module reports (rpt.f_...)
+                               a function that fails is reported and the others are still installed.
+Safe to run again at any time (e.g. after editing a .sql file)."""
+from pathlib import Path
+
+from django.core.management.base import BaseCommand
+from django.db import connection, transaction
+
+SQL_DIR = Path(__file__).resolve().parents[2] / "sql"
+
+
+def install(conn=None, stdout=None):
+    conn = conn or connection
+    failed = []
+    with conn.cursor() as cur:
+        cur.execute("SHOW server_version_num")
+        version = int(cur.fetchone()[0])
+        for name in ("report_views.sql", "oracle_functions.sql"):
+            cur.execute((SQL_DIR / name).read_text(encoding="utf-8"))
+            if stdout:
+                stdout.write(f"  {name}: done")
+        blocks = []
+        for name in ("report_functions.sql", "factory_report_functions.sql"):
+            if not (SQL_DIR / name).exists():
+                continue
+            text = (SQL_DIR / name).read_text(encoding="utf-8")
+            head, *more = text.split("\n-- @@ ")
+            cur.execute(head)                   # CREATE SCHEMA rpt
+            blocks += more
+        for block in blocks:
+            fn = block.split()[0]
+            try:
+                with transaction.atomic(using=conn.alias):
+                    cur.execute("-- " + block)
+            except Exception as e:              # keep going: one bad function must not stop the others
+                failed.append((fn, str(e).splitlines()[0]))
+        cur.execute("SELECT count(*) FROM pg_proc WHERE pronamespace = 'rpt'::regnamespace")
+        n = cur.fetchone()[0]
+    if stdout:
+        stdout.write(f"  report_functions.sql: {n} functions (PostgreSQL {version // 10000})")
+        for fn, err in failed:
+            stdout.write(f"  NOT installed: {fn}: {err}")
+    return n
+
+
+class Command(BaseCommand):
+    help = "Create/replace the PostgreSQL views and functions used by the reports."
+
+    def handle(self, *args, **opts):
+        n = install(stdout=self.stdout)
+        self.stdout.write(self.style.SUCCESS(f"Report SQL installed: {n} report functions in schema rpt."))

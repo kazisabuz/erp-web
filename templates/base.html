@@ -197,6 +197,44 @@
     });
   }
   $(function () { initLov(); });
+
+  // Item lists that follow a group (select[data-parent]): first pick the group, then only its items are offered.
+  // Options carry data-group; the group field is the select .f-<data-parent> in the same row (or form).
+  function lovScope(el) { var r = $(el).closest('tr'); return r.length ? r : $(el).closest('form'); }
+  function followGroup(item) {
+    var $i = $(item), scope = lovScope(item), g = scope.find('select.f-' + $i.data('parent')).first();
+    if (!g.length) return;
+    if (!$i.data('allopts')) $i.data('allopts', $i.find('option').clone());
+    var gv = g.val() || '', cur = $i.val() || '';
+    var keep = $i.data('allopts').filter(function () {
+      var og = $(this).attr('data-group');
+      return !this.value || !gv || og === gv;
+    }).clone();
+    $i.empty().append(keep);
+    if (cur && keep.filter(function () { return this.value === cur; }).length) $i.val(cur);
+    else $i.val('');
+    $i.trigger('change.select2');
+  }
+  function initGroups(scope) {
+    $(scope || document).find('select[data-parent]').each(function () { followGroup(this); });
+  }
+  $(document).on('change', 'select', function () {
+    var name = (this.className.match(/\bf-([\w]+)/) || [])[1];
+    if (!name) return;
+    var scope = lovScope(this), sel = this;
+    // a group changed: refresh its item lists
+    scope.find('select[data-parent="' + name + '"]').each(function () { followGroup(this); });
+    // an item picked while its group is empty: fill the group from the item
+    if (this.hasAttribute('data-parent') && this.value) {
+      var g = scope.find('select.f-' + $(this).data('parent')).first(),
+          og = $($(this).data('allopts') || $(this).find('option')).filter(function () { return this.value === sel.value; }).attr('data-group');
+      if (g.length && !g.val() && og) { g.val(og).trigger('change.select2'); followGroup(this); $(this).val(sel.value).trigger('change.select2'); }
+    }
+  });
+  $(function () { initGroups(); });
+  // new detail lines (Add line) are initialised through initLov
+  var _initLov = initLov;
+  initLov = function (scope) { _initLov(scope); initGroups(scope); };
 </script>
 {% block scripts %}{% endblock %}
 </body>

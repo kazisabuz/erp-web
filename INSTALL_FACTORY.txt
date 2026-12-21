@@ -1,0 +1,31 @@
+FACTORY MODULE - install steps (copy into D:\erp, keep the folder structure)
+==========================================================================
+
+1. Stop the server (Ctrl+C in the runserver window).
+
+2. Unzip this file into D:\erp and overwrite. Files:
+     factory\                (NEW app: models, migration, screens, stock checks, report list)
+     sales\screens.py, sales\screen_views.py, sales\reports.py, sales\report_views.py
+     erp_web\menu.py         (Factory Module menu, now linked)
+     core\management\commands\import_oracle.py, install_report_sql.py
+     core\sql\report_views.sql, core\sql\factory_report_functions.sql (+ the existing report SQL files)
+
+3. Open D:\erp\erp_web\settings.py and add "factory" to INSTALLED_APPS, e.g.
+       INSTALLED_APPS = [
+           ...
+           "core",
+           "sales",
+           "factory",
+       ]
+   (settings.py is not in the zip, so your database settings stay as they are.)
+
+4. In the project folder with the virtual environment active:
+       python manage.py migrate
+       python manage.py import_oracle          (copies the factory tables from Oracle SMS too)
+       python manage.py install_report_sql
+       python manage.py runserver
+
+   install_report_sql should end with about 311 report functions.
+
+5. Log in again as the admin user. Other users need the new "factory" permissions
+   (Admin > Users > permissions, or a group) before they can open the factory screens.

@@ -157,5 +157,5 @@ class BasePiDetailFormSet(BaseInlineFormSet):
 
 PiDetailFormSet = inlineformset_factory(
     PiMaster, PiDetail, form=PiDetailForm, formset=BasePiDetailFormSet,
-    extra=8, can_delete=True, min_num=1, validate_min=True,      # 8 visible rows, like the Oracle block
+    extra=0, can_delete=True, min_num=1, validate_min=True,      # one line to start; 'Add line' adds more
 )

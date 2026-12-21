@@ -28,7 +28,9 @@ MASTER_NAME_FIELD = {"Buyer": "buyer_name", "Bank": "bank_name", "YarnCount": "c
 LEGACY_ISLAMI_BANK_CODE = "7"
 EXPECTED_NEW_FIELDS = {"default_nego_bank", "created_by", "created_at", "created_on", "ip_address",   # new columns, not in Oracle
                        "delivery_order", "full_bil_id", "tran_id", "deposit", "con_rate", "conv_rate",
-                       "ex_rate_agt_loss", "total", "lc_rcv", "variance", "reg_inv_no"}
+                       "ex_rate_agt_loss", "total", "lc_rcv", "variance", "reg_inv_no",
+                       "ex_rate_or_loss", "sales_return", "bkdoc_sub_date", "bk_accept_date", "payment_date",
+                       "btma_sub_date", "btma_rcv_date"}
 LEGACY_ISLAMI_BANK_BUYERS = {52, 1, 5, 133, 57, 248, 48, 140, 257, 19, 323, 324, 325}
 
 
@@ -38,7 +40,8 @@ class DryRun(Exception):
 
 def ordered_models():
     """Models in dependency order: referenced tables first."""
-    ms = [m for m in apps.get_app_config("core").get_models() if getattr(m, "ORACLE_TABLE", None)]
+    ms = [m for app in ("core", "factory") for m in apps.get_app_config(app).get_models()
+          if getattr(m, "ORACLE_TABLE", None)]
     done, out = set(), []
 
     def visit(m):

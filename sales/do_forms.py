@@ -123,6 +123,13 @@ class DoDeliveryForm(forms.ModelForm):
 
 
 class _Base(BaseInlineFormSet):
+    """Detail blocks start with one empty line; a record that already has lines gets no empty ones
+    (the 'Add line' button adds more)."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.is_bound and self.instance is not None and self.instance.pk and self.get_queryset().exists():
+            self.extra = 0
+
     def add_fields(self, form, index):
         super().add_fields(form, index)
         if "DELETE" in form.fields:
@@ -130,9 +137,9 @@ class _Base(BaseInlineFormSet):
 
 
 DoDetailFormSet = inlineformset_factory(DoMaster, DoDetail, form=DoDetailForm, formset=_Base,
-                                        extra=5, can_delete=True, min_num=1, validate_min=True)
+                                        extra=0, can_delete=True, min_num=1, validate_min=True)
 DoDeliveryFormSet = inlineformset_factory(DoMaster, DoCountChDt, form=DoDeliveryForm, formset=_Base,
-                                          extra=5, can_delete=True)
+                                          extra=1, can_delete=True)
 
 
 class DoAdjustForm(forms.ModelForm):
@@ -164,7 +171,7 @@ class DoAdjustForm(forms.ModelForm):
         return c
 
 
-DoAdjustFormSet = inlineformset_factory(DoMaster, DoAdjust, form=DoAdjustForm, formset=_Base, extra=4, can_delete=True)
+DoAdjustFormSet = inlineformset_factory(DoMaster, DoAdjust, form=DoAdjustForm, formset=_Base, extra=1, can_delete=True)
 
 
 class DoAlterForm(forms.ModelForm):
@@ -182,7 +189,7 @@ class DoAlterForm(forms.ModelForm):
         self.fields["unit_price"].widget.attrs["class"] += " text-right"
 
 
-DoAlterFormSet = inlineformset_factory(DoMaster, AlterDoCont, form=DoAlterForm, formset=_Base, extra=3, can_delete=True)
+DoAlterFormSet = inlineformset_factory(DoMaster, AlterDoCont, form=DoAlterForm, formset=_Base, extra=1, can_delete=True)
 
 
 class CashDoDetailForm(DoDetailForm):
@@ -200,5 +207,5 @@ class CashDoDetailForm(DoDetailForm):
 
 
 CashDoDetailFormSet = inlineformset_factory(DoMaster, DoDetail, form=CashDoDetailForm, formset=_Base,
-                                            extra=5, can_delete=True, min_num=1, validate_min=True)
+                                            extra=0, can_delete=True, min_num=1, validate_min=True)
 

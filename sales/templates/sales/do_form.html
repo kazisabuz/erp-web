@@ -1,32 +1,43 @@
 {% extends "base.html" %}
 {% block title %}{% if do %}D.O {{ do.do_number }}{% else %}New D.O{% endif %}{% endblock %}
-{% block extra_css %}{% include "sales/_forms_css.html" %}{% endblock %}
+{% block extra_css %}{% include "sales/_modern_css.html" %}{% endblock %}
 
 {% block content %}
-<form method="post" id="do-form" novalidate>
+<form method="post" id="do-form" class="mf" novalidate>
   {% csrf_token %}
-  <header class="page-title-bar mb-3">
-    <div class="d-md-flex align-items-md-center">
-      <div class="mr-sm-auto">
-        <h1 class="page-title mb-0">{{ title }}{% if do %} <small class="text-muted">{{ do.do_number }}</small>{% endif %}</h1>
-        {% if do %}<div class="small text-muted"><i class="fas fa-user-edit mr-1"></i>Entered by
-          <b>{% if do.created_by %}{{ do.created_by.get_full_name|default:do.created_by.username }}{% else %}Oracle (imported){% endif %}</b>
-          {% if do.created_on %} on {{ do.created_on|date:"d-m-Y h:i A" }}{% endif %}
-          {% if do.ip_address %} from {{ do.ip_address }}{% endif %} &middot; Do Code {{ do.do_code|floatformat:0 }}</div>{% endif %}
-      </div>
-      <div class="btn-toolbar">
-        <button type="submit" class="btn btn-primary btn-sm mr-1"><i class="fas fa-save mr-1"></i> Save</button>
-        <a href="{% url 'sales:do_new' kind %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-file mr-1"></i> New</a>
-        <a href="{% url 'sales:do_list' kind %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-search mr-1"></i> Search</a>
-        <a href="{% if do %}{% url 'sales:do_edit' kind do.pk %}{% else %}{% url 'sales:do_new' kind %}{% endif %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-undo mr-1"></i> Clear</a>
-        {% if do %}<button form="delete-form" class="btn btn-light btn-sm mr-1 text-danger" onclick="return confirm('Do you want to Delete this Record ?')"><i class="fas fa-trash mr-1"></i> Delete</button>{% endif %}
-        <button type="button" class="btn btn-light btn-sm mr-1" id="toggle-classic"><i class="fas fa-palette mr-1"></i> Classic look</button>
-        <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-sm"><i class="fas fa-sign-out-alt mr-1"></i> Exit</a>
-      </div>
+  <div class="mf-head">
+    <div class="mf-tile"><i class="fas fa-truck-loading"></i></div>
+    <div>
+      <div class="mf-crumb">Delivery Order &rsaquo; <a href="{% url 'sales:do_list' kind %}">{{ title }}</a></div>
+      <h1 class="mf-title">{% if do %}{{ do.do_number }}{% else %}New {{ title }}{% endif %}
+        {% if not do %}<span class="mf-badge new">Not saved yet</span>{% else %}<span class="mf-badge">{{ do_type }}</span>{% endif %}</h1>
+      {% if do %}<div class="mf-sub"><i class="fas fa-user-edit mr-1"></i>Entered by
+        <b>{% if do.created_by %}{{ do.created_by.get_full_name|default:do.created_by.username }}{% else %}Oracle (imported){% endif %}</b>{% if do.created_on %} on {{ do.created_on|date:"d-m-Y h:i A" }}{% endif %}{% if do.ip_address %} from {{ do.ip_address }}{% endif %} &middot; Do Code {{ do.do_code|floatformat:0 }}</div>{% endif %}
     </div>
-  </header>
+    <div class="mf-actions">
+      <a href="{% url 'sales:do_list' kind %}" class="btn btn-light"><i class="fas fa-search mr-1"></i> Find</a>
+      <a href="{% url 'sales:do_new' kind %}" class="btn btn-light"><i class="fas fa-plus mr-1"></i> New</a>
+      {% if do %}
+      <div class="btn-group">
+        <button type="button" class="btn btn-light dropdown-toggle" data-toggle="dropdown"><i class="fas fa-print mr-1"></i> Print</button>
+        <div class="dropdown-menu dropdown-menu-right">
+          {% for key, label in print_options %}<a class="dropdown-item" href="{% url 'sales:do_print' kind do.pk %}?type={{ key }}" target="_blank"><i class="fas {% if key == 'history' %}fa-history{% else %}fa-file-alt{% endif %}"></i> {{ label }}</a>{% endfor %}
+        </div>
+      </div>
+      <div class="btn-group">
+        <button type="button" class="btn btn-light dropdown-toggle" data-toggle="dropdown"><i class="fas fa-ellipsis-h"></i></button>
+        <div class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="{% url 'sales:do_edit' kind do.pk %}"><i class="fas fa-undo"></i> Discard changes</a>
+          <div class="dropdown-divider"></div>
+          <button form="delete-form" class="dropdown-item text-danger" onclick="return confirm('Do you want to Delete this Record ?')"><i class="fas fa-trash-alt text-danger"></i> Delete D.O</button>
+        </div>
+      </div>
+      {% endif %}
+      <button type="submit" class="btn btn-primary"><i class="fas fa-check mr-1"></i> Save</button>
+    </div>
+  </div>
 
-  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
   {% if details.non_form_errors %}<div class="alert alert-danger">PI Details: {{ details.non_form_errors }}</div>{% endif %}
   {% if adjusts and adjusts.non_form_errors %}<div class="alert alert-danger">Adjustment: {{ adjusts.non_form_errors }}</div>{% endif %}
   {% if deliveries and deliveries.non_form_errors %}<div class="alert alert-danger">Delivery: {{ deliveries.non_form_errors }}</div>{% endif %}
@@ -35,158 +46,155 @@
   <datalist id="adv-options">{% for a in adv_options %}<option value="{{ a.do_no }}" data-count="{{ a.count_code }}" data-kg="{{ a.kg }}" data-rate="{{ a.rate }}">{{ a.date }} {{ a.count_name }} {{ a.kg }} kg</option>{% endfor %}</datalist>
   <datalist id="lc-options">{% for l in lc_options %}<option value="{{ l.lc }}" data-date="{{ l.date }}">{{ l.date }}</option>{% endfor %}</datalist>
 
+  <div class="pi-kpis">
+    <div class="pi-kpi"><div class="ki blue"><i class="fas fa-coins"></i></div><div class="min-w-0"><div class="kl">D.O Amount</div><div class="kv" id="k-amt">0.00</div></div></div>
+    <div class="pi-kpi"><div class="ki green"><i class="fas fa-weight-hanging"></i></div><div class="min-w-0"><div class="kl">Quantity</div><div class="kv"><span id="k-kg">0.00</span> <small>kg</small></div></div></div>
+    {% if deliveries %}
+    <div class="pi-kpi"><div class="ki amber"><i class="fas fa-truck"></i></div><div class="min-w-0"><div class="kl">Delivery Lines</div><div class="kv"><span id="k-del">0.00</span> <small>kg</small></div></div></div>
+    <div class="pi-kpi"><div class="ki violet"><i class="fas fa-balance-scale"></i></div><div class="min-w-0"><div class="kl">Balance</div><div class="kv"><span id="k-bal">0.00</span> <small>kg</small></div></div></div>
+    {% else %}
+    <div class="pi-kpi"><div class="ki amber"><i class="far fa-calendar"></i></div><div class="min-w-0"><div class="kl">D.O Date</div><div class="kv">{{ do.do_date|date:"d-m-Y"|default:"-" }}</div></div></div>
+    <div class="pi-kpi"><div class="ki violet"><i class="fas fa-tag"></i></div><div class="min-w-0"><div class="kl">D.O Type</div><div class="kv">{{ do_type }}</div></div></div>
+    {% endif %}
+  </div>
+
   <div class="row">
-    <div class="col-xl-10 col-lg-9">
-      <!-- ===== DO_MASTER ===== -->
-      <div class="forms-block">
-        <div class="forms-title">Delivery Order Information</div>
-        <div class="row">
-          <div class="col-md-6">
-            {% include "sales/_field.html" with field=form.company_name %}
-            <div class="form-group row mb-2">
-              <label class="col-sm-4 col-form-label col-form-label-sm text-sm-right font-weight-bold">D.O. No :</label>
-              <div class="col-sm-8"><input id="do-no" class="form-control form-control-sm display-field font-weight-bold" readonly tabindex="-1"
-                   value="{% if do %}{{ do.do_number }}{% endif %}"
-                   placeholder="{% if next_do_number %}Generated when saved (next: {{ next_do_number }}){% else %}Generated when saved{% endif %}"></div>
-            </div>
-            {% include "sales/_field.html" with field=form.do_date %}
-            <div class="form-group row mb-2">
-              <label class="col-sm-4 col-form-label col-form-label-sm text-sm-right font-weight-bold">D.O. Type :</label>
-              <div class="col-sm-8"><input class="form-control form-control-sm display-field" readonly tabindex="-1" value="{{ do_type }}"></div>
-            </div>
-            {% include "sales/_field.html" with field=form.buyer %}
-            {% include "sales/_field.html" with field=form.count_type %}
-          </div>
-          <div class="col-md-6">
-            {% include "sales/_field.html" with field=form.pi_no %}
-            {% include "sales/_field.html" with field=form.lc_number %}
-            {% include "sales/_field.html" with field=form.lc_date %}
-            {% if cfg.lc_limit %}
-            <div class="form-group row mb-2">
-              <label class="col-sm-4 col-form-label col-form-label-sm text-sm-right">L/C Value / on D.O :</label>
-              <div class="col-sm-8"><input id="lc-val" class="form-control form-control-sm display-field" readonly tabindex="-1"
-                value="{% if lc_value %}{{ lc_value|floatformat:2 }} / {{ lc_used|floatformat:2 }}{% endif %}" title="SUM(PI qty x price) of the L/C's PIs / value already on D.O.s"></div>
-            </div>
-            {% endif %}
-            {% include "sales/_field.html" with field=form.aprov_stat %}
-            {% include "sales/_field.html" with field=form.remarks %}
-            {% include "sales/_field.html" with field=form.comments %}
-          </div>
-        </div>
+    <div class="col-xl-9">
+      <div class="mf-card">
+        <div class="mf-card-h"><div class="ic"><i class="fas fa-clipboard-list"></i></div><h3>Delivery Order Information</h3><div class="help">D.O No is given when you save</div></div>
+        <div class="mf-card-b"><div class="row">
+          <div class="col-md-3 col-6">{% include "sales/_mf_field.html" with field=form.company_name %}</div>
+          <div class="col-md-3 col-6"><div class="mf-field"><label>D.O. No</label>
+            <input id="do-no" class="form-control display-field font-weight-bold" readonly tabindex="-1" value="{% if do %}{{ do.do_number }}{% endif %}"
+                   placeholder="{% if next_do_number %}next: {{ next_do_number }}{% else %}Generated on save{% endif %}"></div></div>
+          <div class="col-md-3 col-6">{% include "sales/_mf_field.html" with field=form.do_date icon="far fa-calendar" %}</div>
+          <div class="col-md-3 col-6"><div class="mf-field"><label>D.O. Type</label><input class="form-control display-field" readonly tabindex="-1" value="{{ do_type }}"></div></div>
+          <div class="col-md-6">{% include "sales/_mf_field.html" with field=form.buyer %}</div>
+          <div class="col-md-3 col-6">{% include "sales/_mf_field.html" with field=form.count_type %}</div>
+          <div class="col-md-3 col-6">{% include "sales/_mf_field.html" with field=form.aprov_stat %}</div>
+          <div class="col-md-3 col-6">{% include "sales/_mf_field.html" with field=form.pi_no %}</div>
+          <div class="col-md-3 col-6">{% include "sales/_mf_field.html" with field=form.lc_number %}</div>
+          <div class="col-md-3 col-6">{% include "sales/_mf_field.html" with field=form.lc_date %}</div>
+          {% if cfg.lc_limit %}
+          <div class="col-md-3 col-6"><div class="mf-field"><label>L/C Value / on D.O</label>
+            <input id="lc-val" class="form-control display-field" readonly tabindex="-1" title="SUM(PI qty x price) of the L/C's PIs / value already on D.O.s"
+                   value="{% if lc_value %}{{ lc_value|floatformat:2 }} / {{ lc_used|floatformat:2 }}{% endif %}"></div></div>
+          {% endif %}
+          <div class="col-md-6">{% include "sales/_mf_field.html" with field=form.remarks %}</div>
+          <div class="col-md-6">{% include "sales/_mf_field.html" with field=form.comments %}</div>
+        </div></div>
       </div>
 
-      <!-- ===== DO_DETAIL: PI Details ===== -->
-      <div class="forms-block">
-        <div class="forms-title">PI Details</div>
+      <div class="mf-card">
+        <div class="mf-card-h"><div class="ic"><i class="fas fa-layer-group"></i></div><h3>PI Details</h3></div>
         {{ details.management_form }}
-        <table class="table table-borderless table-sm mb-0" id="dtl">
-          <thead><tr><th style="width:17%">PI No</th><th style="width:24%">Count Name</th><th>Qnty in Kg</th>{% if cfg.lbs %}<th>Lbs</th>{% endif %}<th>Pkts</th>
-            <th>Rate Per Kg</th>{% if cfg.lbs %}<th>Rate Per Lbs</th>{% endif %}<th style="width:9%">Currency</th><th>Amount</th><th style="width:36px"></th></tr></thead>
+        <div class="table-responsive"><table class="table pi-lines" id="dtl">
+          <thead><tr><th class="text-center" style="width:34px">#</th><th>PI No</th><th>Count Name</th><th class="text-right">Qnty in Kg</th>{% if cfg.lbs %}<th class="text-right">Lbs</th>{% endif %}<th class="text-right">Pkts</th>
+            <th class="text-right">Rate Per Kg</th>{% if cfg.lbs %}<th class="text-right">Rate Per Lbs</th>{% endif %}<th>Currency</th><th class="text-right">Amount</th><th style="width:36px"></th></tr></thead>
           <tbody>{% for f in details %}{% include "sales/_do_detail_row.html" with f=f %}{% endfor %}</tbody>
-          <tfoot><tr>
-            <td><button type="button" class="btn btn-sm btn-link px-0" id="add-dtl"><i class="fas fa-plus mr-1"></i> More lines</button></td>
-            <td class="text-right font-weight-bold align-middle">Total</td>
-            <td><input id="sum-kg" class="form-control form-control-sm text-right font-weight-bold display-field" readonly tabindex="-1"></td>
+          <tfoot><tr><td></td><td></td><td class="text-right">Total</td>
+            <td><input id="sum-kg" class="form-control text-right font-weight-bold display-field" readonly tabindex="-1"></td>
             {% if cfg.lbs %}<td></td>{% endif %}
-            <td><input id="sum-pkt" class="form-control form-control-sm text-right font-weight-bold display-field" readonly tabindex="-1"></td>
+            <td><input id="sum-pkt" class="form-control text-right font-weight-bold display-field" readonly tabindex="-1"></td>
             <td></td>{% if cfg.lbs %}<td></td>{% endif %}<td></td>
-            <td><input id="sum-amt" class="form-control form-control-sm text-right font-weight-bold display-field" readonly tabindex="-1"></td><td></td>
+            <td><input id="sum-amt" class="form-control text-right font-weight-bold display-field" readonly tabindex="-1"></td><td></td>
           </tr></tfoot>
-        </table>
+        </table></div>
+        <div class="pi-add"><button type="button" class="btn btn-light btn-sm" id="add-dtl"><i class="fas fa-plus mr-1"></i> Add line</button>
+          <span class="small text-muted"><i class="fas fa-trash-alt mr-1"></i>marks a saved line to delete</span></div>
       </div>
 
       {% if cfg.lbs %}
-      <div class="forms-block">
-        <div class="forms-title">Payment</div>
-        <div class="form-row align-items-center">
-          <label class="col-sm-2 col-form-label col-form-label-sm text-sm-right font-weight-bold">Pay Amount :</label>
-          <div class="col-sm-3"><input id="pay-amt" class="form-control form-control-sm text-right" type="number" step="any" placeholder="amount received"></div>
-          <label class="col-sm-2 col-form-label col-form-label-sm text-sm-right font-weight-bold">Balance :</label>
-          <div class="col-sm-3"><input id="pay-bal" class="form-control form-control-sm text-right display-field font-weight-bold" readonly tabindex="-1"></div>
-        </div>
-        <div class="small text-muted">:BAL := :PAY_AMT - :SUM_AMNT. PAY_AMT is not a DO_MASTER column in Oracle, so it is not saved.</div>
+      <div class="mf-card">
+        <div class="mf-card-h"><div class="ic"><i class="fas fa-money-bill-wave"></i></div><h3>Payment</h3><div class="help">not saved (as in Oracle)</div></div>
+        <div class="mf-card-b"><div class="row">
+          <div class="col-md-3 col-6"><div class="mf-field"><label>Pay Amount</label><input id="pay-amt" class="form-control text-right" type="number" step="any" placeholder="amount received"></div></div>
+          <div class="col-md-3 col-6"><div class="mf-field"><label>Balance</label><input id="pay-bal" class="form-control text-right display-field font-weight-bold" readonly tabindex="-1"></div></div>
+        </div></div>
       </div>
       {% endif %}
 
-      <!-- ===== ALTER_DO_CONT: Alternative Count ===== -->
-      <div class="forms-block">
-        <div class="forms-title">Alternative Count</div>
-        {{ alters.management_form }}
-        {% if alters.non_form_errors %}<div class="alert alert-danger py-1">{{ alters.non_form_errors }}</div>{% endif %}
-        <table class="table table-borderless table-sm mb-0" id="alt" style="max-width:640px">
-          <thead><tr><th>Count Name</th><th style="width:30%">Unit Price</th><th style="width:36px"></th></tr></thead>
-          <tbody>{% for f in alters %}{% include "sales/_do_alter_row.html" with f=f %}{% endfor %}</tbody>
-          <tfoot><tr><td colspan="3"><button type="button" class="btn btn-sm btn-link px-0" id="add-alt"><i class="fas fa-plus mr-1"></i> More lines</button></td></tr></tfoot>
-        </table>
-      </div>
-
       {% if adjusts %}
-      <!-- ===== ADJUST: advance deliveries adjusted on this D.O (adj_do_entry) ===== -->
-      <div class="forms-block">
-        <div class="forms-title">Adjustment of Advance Delivery</div>
+      <div class="mf-card">
+        <div class="mf-card-h"><div class="ic"><i class="fas fa-random"></i></div><h3>Adjustment of Advance Delivery</h3><div class="help">advance D.O list: buyer's EXPORT deliveries</div></div>
         {{ adjusts.management_form }}
-        <table class="table table-borderless table-sm mb-0" id="adj">
-          <thead><tr><th style="width:22%">Advance D.O No</th><th style="width:30%">Count</th><th>Qnty (Kg)</th><th>Rate</th><th>Amount</th><th style="width:36px"></th></tr></thead>
+        <div class="table-responsive"><table class="table pi-lines" id="adj">
+          <thead><tr><th class="text-center" style="width:34px">#</th><th>Advance D.O No</th><th>Count</th><th class="text-right">Qnty (Kg)</th><th class="text-right">Rate</th><th class="text-right">Amount</th><th style="width:36px"></th></tr></thead>
           <tbody>{% for f in adjusts %}{% include "sales/_do_adjust_row.html" with f=f %}{% endfor %}</tbody>
-          <tfoot><tr>
-            <td><button type="button" class="btn btn-sm btn-link px-0" id="add-adj"><i class="fas fa-plus mr-1"></i> More lines</button></td>
-            <td class="text-right font-weight-bold align-middle">Total</td>
-            <td><input id="adj-kg" class="form-control form-control-sm text-right font-weight-bold display-field" readonly tabindex="-1"></td><td></td>
-            <td><input id="adj-amt" class="form-control form-control-sm text-right font-weight-bold display-field" readonly tabindex="-1"></td><td></td>
-          </tr></tfoot>
-        </table>
-        <div class="small text-muted">The Advance D.O list shows the buyer's deliveries with status EXPORT (LC_DEL).</div>
+          <tfoot><tr><td></td><td></td><td class="text-right">Total</td>
+            <td><input id="adj-kg" class="form-control text-right font-weight-bold display-field" readonly tabindex="-1"></td><td></td>
+            <td><input id="adj-amt" class="form-control text-right font-weight-bold display-field" readonly tabindex="-1"></td><td></td></tr></tfoot>
+        </table></div>
+        <div class="pi-add"><button type="button" class="btn btn-light btn-sm" id="add-adj"><i class="fas fa-plus mr-1"></i> Add line</button></div>
       </div>
       {% endif %}
 
       {% if deliveries %}
-      <!-- ===== DO_COUNT_CH_DT: Delivery Information ===== -->
-      <div class="forms-block">
-        <div class="forms-title">Delivery Information</div>
+      <div class="mf-card">
+        <div class="mf-card-h"><div class="ic"><i class="fas fa-truck"></i></div><h3>Delivery Information</h3><div class="help">count list shows numeric codes only</div></div>
         {{ deliveries.management_form }}
-        <table class="table table-borderless table-sm mb-0" id="chl">
-          <thead><tr><th style="width:17%">PI No</th><th style="width:24%">Count Name</th><th>NO of Kg</th><th>Pkts</th>
-            <th>Rate Per Kg</th><th style="width:9%">Currency</th><th>Amount</th><th style="width:36px"></th></tr></thead>
+        <div class="table-responsive"><table class="table pi-lines" id="chl">
+          <thead><tr><th class="text-center" style="width:34px">#</th><th>PI No</th><th>Count Name</th><th class="text-right">No of Kg</th><th class="text-right">Pkts</th>
+            <th class="text-right">Rate Per Kg</th><th>Currency</th><th class="text-right">Amount</th><th style="width:36px"></th></tr></thead>
           <tbody>{% for f in deliveries %}{% include "sales/_do_delivery_row.html" with f=f %}{% endfor %}</tbody>
           <tfoot>
-            <tr>
-              <td colspan="2">
-                <button type="button" class="btn btn-sm btn-outline-primary" id="copy-dtl" title="Copy the PI Details lines into empty delivery lines"><i class="fas fa-copy mr-1"></i> Copy from PI Details</button>
-                <button type="button" class="btn btn-sm btn-link" id="add-chl"><i class="fas fa-plus mr-1"></i> More lines</button>
-              </td>
-              <td><input id="del-kg" class="form-control form-control-sm text-right font-weight-bold display-field" readonly tabindex="-1"></td>
-              <td></td><td></td><td class="text-right font-weight-bold align-middle">Total</td>
-              <td><input id="del-amt" class="form-control form-control-sm text-right font-weight-bold display-field" readonly tabindex="-1"></td><td></td>
-            </tr>
-            <tr>
-              <td colspan="2" class="text-right font-weight-bold align-middle">Balance :</td>
-              <td><input id="bal-kg" class="form-control form-control-sm text-right font-weight-bold display-field" readonly tabindex="-1" title="BAL = PI Details kg - delivered kg"></td>
-              <td colspan="3"></td>
-              <td><input id="bal-amt" class="form-control form-control-sm text-right font-weight-bold display-field" readonly tabindex="-1" title="A_BAL = PI Details amount - delivered amount"></td><td></td>
-            </tr>
+            <tr><td></td><td></td><td class="text-right">Total</td>
+              <td><input id="del-kg" class="form-control text-right font-weight-bold display-field" readonly tabindex="-1"></td><td></td><td></td><td></td>
+              <td><input id="del-amt" class="form-control text-right font-weight-bold display-field" readonly tabindex="-1"></td><td></td></tr>
+            <tr><td></td><td></td><td class="text-right">Balance</td>
+              <td><input id="bal-kg" class="form-control text-right font-weight-bold display-field" readonly tabindex="-1" title="PI Details kg - delivered kg"></td><td></td><td></td><td></td>
+              <td><input id="bal-amt" class="form-control text-right font-weight-bold display-field" readonly tabindex="-1" title="PI Details amount - delivered amount"></td><td></td></tr>
           </tfoot>
-        </table>
-        <div class="small text-muted">Note: the delivery count list shows counts with a numeric code only (CH_COUNT_CODE is a number in Oracle).</div>
+        </table></div>
+        <div class="pi-add">
+          <div><button type="button" class="btn btn-light btn-sm" id="add-chl"><i class="fas fa-plus mr-1"></i> Add line</button>
+            <button type="button" class="btn btn-outline-primary btn-sm ml-1" id="copy-dtl" title="Copy the PI Details lines into empty delivery lines"><i class="fas fa-copy mr-1"></i> Copy from PI Details</button></div>
+        </div>
       </div>
       {% else %}
-      <div class="small text-muted mb-3"><i class="fas fa-info-circle mr-1"></i>Cash D.O: the delivery lines are written automatically from the lines above when you save (as in Oracle).</div>
+      <div class="help-line mb-2"><i class="fas fa-info-circle mr-1"></i>Cash D.O: the delivery lines are written automatically from the lines above when you save (as in Oracle).</div>
       {% endif %}
+
+      <div class="mf-card">
+        <div class="mf-card-h"><div class="ic"><i class="fas fa-exchange-alt"></i></div><h3>Alternative Count</h3></div>
+        {{ alters.management_form }}
+        {% if alters.non_form_errors %}<div class="alert alert-danger m-2">{{ alters.non_form_errors }}</div>{% endif %}
+        <div class="table-responsive"><table class="table pi-lines" id="alt">
+          <thead><tr><th class="text-center" style="width:34px">#</th><th>Count Name</th><th class="text-right" style="width:30%">Unit Price</th><th style="width:36px"></th></tr></thead>
+          <tbody>{% for f in alters %}{% include "sales/_do_alter_row.html" with f=f %}{% endfor %}</tbody>
+        </table></div>
+        <div class="pi-add"><button type="button" class="btn btn-light btn-sm" id="add-alt"><i class="fas fa-plus mr-1"></i> Add line</button></div>
+      </div>
     </div>
 
-    <!-- ===== Right panel ===== -->
-    <div class="col-xl-2 col-lg-3">
-      <div class="forms-panel">
-        <a href="{% url 'sales:do_list' kind %}" class="btn btn-light btn-block">Searc<u>h</u></a>
-        <a href="{% url 'sales:pi_list' %}" target="_blank" class="btn btn-light btn-block"><u>P</u>I Form</a>
-        <a href="{% url 'sales:lc_list' %}{% if do and do.lc_number %}?q={{ do.lc_number|urlencode }}{% endif %}" target="_blank" class="btn btn-light btn-block"><u>L</u> C Form</a>
-        <a href="/admin/core/billmaster/" target="_blank" class="btn btn-light btn-block"><u>B</u>ill</a>
-        <a href="/admin/core/buyer/add/" target="_blank" class="btn btn-light btn-block">B<u>u</u>yer</a>
-        <a href="/admin/core/yarncount/add/" target="_blank" class="btn btn-light btn-block"><u>C</u>ount</a>
-        {% if user.is_staff %}<a href="/admin/core/donumbersetting/" target="_blank" class="btn btn-light btn-block" title="Prefix and digits of D.O numbers">D.O <u>N</u>o. Setting</a>{% endif %}
+    <div class="col-xl-3">
+      <div class="pi-side">
+        <div class="mf-card">
+          <div class="pi-amount"><div class="al">D.O Amount</div><div class="av" id="do-amt">0.00</div>
+            <div class="ac"><span id="s-kg">0.00</span> kg &middot; {{ do_type }}</div></div>
+          <div class="mf-card-b">
+            <button type="submit" class="btn btn-primary btn-block pi-save"><i class="fas fa-check mr-1"></i> Save D.O <small class="ml-1" style="opacity:.75">F10</small></button>
+            <button type="submit" name="_print" value="1" class="btn btn-outline-primary btn-block btn-sm mt-1"><i class="fas fa-print mr-1"></i> Save &amp; Print</button>
+            {% if do %}<a href="{% url 'sales:do_print' kind do.pk %}" target="_blank" class="btn btn-light btn-block btn-sm mt-1"><i class="fas fa-print mr-1"></i> Print {{ print_options.0.1 }}</a>{% endif %}
+          </div>
+        </div>
+        <div class="mf-card">
+          <div class="mf-card-h"><div class="ic"><i class="fas fa-link"></i></div><h3>Related</h3></div>
+          <div class="mf-card-b pi-links">
+            <a href="{% url 'sales:pi_list' %}" target="_blank" class="btn btn-light btn-block"><i class="fas fa-file-invoice-dollar"></i> Proforma Invoices</a>
+            <a href="{% url 'sales:lc_list' %}{% if do and do.lc_number %}?q={{ do.lc_number|urlencode }}{% endif %}" target="_blank" class="btn btn-light btn-block"><i class="fas fa-university"></i> L/C</a>
+            <a href="{% url 'sales:screen_list' 'bill' %}" target="_blank" class="btn btn-light btn-block"><i class="fas fa-file-invoice"></i> Bills</a>
+          </div>
+        </div>
+        <div class="mf-card">
+          <div class="mf-card-h"><div class="ic"><i class="fas fa-bolt"></i></div><h3>Quick add</h3><div class="help">new tab</div></div>
+          <div class="mf-card-b"><div class="pi-quick">
+            <a href="{% url 'sales:screen_new' 'buyer' %}" target="_blank" class="btn btn-light"><i class="fas fa-user-tie"></i>Buyer</a>
+            <a href="{% url 'sales:screen_new' 'count' %}" target="_blank" class="btn btn-light"><i class="fas fa-layer-group"></i>Count</a>
+            {% if user.is_staff %}<a href="/admin/core/donumbersetting/" target="_blank" class="btn btn-light" title="Prefix and digits of D.O numbers"><i class="fas fa-sort-numeric-up"></i>D.O No.</a>{% endif %}
+          </div></div>
+        </div>
       </div>
-      <button type="submit" class="btn btn-primary btn-lg btn-block mb-3"><i class="fas fa-save mr-1"></i> Save D.O <small class="d-block font-weight-normal" style="font-size:.7rem">F10</small></button>
-      <label class="small text-muted mb-1">D.O Amount</label>
-      <input id="do-amt" class="form-control pi-amt display-field" readonly tabindex="-1">
     </div>
   </div>
 </form>
@@ -204,13 +212,8 @@ $(function () {
   var fmt = function (n) { return Number(n || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
   var num = function (el) { return parseFloat($(el).val()) || 0; };
 
-  try { if (localStorage.getItem('pi-classic') === '1') $('body').addClass('oracle-classic'); } catch (e) {}
-  $('#toggle-classic').on('click', function () {
-    $('body').toggleClass('oracle-classic');
-    try { localStorage.setItem('pi-classic', $('body').hasClass('oracle-classic') ? '1' : '0'); } catch (e) {}
-  });
   ['#id_do_date', '#id_lc_date'].forEach(function (s) {
-    flatpickr(s, { altInput: true, altFormat: 'd-m-Y', dateFormat: 'Y-m-d', altInputClass: 'form-control form-control-sm', allowInput: true });
+    flatpickr(s, { altInput: true, altFormat: 'd-m-Y', dateFormat: 'Y-m-d', altInputClass: 'form-control', allowInput: true });
   });
 
   // ---- totals: :BAG := kg/50, AMOUNT, SUM_KG/SUM_PKT/SUM_AMNT, delivered, BAL / A_BAL
@@ -226,7 +229,8 @@ $(function () {
       $(this).find('.c-pkt').val(k ? fmt(k / 50) : ''); $(this).find('.c-amt').val(k || r ? fmt(k * r) : '');
       dkg += k; damt += k * r;
     });
-    $('#sum-kg').val(fmt(kg)); $('#sum-pkt').val(fmt(pkt)); $('#sum-amt').val(fmt(amt)); $('#do-amt').val(fmt(amt));
+    $('#sum-kg').val(fmt(kg)); $('#sum-pkt').val(fmt(pkt)); $('#sum-amt').val(fmt(amt)); $('#do-amt').text(fmt(amt));
+    $('#k-amt').text(fmt(amt)); $('#k-kg, #s-kg').text(fmt(kg)); $('#k-del').text(fmt(dkg)); $('#k-bal').text(fmt(kg - dkg));
     $('#del-kg').val(fmt(dkg)); $('#del-amt').val(fmt(damt));
     $('#bal-kg').val(fmt(kg - dkg)); $('#bal-amt').val(fmt(amt - damt));
     var akg = 0, aamt = 0;

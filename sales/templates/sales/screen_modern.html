@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block extra_css %}{% include "sales/_forms_css.html" %}{% include "sales/_modern_css.html" %}{% endblock %}
+
+{% block content %}
+<form method="post" id="screen-form" class="mf" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="_parent" value="{{ parent_value }}">
+
+  <div class="mf-head">
+    <div class="mf-tile"><i class="{{ s.icon|default:'fas fa-database' }}"></i></div>
+    <div>
+      <div class="mf-crumb">{{ s.group|default:"Master Data" }} &rsaquo; <a href="{% url 'sales:screen_list' s.key %}">{{ s.title }}</a></div>
+      <h1 class="mf-title">
+        {% if obj %}{{ heading|default:s.title }}{% else %}New {{ s.title|lower }}{% endif %}
+        {% if key_value %}<span class="mf-badge">{{ badge_label }} {{ key_value }}</span>{% elif not obj %}<span class="mf-badge new">Not saved yet</span>{% endif %}
+      </h1>
+    </div>
+    <div class="mf-actions">
+      <a href="{% url 'sales:screen_list' s.key %}" class="btn btn-light"><i class="fas fa-list mr-1"></i> List</a>
+      {% if s.menu_new %}<a href="{% url 'sales:screen_new' s.key %}" class="btn btn-light"><i class="fas fa-plus mr-1"></i> New</a>{% endif %}
+      {% if obj %}<button form="delete-form" class="btn btn-outline-danger" onclick="return confirm('Delete this record?')"><i class="fas fa-trash-alt mr-1"></i> Delete</button>{% endif %}
+      <button type="submit" class="btn btn-primary"><i class="fas fa-check mr-1"></i> Save</button>
+    </div>
+  </div>
+
+  {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+
+  <div class="row">
+    <div class="col-xl-9">
+      {% for sec in sections %}
+      <div class="mf-card">
+        <div class="mf-card-h">
+          <div class="ic"><i class="{{ sec.icon|default:'fas fa-pen' }}"></i></div>
+          <h3>{{ sec.title }}</h3>
+          {% if sec.help %}<div class="help">{{ sec.help }}</div>{% endif %}
+        </div>
+        <div class="mf-card-b"><div class="row">
+          {% for f in sec.fields %}
+          <div class="col-md-{{ f.width }}">
+            <div class="mf-field">
+              <label for="{{ f.bf.id_for_label }}">{{ f.bf.label }}{% if f.bf.field.required %}<span class="req">*</span>{% endif %}</label>
+              {% if f.icon and not f.select %}
+                <div class="input-group"><div class="input-group-prepend"><span class="input-group-text"><i class="{{ f.icon }}"></i></span></div>{{ f.bf }}</div>
+              {% else %}{{ f.bf }}{% endif %}
+              {% for e in f.bf.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div></div>
+      </div>
+      {% endfor %}
+
+      {% for b in blocks %}
+      <div class="mf-card">
+        <div class="mf-card-h">
+          <div class="ic"><i class="fas fa-layer-group"></i></div>
+          <h3>{{ b.c.title }}</h3>
+          {% if b.c.note %}<div class="help">{{ b.c.note }}</div>{% endif %}
+        </div>
+        {% include "sales/_screen_table.html" with fs=b.fs labels=b.labels calc=b.calc foot=b.foot rows=b.rows prefix=b.c.prefix has_drill=b.c.drill convert=b.c.convert_json %}
+      </div>
+      {% endfor %}
+
+      <div class="mf-savebar">
+        <a href="{% url 'sales:screen_list' s.key %}" class="btn btn-light">Cancel</a>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-check mr-1"></i> Save <small class="ml-1 opacity-75">F10</small></button>
+      </div>
+    </div>
+
+    <div class="col-xl-3 mf-side">
+      <div class="mf-card">
+        <div class="mf-card-h"><div class="ic"><i class="fas fa-id-card"></i></div><h3>Record</h3></div>
+        <div class="mf-card-b">
+          {% if s.key_field %}
+            <div class="small text-muted text-uppercase font-weight-bold mb-1">{{ badge_label }}</div>
+            <div class="mf-code mb-3">{{ key_value|default:"—" }}</div>
+          {% endif %}
+          {% for k, v in summary %}<div class="mf-kv"><span>{{ k }}</span><span>{{ v|default:"—" }}</span></div>{% empty %}
+            <div class="small text-muted">{% if obj %}Saved record.{% else %}Fill in the details and press Save.{% if s.key_field %} The {{ s.key_label|lower }} is given automatically.{% endif %}{% endif %}</div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="mf-card">
+        <div class="mf-card-h"><div class="ic"><i class="fas fa-lightbulb"></i></div><h3>Tips</h3></div>
+        <div class="mf-card-b">
+          <ul class="mf-tips pl-3 mb-0">
+            <li><kbd>F10</kbd> saves, <kbd>Enter</kbd> moves to the next field.</li>
+            <li>Fields marked <span class="text-danger">*</span> are required.</li>
+            {% if s.note %}<li>{{ s.note|capfirst }}.</li>{% endif %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% if obj %}<form id="delete-form" method="post" action="{% url 'sales:screen_delete' s.key obj.pk %}">{% csrf_token %}</form>{% endif %}
+{% endblock %}
+
+{% block scripts %}{% include "sales/_screen_js.html" %}{% endblock %}

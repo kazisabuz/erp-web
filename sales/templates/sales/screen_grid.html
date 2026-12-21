@@ -1,52 +1,80 @@
 {% extends "base.html" %}
 {% block title %}{{ s.title }}{% endblock %}
-{% block extra_css %}{% include "sales/_forms_css.html" %}{% endblock %}
+{% block extra_css %}{% include "sales/_forms_css.html" %}{% include "sales/_modern_css.html" %}{% endblock %}
 {% block content %}
-<header class="page-title-bar mb-2">
-  <h1 class="page-title mb-0">{{ s.title }}</h1>
-  <div class="small text-muted">Replaces {{ s.oracle }}{% if s.note %} &middot; {{ s.note }}{% endif %}</div>
-</header>
-<form method="get" class="forms-block form-inline">
-  {% for name, label, kind, value in filters %}
-  <label class="mr-1 small font-weight-bold">{{ label }}</label>
-  <input type="{% if kind == 'date' %}date{% else %}search{% endif %}" name="{{ name }}" value="{{ value }}" class="form-control form-control-sm mr-3">
-  {% endfor %}
-  <button class="btn btn-secondary btn-sm">Query</button>
-  {% if used %}<a href="{% url 'sales:screen_grid' s.key %}" class="btn btn-link btn-sm">Clear</a>{% endif %}
-</form>
+<div class="mf">
+  <div class="mf-head">
+    <div class="mf-tile"><i class="{{ s.icon|default:'fas fa-table' }}"></i></div>
+    <div>
+      <div class="mf-crumb">{{ s.group|default:"Records" }}</div>
+      <h1 class="mf-title">{{ s.title }} <span class="mf-badge">{{ page.paginator.count }}</span></h1>
+    </div>
+    <div class="mf-actions">
+      <button type="submit" form="screen-form" class="btn btn-primary"><i class="fas fa-check mr-1"></i> Save changes</button>
+    </div>
+  </div>
 
-<form method="post" id="screen-form" novalidate>
-  {% csrf_token %}
-  <input type="hidden" name="_query" value="{{ query }}">
-  {{ fs.management_form }}
-  {% if fs.non_form_errors %}<div class="alert alert-danger">{{ fs.non_form_errors }}</div>{% endif %}
-  <div class="forms-block">
-    <div class="table-responsive">
-    <table class="table table-borderless table-sm mb-0 s-table" id="blk-rows">
-      <thead><tr>{% for l in ro_labels %}<th>{{ l }}</th>{% endfor %}{% for l in labels %}<th>{{ l }}</th>{% endfor %}{% if s.grid_extra %}<th style="width:36px"></th>{% endif %}</tr></thead>
-      <tbody>
-      {% for r in rows %}
-        <tr class="s-row">
-          {% for v in r.ro %}<td class="align-middle small">{{ v|default_if_none:"" }}</td>{% endfor %}
-          {% for fld in r.form.visible_fields %}{% if fld.name != "DELETE" %}<td>{% if forloop.first %}{% for h in r.form.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ fld }}{% for e in fld.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>{% endif %}{% endfor %}
-          {% if s.grid_extra %}<td class="text-center">{% if r.form.instance.pk %}<div class="custom-control custom-checkbox d-inline-block" title="Delete">{{ r.form.DELETE }}<label class="custom-control-label" for="{{ r.form.DELETE.id_for_label }}"></label></div>{% endif %}</td>{% endif %}
-        </tr>
-      {% empty %}
-        <tr><td colspan="20" class="text-center text-muted py-4">No records for this query.</td></tr>
+  <div class="mf-card">
+    <form method="get" class="mf-search">
+      {% for name, label, kind, value, options in filters %}
+        {% if options %}
+          <div style="min-width:240px"><select name="{{ name }}" class="custom-select" data-lov="1" data-placeholder="{{ label }}">
+            {% for v, t in options %}<option value="{{ v }}"{% if v|stringformat:"s" == value %} selected{% endif %}>{% if v %}{{ t }}{% else %}All {{ label|lower }}s{% endif %}</option>{% endfor %}
+          </select></div>
+        {% elif kind == 'date' %}
+          <div class="d-flex align-items-center"><span class="small text-muted mr-2">{{ label }}</span><input type="date" name="{{ name }}" value="{{ value }}" class="form-control" style="width:170px"></div>
+        {% else %}
+          <div class="input-group" style="max-width:320px">
+            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-search"></i></span></div>
+            <input type="search" name="{{ name }}" value="{{ value }}" class="form-control" placeholder="{{ label }}">
+          </div>
+        {% endif %}
       {% endfor %}
-      </tbody>
-    </table>
-    </div>
+      <button class="btn btn-primary">Search</button>
+      {% if used %}<a href="{% url 'sales:screen_grid' s.key %}" class="btn btn-link">Clear</a>{% endif %}
+      {% if s.note %}<span class="small text-muted ml-auto"><i class="fas fa-info-circle mr-1"></i>{{ s.note|capfirst }}</span>{% endif %}
+    </form>
+
+    <form method="post" id="screen-form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="_query" value="{{ query }}">
+      {{ fs.management_form }}
+      {% if fs.non_form_errors %}<div class="alert alert-danger m-3">{{ fs.non_form_errors }}</div>{% endif %}
+      <div class="table-responsive">
+        <table class="table mf-table s-table" id="blk-rows">
+          <thead><tr><th class="num">#</th>{% for l in ro_labels %}<th>{{ l }}</th>{% endfor %}{% for l in labels %}<th>{{ l }}</th>{% endfor %}{% if s.grid_extra %}<th style="width:50px"></th>{% endif %}</tr></thead>
+          <tbody>
+          {% for r in rows %}
+            <tr class="s-row{% if not r.form.instance.pk %} new-row{% endif %}">
+              <td class="num">{% if r.form.instance.pk %}{{ forloop.counter }}{% else %}<i class="fas fa-plus" title="New row"></i>{% endif %}</td>
+              {% for v in r.ro %}<td>{% if forloop.first and v %}<span class="font-weight-bold">{{ v }}</span>{% else %}{{ v|default_if_none:"" }}{% endif %}</td>{% endfor %}
+              {% for fld in r.form.visible_fields %}{% if fld.name != "DELETE" %}<td>{% if forloop.first %}{% for h in r.form.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ fld }}{% for e in fld.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>{% endif %}{% endfor %}
+              {% if s.grid_extra %}<td class="text-center mf-del">{% if r.form.instance.pk %}{{ r.form.DELETE }}<label for="{{ r.form.DELETE.id_for_label }}" title="Delete when saved"><i class="fas fa-trash-alt"></i></label>{% endif %}</td>{% endif %}
+            </tr>
+          {% empty %}
+            <tr><td colspan="20" class="text-center text-muted py-5"><i class="fas fa-inbox fa-2x d-block mb-2"></i>No records for this search.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="mf-foot">
+        <span>
+          {{ page.paginator.count }} records
+        </span>
+        {% if s.grid_extra %}<button type="button" class="btn btn-light btn-sm add-row" data-prefix="rows"><i class="fas fa-plus mr-1"></i> Add row</button>{% endif %}
+        <div class="d-flex align-items-center">
+          {% if page.has_previous %}<a href="?{{ keep }}&page={{ page.previous_page_number }}" class="btn btn-sm btn-light"><i class="fas fa-angle-left"></i></a>{% endif %}
+          <span class="mx-2">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a href="?{{ keep }}&page={{ page.next_page_number }}" class="btn btn-sm btn-light mr-3"><i class="fas fa-angle-right"></i></a>{% endif %}
+          <button type="submit" class="btn btn-primary ml-2"><i class="fas fa-check mr-1"></i> Save changes <small>F10</small></button>
+        </div>
+      </div>
+    </form>
   </div>
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <div class="small text-muted">
-      {{ page.paginator.count }} records &middot; page {{ page.number }} of {{ page.paginator.num_pages }}
-      {% if page.has_previous %}<a href="?{{ keep }}&page={{ page.previous_page_number }}" class="ml-2">Previous</a>{% endif %}
-      {% if page.has_next %}<a href="?{{ keep }}&page={{ page.next_page_number }}" class="ml-2">Next</a>{% endif %}
-      &middot; save this page before moving to another one
-    </div>
-    <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Save <small>(F10)</small></button>
-  </div>
-</form>
+</div>
+{% if s.grid_extra %}<template id="tpl-rows"><tr class="s-row new-row">
+  <td class="num"><i class="fas fa-plus" title="New row"></i></td>{% for l in ro_labels %}<td></td>{% endfor %}
+  {% for fld in fs.empty_form.visible_fields %}{% if fld.name != "DELETE" %}<td>{% if forloop.first %}{% for h in fs.empty_form.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ fld }}</td>{% endif %}{% endfor %}
+  <td></td></tr></template>{% endif %}
 {% endblock %}
 {% block scripts %}{% with fill_fields=None %}{% include "sales/_screen_js.html" %}{% endwith %}{% endblock %}

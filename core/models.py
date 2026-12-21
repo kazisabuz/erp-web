@@ -661,6 +661,14 @@ class DocRec(models.Model):
     # import_oracle copies them; otherwise they start empty.
     full_bil_id = models.CharField("Full bill ID", max_length=60, blank=True, default="")
     reg_inv_no = models.CharField("Reg invoice no", max_length=150, blank=True, default="")
+    # Columns read by Oracle reports (Realise_rep, pamnt_trukar) but missing from the DDL export
+    ex_rate_or_loss = models.DecimalField("Exchange rate gain/loss", max_digits=24, decimal_places=6, null=True, blank=True)
+    sales_return = models.DecimalField(max_digits=24, decimal_places=6, null=True, blank=True)
+    bkdoc_sub_date = models.DateField("Bank doc sub date (old)", null=True, blank=True)
+    bk_accept_date = models.DateField("Bank accept date (old)", null=True, blank=True)
+    payment_date = models.DateField(null=True, blank=True)
+    btma_sub_date = models.DateField("BTMA sub date", null=True, blank=True)
+    btma_rcv_date = models.DateField("BTMA rcv date", null=True, blank=True)
     tran_id = models.BigIntegerField(null=True, blank=True)
     deposit = models.DecimalField(max_digits=24, decimal_places=6, null=True, blank=True)
     con_rate = models.DecimalField("Conversion rate", max_digits=24, decimal_places=6, null=True, blank=True)

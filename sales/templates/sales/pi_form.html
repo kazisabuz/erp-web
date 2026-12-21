@@ -1,176 +1,176 @@
 {% extends "base.html" %}
 {% block title %}{% if pi %}PI {{ pi.pi_number }}{% else %}New PI{% endif %}{% endblock %}
-
-{% block extra_css %}
-<style>
-  /* ---- Oracle-Forms-like layout: framed blocks with centred titles ---- */
-  .forms-block { border: 1px solid #9fb3c8; border-radius: 4px; padding: 1.4rem 1rem .6rem; margin-bottom: 1.4rem; position: relative; background: #fff; }
-  .forms-block > .forms-title { position: absolute; top: -.85rem; left: 50%; transform: translateX(-50%);
-      background: inherit; padding: 0 .9rem; font-family: Georgia, "Times New Roman", serif; font-weight: bold; font-size: 1.15rem; white-space: nowrap; }
-  .forms-panel { border: 1px solid #9fb3c8; border-radius: 4px; padding: .6rem; margin-bottom: 1rem; background: #f4f8fb; }
-  .forms-panel .btn { font-weight: 600; margin-bottom: .45rem; }
-  #details td { padding: .2rem .25rem; }
-  #details th { font-family: Georgia, "Times New Roman", serif; text-align: center; border-top: 0; }
-  #details .select2-container .select2-selection--single { height: calc(1.5em + .5rem + 2px); }
-  #details .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: calc(1.5em + .5rem); font-size: .875rem; }
-  .pi-amt { font-size: 1.25rem; font-weight: bold; text-align: right; }
-  /* display-only fields (PI No, Validity Date, Lc No, totals) */
-  /* display-only: no focus, no text cursor, mouse clicks pass through (like an Oracle Forms display item) */
-  .display-field { background-color: #eef1f5 !important; cursor: default; pointer-events: none; caret-color: transparent; user-select: none; }
-  .display-field:focus { box-shadow: none; border-color: #c6c9d5; }
-  body.oracle-classic .display-field { background-color: #d3d3e6 !important; }
-
-  /* ---- optional "Classic" look: the colours of the old Oracle form ---- */
-  body.oracle-classic .page { background: #82c1e3; }
-  body.oracle-classic .forms-block, body.oracle-classic .forms-block > .forms-title { background: #82c1e3; border-color: #4f88a9; }
-  body.oracle-classic .forms-block .form-control, body.oracle-classic .forms-block .custom-select,
-  body.oracle-classic .forms-block .select2-selection { background-color: #e1e1fa; border-color: #a9a9d6; }
-  body.oracle-classic .forms-block .form-control[readonly] { background-color: #e1e1fa; }
-  body.oracle-classic .forms-panel { background: #18c0f2; border: 3px solid #fff; }
-  body.oracle-classic .forms-panel .btn { background: #ececec; color: #000; border: 2px outset #fff; border-radius: 0; }
-  body.oracle-classic .page-title { color: #0b2f45; }
-</style>
-{% endblock %}
+{% block extra_css %}{% include "sales/_modern_css.html" %}{% endblock %}
 
 {% block content %}
-<form method="post" id="pi-form" novalidate>
+<form method="post" id="pi-form" class="mf" novalidate>
   {% csrf_token %}
-  <header class="page-title-bar mb-3">
-    <div class="d-md-flex align-items-md-center">
-      <div class="mr-sm-auto">
-        <h1 class="page-title mb-0">Proforma Invoice{% if pi %} <small class="text-muted">{{ pi.pi_number }}</small>{% endif %}</h1>
-        {% if pi %}<div class="small text-muted">
-          <i class="fas fa-user-edit mr-1"></i>Entered by
-          <b>{% if pi.created_by %}{{ pi.created_by.get_full_name|default:pi.created_by.username }}{% else %}Oracle (imported){% endif %}</b>
-          {% if pi.created_at %} on {{ pi.created_at|date:"d-m-Y h:i A" }}{% endif %}
-        </div>{% endif %}
-      </div>
-      <div class="btn-toolbar">
-        <button type="submit" class="btn btn-primary btn-sm mr-1"><i class="fas fa-save mr-1"></i> Save</button>
-        <a href="{% url 'sales:pi_new' %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-file mr-1"></i> New</a>
-        <a href="{% url 'sales:pi_list' %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-search mr-1"></i> Find</a>
-        <a href="{% if pi %}{% url 'sales:pi_edit' pi.pk %}{% else %}{% url 'sales:pi_new' %}{% endif %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-undo mr-1"></i> Clear</a>
-        {% if pi %}<button form="delete-form" class="btn btn-light btn-sm mr-1 text-danger" onclick="return confirm('Delete this PI?')"><i class="fas fa-trash mr-1"></i> Delete</button>{% endif %}
-        <button type="button" class="btn btn-light btn-sm mr-1" id="toggle-classic" title="Switch between modern and classic Oracle colours"><i class="fas fa-palette mr-1"></i> Classic look</button>
-        <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-sm"><i class="fas fa-sign-out-alt mr-1"></i> Exit</a>
-      </div>
-    </div>
-  </header>
 
-  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-  {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+  <!-- ===== Header ===== -->
+  <div class="mf-head">
+    <div class="mf-tile"><i class="fas fa-file-invoice-dollar"></i></div>
+    <div>
+      <div class="mf-crumb">Sales &rsaquo; <a href="{% url 'sales:pi_list' %}">Proforma Invoice</a></div>
+      <h1 class="mf-title">
+        {% if pi %}{{ pi.pi_number }}{% else %}New Proforma Invoice{% endif %}
+        {% if not pi %}<span class="mf-badge new">Not saved yet</span>
+        {% elif pi.status == "VA" %}<span class="mf-badge ok">Valid</span>
+        {% elif pi.status == "IN" %}<span class="mf-badge bad">Expired</span>{% endif %}
+        {% if pi.rev_state == "Y" %}<span class="mf-badge rev">Revised</span>{% endif %}
+      </h1>
+      {% if pi %}<div class="mf-sub"><i class="fas fa-user-edit mr-1"></i>Entered by
+        <b>{% if pi.created_by %}{{ pi.created_by.get_full_name|default:pi.created_by.username }}{% else %}Oracle (imported){% endif %}</b>{% if pi.created_at %} on {{ pi.created_at|date:"d-m-Y h:i A" }}{% endif %}
+      </div>{% endif %}
+    </div>
+    <div class="mf-actions">
+      <a href="{% url 'sales:pi_list' %}" class="btn btn-light"><i class="fas fa-search mr-1"></i> Find</a>
+      <a href="{% url 'sales:pi_new' %}" class="btn btn-light"><i class="fas fa-plus mr-1"></i> New</a>
+      {% if pi %}
+      <div class="btn-group">
+        <button type="button" class="btn btn-light dropdown-toggle" data-toggle="dropdown"><i class="fas fa-print mr-1"></i> Print</button>
+        <div class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="{% url 'sales:pi_print' pi.pk %}?type=sight" target="_blank"><i class="fas fa-bolt"></i> At Sight PI</a>
+          <a class="dropdown-item" href="{% url 'sales:pi_print' pi.pk %}?type=deferred" target="_blank"><i class="fas fa-hourglass-half"></i> 150/180 Days PI</a>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button type="button" class="btn btn-light dropdown-toggle" data-toggle="dropdown"><i class="fas fa-ellipsis-h"></i></button>
+        <div class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="{% url 'sales:pi_new' %}?copy={{ pi.pk }}"><i class="fas fa-copy"></i> Save as new PI (copy)</a>
+          <button form="revise-form" class="dropdown-item"
+                  onclick="return confirm('Create revised PI? Number becomes \'{{ pi.pi_number|escapejs }} (Revised)\' and the date becomes today.')"><i class="fas fa-redo"></i> Revise PI</button>
+          <a class="dropdown-item" href="{% url 'sales:pi_edit' pi.pk %}"><i class="fas fa-undo"></i> Discard changes</a>
+          <div class="dropdown-divider"></div>
+          <button form="delete-form" class="dropdown-item text-danger" onclick="return confirm('Delete this PI?')"><i class="fas fa-trash-alt text-danger"></i> Delete PI</button>
+        </div>
+      </div>
+      {% endif %}
+      <button type="submit" class="btn btn-primary"><i class="fas fa-check mr-1"></i> Save</button>
+    </div>
+  </div>
+
+  {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  {% if formset.non_form_errors %}<div class="alert alert-danger">{% for e in formset.non_form_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+
+  <!-- ===== Live figures ===== -->
+  <div class="pi-kpis">
+    <div class="pi-kpi"><div class="ki blue"><i class="fas fa-coins"></i></div>
+      <div class="min-w-0"><div class="kl">PI Amount</div><div class="kv" id="k-amount">0.00</div></div></div>
+    <div class="pi-kpi"><div class="ki green"><i class="fas fa-weight-hanging"></i></div>
+      <div class="min-w-0"><div class="kl">Total Quantity</div><div class="kv"><span id="k-qty">0.00</span> <small>kg</small></div></div></div>
+    <div class="pi-kpi"><div class="ki amber"><i class="far fa-calendar-check"></i></div>
+      <div class="min-w-0"><div class="kl">Valid Until</div><div class="kv" id="k-valid">{{ pi.validity_date|date:'d-m-Y'|default:'-' }}</div></div></div>
+    <div class="pi-kpi"><div class="ki violet"><i class="fas fa-university"></i></div>
+      <div class="min-w-0"><div class="kl">L/C</div><div class="kv" title="{{ lc_numbers|join:', ' }}">{% if lc_numbers %}{{ lc_numbers|join:', ' }}{% else %}<small>No L/C yet</small>{% endif %}</div></div></div>
+  </div>
 
   <div class="row">
-    <!-- ============ LEFT: the two blocks ============ -->
-    <div class="col-xl-10 col-lg-9">
+    <div class="col-xl-9">
 
-      <!-- ===== PI Information (PI_MASTER) ===== -->
-      <div class="forms-block">
-        <div class="forms-title">PI Information</div>
-        <div class="row">
-          <div class="col-md-6">
-            <div class="form-group row mb-2">
-              <label class="col-sm-4 col-form-label col-form-label-sm text-sm-right font-weight-bold">PI No :</label>
-              <div class="col-sm-8"><input id="pi-no" class="form-control form-control-sm display-field font-weight-bold" readonly tabindex="-1"
-                   value="{% if pi %}{{ pi.pi_number }}{% endif %}" placeholder="Generated when saved"></div>
+      <!-- ===== Buyer & company ===== -->
+      <div class="mf-card">
+        <div class="mf-card-h"><div class="ic"><i class="fas fa-handshake"></i></div><h3>Buyer &amp; Company</h3>
+          <div class="help">PI No is given when you save</div></div>
+        <div class="mf-card-b"><div class="row">
+          <div class="col-md-3">{% include "sales/_mf_field.html" with field=form.company_name %}</div>
+          <div class="col-md-3">{% include "sales/_mf_field.html" with field=form.pi_date icon="far fa-calendar" %}</div>
+          <div class="col-md-3">
+            <div class="mf-field"><label>PI No</label>
+              <div class="input-group"><div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-hashtag"></i></span></div>
+                <input class="form-control shown" readonly tabindex="-1" value="{% if pi %}{{ pi.pi_number }}{% endif %}" placeholder="Generated on save"></div>
             </div>
-            {% include "sales/_field.html" with field=form.pi_date %}
-            {% include "sales/_field.html" with field=form.buyer %}
-            <div class="form-group row mb-2">
-              <label class="col-sm-4 col-form-label col-form-label-sm text-sm-right font-weight-bold">Validity Date :</label>
-              <div class="col-sm-8"><input id="validity" class="form-control form-control-sm display-field" readonly tabindex="-1" placeholder="PI Date + Duration" value="{{ pi.validity_date|date:'d-m-Y'|default:'' }}"></div>
-            </div>
-            {% include "sales/_field.html" with field=form.at_sight %}
-            {% include "sales/_field.html" with field=form.bank %}
           </div>
-          <div class="col-md-6">
-            {% include "sales/_field.html" with field=form.company_name %}
-            <div class="form-group row mb-2">
-              <label class="col-sm-4 col-form-label col-form-label-sm text-sm-right font-weight-bold">Lc No :</label>
-              <div class="col-sm-8"><input class="form-control form-control-sm text-center display-field" readonly tabindex="-1" value="{{ lc_numbers|join:', ' }}"></div>
-            </div>
-            {% include "sales/_field.html" with field=form.mc_stat %}
-            {% include "sales/_field.html" with field=form.remarks1 %}
-            {% include "sales/_field.html" with field=form.rev_state %}
-            {% include "sales/_field.html" with field=form.payment_type %}
-          </div>
-          <!-- full-width row -->
-          <div class="col-12">{% include "sales/_field.html" with field=form.delivery_period lw=2 fw=10 %}</div>
-          <div class="col-md-6">
-            {% include "sales/_field.html" with field=form.over_due %}
-            {% include "sales/_field.html" with field=form.status %}
-          </div>
-          <div class="col-md-6">
-            {% include "sales/_field.html" with field=form.byr_req %}
-          </div>
-          <div class="col-12"><div id="buyer-remark" class="small text-muted text-center"></div></div>
-        </div>
+          <div class="col-md-3">{% include "sales/_mf_field.html" with field=form.payment_type %}</div>
+          <div class="col-md-5">{% include "sales/_mf_field.html" with field=form.buyer %}</div>
+          <div class="col-md-4">{% include "sales/_mf_field.html" with field=form.bank %}</div>
+          <div class="col-md-3">{% include "sales/_mf_field.html" with field=form.byr_req %}</div>
+          <div class="col-12"><div id="buyer-remark" class="pi-remark"></div></div>
+        </div></div>
       </div>
 
-      <!-- ===== PI Count Info (PI_DETAILS) ===== -->
-      <div class="forms-block">
-        <div class="forms-title">PI Count Info</div>
+      <!-- ===== Terms ===== -->
+      <div class="mf-card">
+        <div class="mf-card-h"><div class="ic"><i class="fas fa-file-contract"></i></div><h3>Terms &amp; Validity</h3></div>
+        <div class="mf-card-b"><div class="row">
+          <div class="col-md-2 col-6">{% include "sales/_mf_field.html" with field=form.at_sight %}</div>
+          <div class="col-md-2 col-6">{% include "sales/_mf_field.html" with field=form.mc_stat suffix="days" %}</div>
+          <div class="col-md-2 col-6">
+            <div class="mf-field"><label>Validity Date</label>
+              <input id="validity" class="form-control shown" readonly tabindex="-1" placeholder="Date + Duration" value="{{ pi.validity_date|date:'d-m-Y'|default:'' }}">
+            </div>
+          </div>
+          <div class="col-md-2 col-6">{% include "sales/_mf_field.html" with field=form.over_due %}</div>
+          <div class="col-md-2 col-6">{% include "sales/_mf_field.html" with field=form.status %}</div>
+          <div class="col-md-2 col-6">{% include "sales/_mf_field.html" with field=form.rev_state %}</div>
+          <div class="col-md-6">{% include "sales/_mf_field.html" with field=form.delivery_period %}</div>
+          <div class="col-md-6">{% include "sales/_mf_field.html" with field=form.remarks1 %}</div>
+        </div></div>
+      </div>
+      <!-- ===== Counts ===== -->
+      <div class="mf-card">
+        <div class="mf-card-h"><div class="ic"><i class="fas fa-layer-group"></i></div><h3>Yarn Counts</h3>
+          <div class="help"><span id="k-lines">0</span> line(s)</div></div>
         {{ formset.management_form }}
-        <div class="table-responsive" style="max-height: 420px; overflow-y: auto;">
-          <table class="table table-borderless table-sm mb-0" id="details">
-            <thead><tr>
-              <th style="width:24%">Count Name</th><th style="width:12%">Quantity</th><th style="width:11%">Unit Price</th>
-              <th style="width:10%">Currency</th><th style="width:13%">Total</th><th>Discription</th><th style="width:40px"></th>
-            </tr></thead>
-            <tbody>
-            {% for f in formset %}{% include "sales/_pi_detail_row.html" with f=f %}{% endfor %}
-            </tbody>
+        <div class="table-responsive">
+          <table class="table pi-lines" id="details">
+            <thead><tr><th class="text-center">#</th><th>Count</th><th class="text-right">Quantity (kg)</th><th class="text-right">Unit Price</th>
+              <th>Currency</th><th class="text-right">Total</th><th></th></tr></thead>
+            <tbody>{% for f in formset %}{% include "sales/_pi_detail_row.html" with f=f %}{% endfor %}</tbody>
+            <tfoot><tr><td></td><td class="text-right">Total</td><td class="text-right" id="qty-total">0.00</td><td></td><td></td>
+              <td class="text-right" id="grand-total">0.00</td><td></td></tr></tfoot>
           </table>
         </div>
-        <table class="table table-borderless table-sm mb-1">
-          <tr>
-            <td style="width:24%" class="text-right font-weight-bold align-middle">Total</td>
-            <td style="width:12%"><input id="qty-total" class="form-control form-control-sm display-field text-right font-weight-bold" readonly tabindex="-1"></td>
-            <td style="width:11%"></td><td style="width:10%"></td>
-            <td style="width:13%"><input id="grand-total" class="form-control form-control-sm display-field text-right font-weight-bold" readonly tabindex="-1"></td>
-            <td><button type="button" class="btn btn-sm btn-link" id="add-row"><i class="fas fa-plus mr-1"></i> More lines</button></td>
-          </tr>
-        </table>
+        <div class="pi-add">
+          <button type="button" class="btn btn-light btn-sm" id="add-row" style="border-radius:8px;font-weight:600"><i class="fas fa-plus mr-1"></i> Add line</button>
+          <span class="small text-muted"><i class="fas fa-trash-alt mr-1"></i>marks a saved line to delete</span>
+        </div>
       </div>
+
     </div>
 
-    <!-- ============ RIGHT: button panel ============ -->
-    <div class="col-xl-2 col-lg-3">
-      <div class="forms-panel">
-        {% if pi %}
-          <button form="revise-form" class="btn btn-light btn-block"
-                  onclick="return confirm('Create revised PI? Number becomes \'{{ pi.pi_number|escapejs }} (Revised)\' and the date becomes today.')"><u>R</u>ev. PI Form</button>
-        {% else %}
-          <button type="button" class="btn btn-light btn-block" disabled title="Save the PI first"><u>R</u>ev. PI Form</button>
-        {% endif %}
-        {% if lc_numbers %}<a href="{% url 'sales:lc_list' %}?q={{ lc_numbers.0|urlencode }}" target="_blank" class="btn btn-light btn-block"><u>L</u> C Form</a>
-        {% elif pi %}<a href="{% url 'sales:lc_new' %}?pi={{ pi.pi_number|urlencode }}" target="_blank" class="btn btn-light btn-block" title="Open a new L/C for this PI"><u>L</u> C Form</a>
-        {% else %}<a href="{% url 'sales:lc_list' %}" target="_blank" class="btn btn-light btn-block"><u>L</u> C Form</a>{% endif %}
-        <a href="{% url 'sales:do_list' 'credit' %}{% if pi %}?q={{ pi.pi_number|urlencode }}{% endif %}" target="_blank" class="btn btn-light btn-block"><u>D</u>O Form</a>
-        <a href="/admin/core/buyer/add/" target="_blank" class="btn btn-light btn-block"><u>B</u>uyer</a>
-        <a href="/admin/core/yarncount/add/" target="_blank" class="btn btn-light btn-block"><u>C</u>ount</a>
-        <a href="/admin/core/bank/add/" target="_blank" class="btn btn-light btn-block">Ba<u>n</u>k</a>
+    <!-- ===== Side panel ===== -->
+    <div class="col-xl-3">
+      <div class="pi-side">
+        <div class="mf-card">
+          <div class="pi-amount">
+            <div class="al">PI Amount</div>
+            <div class="av" id="pi-amt">0.00</div>
+            <div class="ac"><span id="s-cur">USD</span> &middot; <span id="s-qty">0.00</span> kg &middot; avg <span id="s-avg">0.0000</span>/kg</div>
+          </div>
+          <div class="mf-card-b" style="padding:14px 18px">
+            <button type="submit" class="btn btn-primary btn-block pi-save"><i class="fas fa-check mr-1"></i> Save PI <small class="ml-1" style="opacity:.75">F10</small></button>
+          </div>
+        </div>
+
+        <div class="mf-card">
+          <div class="mf-card-h"><div class="ic"><i class="fas fa-link"></i></div><h3>Next steps</h3></div>
+          <div class="mf-card-b pi-links" style="padding:14px 18px 8px">
+            {% if lc_numbers %}<a href="{% url 'sales:lc_list' %}?q={{ lc_numbers.0|urlencode }}" target="_blank" class="btn btn-light btn-block"><i class="fas fa-university"></i> Open L/C <span class="tag">{{ lc_numbers|length }}</span></a>
+            {% elif pi %}<a href="{% url 'sales:lc_new' %}?pi={{ pi.pi_number|urlencode }}" target="_blank" class="btn btn-light btn-block"><i class="fas fa-university"></i> Create L/C <span class="tag">for this PI</span></a>
+            {% else %}<button type="button" class="btn btn-light btn-block" disabled><i class="fas fa-university"></i> Create L/C <span class="tag">save first</span></button>{% endif %}
+            {% if pi %}<a href="{% url 'sales:do_list' 'credit' %}?q={{ pi.pi_number|urlencode }}" target="_blank" class="btn btn-light btn-block"><i class="fas fa-truck-loading"></i> Delivery Orders</a>
+            {% else %}<button type="button" class="btn btn-light btn-block" disabled><i class="fas fa-truck-loading"></i> Delivery Orders <span class="tag">save first</span></button>{% endif %}
+          </div>
+        </div>
+
+        <div class="mf-card">
+          <div class="mf-card-h"><div class="ic"><i class="fas fa-bolt"></i></div><h3>Quick add</h3><div class="help">opens a new tab</div></div>
+          <div class="mf-card-b" style="padding:14px 18px">
+            <div class="pi-quick">
+              <a href="{% url 'sales:screen_new' 'buyer' %}" target="_blank" class="btn btn-light"><i class="fas fa-user-tie"></i>Buyer</a>
+              <a href="{% url 'sales:screen_new' 'count' %}" target="_blank" class="btn btn-light"><i class="fas fa-layer-group"></i>Count</a>
+              <a href="{% url 'sales:screen_new' 'bank' %}" target="_blank" class="btn btn-light"><i class="fas fa-landmark"></i>Bank</a>
+            </div>
+            <div class="small text-muted mt-2"><kbd>F10</kbd> save &middot; <kbd>Enter</kbd> next field</div>
+          </div>
+        </div>
       </div>
-      <div class="forms-panel">
-        {% if pi %}
-          <a href="{% url 'sales:pi_print' pi.pk %}?type=deferred" target="_blank" class="btn btn-light btn-block">150/180 PI Print</a>
-          <a href="{% url 'sales:pi_print' pi.pk %}?type=sight" target="_blank" class="btn btn-light btn-block">At Sight PI Print</a>
-        {% else %}
-          <button type="button" class="btn btn-light btn-block" disabled>150/180 PI Print</button>
-          <button type="button" class="btn btn-light btn-block" disabled>At Sight PI Print</button>
-        {% endif %}
-      </div>
-      {% if pi %}<a href="{% url 'sales:pi_new' %}?copy={{ pi.pk }}" class="btn btn-outline-primary btn-block" title="PI_ENTRY_SAVE: a new PI with this PI's values and counts">Save as new PI (copy)</a>{% endif %}
-      <button type="submit" class="btn btn-primary btn-lg btn-block mb-3"><i class="fas fa-save mr-1"></i> Save PI <small class="d-block font-weight-normal" style="font-size:.7rem">F10</small></button>
-      <label class="small text-muted mb-1">PI Amount</label>
-      <input id="pi-amt" class="form-control pi-amt display-field" readonly tabindex="-1">
     </div>
   </div>
 </form>
 
 <template id="empty-row">{% include "sales/_pi_detail_row.html" with f=formset.empty_form %}</template>
 {{ count_info|json_script:"count-info" }}
-
 {% if pi %}
 <form id="revise-form" method="post" action="{% url 'sales:pi_revise' pi.pk %}">{% csrf_token %}</form>
 <form id="delete-form" method="post" action="{% url 'sales:pi_delete' pi.pk %}">{% csrf_token %}</form>
@@ -181,76 +181,81 @@
 <script>
 $(function () {
   var COUNT_INFO = JSON.parse(document.getElementById('count-info').textContent);   // code -> description
-  var fmt = function (n) { return n.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
+  var fmt = function (n, d) { d = d || 2; return n.toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d}); };
   var num = function (el) { return parseFloat($(el).val()) || 0; };
 
-  // ---- Classic (Oracle colours) / modern switch, remembered per browser
-  try { if (localStorage.getItem('pi-classic') === '1') $('body').addClass('oracle-classic'); } catch (e) {}
-  $('#toggle-classic').on('click', function () {
-    $('body').toggleClass('oracle-classic');
-    try { localStorage.setItem('pi-classic', $('body').hasClass('oracle-classic') ? '1' : '0'); } catch (e) {}
-  });
-
-  // ---- Totals: TOTAL per line, QNTY_TOTAL, G_TOTAL, PI_AMT
+  // ---- line numbers, line totals, totals (TOTAL, QNTY_TOTAL, G_TOTAL, PI_AMT)
   function recalc() {
-    var q = 0, g = 0;
-    $('#details tbody .detail-row').each(function () {
-      var qty = num($(this).find('.qty')), price = num($(this).find('.price'));
-      $(this).find('.line-total').val(qty || price ? fmt(qty * price) : '');
-      q += qty; g += qty * price;
+    var q = 0, g = 0, n = 0, cur = {};
+    $('#details tbody .detail-row').each(function (i) {
+      var row = $(this), qty = num(row.find('.qty')), price = num(row.find('.price'));
+      var used = row.find('.count-select').val() || qty || price;
+      var del = row.find('.mf-del input').is(':checked');
+      row.toggleClass('empty', !used);
+      row.find('.line-total').html(qty || price ? fmt(qty * price) : '&ndash;');
+      if (used && !del) { n++; q += qty; g += qty * price; cur[row.find('select[name$="-curren"]').val() || 'USD'] = 1; }
     });
-    $('#qty-total').val(fmt(q));
-    $('#grand-total').val(fmt(g));
-    $('#pi-amt').val(fmt(g));
+    var cs = Object.keys(cur).join(' / ') || 'USD';
+    $('#qty-total, #k-qty, #s-qty').text(fmt(q));
+    $('#grand-total').text(fmt(g));
+    $('#pi-amt').text(fmt(g));
+    $('#k-amount').text(cs + ' ' + fmt(g));
+    $('#s-cur').text(cs);
+    $('#s-avg').text(q ? fmt(g / q, 4) : '0.0000');
+    $('#k-lines').text(n);
   }
 
-  // ---- Description column: POST-CHANGE (PI_DETAILS.COUNT_CODE) -> COUNT_DETAILS
+  // ---- Description under the count (POST-CHANGE PI_DETAILS.COUNT_CODE -> COUNT_DETAILS)
   function showDesc(row) {
     var code = $(row).find('.count-select').val();
-    $(row).find('.count-desc').val(code && COUNT_INFO[code] ? COUNT_INFO[code] : '');
+    $(row).find('.count-desc').text(code && COUNT_INFO[code] ? COUNT_INFO[code] : '');
   }
-  $('#details').on('input', '.qty, .price', recalc);
+  $('#details').on('input change', '.qty, .price, select, .mf-del input', recalc);
   $('#details').on('change', '.count-select', function () { showDesc($(this).closest('tr')); });
   $('#details tbody .detail-row').each(function () { showDesc(this); });
   recalc();
 
-  // ---- More lines (beyond the 8 shown)
+  // ---- Add line
   $('#add-row').on('click', function () {
     var total = $('#id_details-TOTAL_FORMS'), idx = parseInt(total.val(), 10);
     var row = $($('#empty-row').html().replace(/__prefix__/g, idx)).appendTo('#details tbody');
     total.val(idx + 1);
     initLov(row);
+    recalc();
+    row.find('.count-select').select2('open');
   });
 
-  // ---- PI Date picker (shows dd-mm-yyyy)
-  flatpickr('#id_pi_date', { altInput: true, altFormat: 'd-m-Y', dateFormat: 'Y-m-d', altInputClass: 'form-control form-control-sm', onChange: validity });
+  // ---- PI Date picker (dd-mm-yyyy)
+  flatpickr('#id_pi_date', { altInput: true, altFormat: 'd-m-Y', dateFormat: 'Y-m-d', altInputClass: 'form-control', onChange: validity });
 
   // ---- VALIDITY_DATE := PI_DATE + MC_STAT (Duration)
   function validity() {
     var d = $('#id_pi_date').val(), days = parseInt($('#id_mc_stat').val(), 10);
     if (!d || isNaN(days)) return;
     var v = new Date(d); v.setDate(v.getDate() + days);
-    $('#validity').val(('0' + v.getDate()).slice(-2) + '-' + ('0' + (v.getMonth() + 1)).slice(-2) + '-' + v.getFullYear());
+    var s = ('0' + v.getDate()).slice(-2) + '-' + ('0' + (v.getMonth() + 1)).slice(-2) + '-' + v.getFullYear();
+    $('#validity').val(s); $('#k-valid').text(s);
   }
   $('#id_mc_stat').on('input', validity);
 
-  // ---- POST-CHANGE (BUYER_CODE): buyer remark (+ default negotiating bank, set on save)
+  // ---- POST-CHANGE (BUYER_CODE): buyer remark
   $('#id_buyer').on('change', function () {
     var code = $(this).val();
-    if (!code) return;
+    if (!code) { $('#buyer-remark').hide(); return; }
     $.getJSON("{% url 'sales:buyer_info' 'CODE' %}".replace('CODE', encodeURIComponent(code)), function (data) {
-      $('#buyer-remark').text(data.remark ? 'Buyer remark: ' + data.remark : '');
+      if (data.remark) $('#buyer-remark').html('<i class="fas fa-info-circle mr-1"></i>').append(document.createTextNode(data.remark)).show();
+      else $('#buyer-remark').hide();
     });
   });
 
-  // ---- Keyboard: F10 save, Enter moves to next field (like KEY-NEXT-ITEM)
+  // ---- Keyboard: F10 save, Enter moves to the next field (KEY-NEXT-ITEM)
   $(document).on('keydown', function (e) {
     if (e.key === 'F10') { e.preventDefault(); $('#pi-form').trigger('submit'); }
   });
   $('#pi-form').on('keydown', 'input:not([type=submit]), select', function (e) {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    var items = $('#pi-form').find('input:visible:not([readonly]):not([type=hidden]), select:visible, textarea:visible, .select2-selection')
+    var items = $('#pi-form').find('input:visible:not([readonly]):not([type=hidden]):not([type=checkbox]), select:visible, textarea:visible, .select2-selection')
                 .filter(function () { return !$(this).is(':disabled') && this.tabIndex !== -1; });
     var i = items.index(this);
     if (i > -1 && i + 1 < items.length) items.eq(i + 1).focus();

@@ -5,14 +5,16 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.db.models.deletion import ProtectedError
 from django.db.models import Count, Min, Q, Sum
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from . import screen_defs  # noqa: F401  (registers the screens)
+from . import master_defs, screen_defs  # noqa: F401  (register the screens)
+from factory import screen_defs as _factory_screens  # noqa: F401,E402
 from . import screens as S
 
 
@@ -32,7 +34,7 @@ def _show(v):
 
 
 def _perm(request, s, action):
-    if not request.user.has_perm(f"core.{action}_{s.model._meta.model_name}"):
+    if not request.user.has_perm(f"{s.model._meta.app_label}.{action}_{s.model._meta.model_name}"):
         raise PermissionDenied
 
 
@@ -59,7 +61,7 @@ def screen_list(request, key):
         return redirect("sales:screen_grid", key=key)
     q = request.GET.get("q", "").strip()
     parent = request.GET.get("parent", "").strip()
-    qs = s.model.objects.all()
+    qs = s.queryset()
     if parent and s.parent:
         qs = qs.filter(**{s.parent[2]: parent})
     if q and s.search:
@@ -115,7 +117,7 @@ def screen_edit(request, key, pk=None):
         return group_edit(request, key, pk)
     if s.mode != "master":
         raise Http404
-    obj = get_object_or_404(s.model, pk=pk) if pk else None
+    obj = get_object_or_404(s.queryset(), pk=pk) if pk else None
     is_new = obj is None
     parent_value = request.GET.get("parent") or request.POST.get("_parent") or ""
     F = S.master_form_class(s)
@@ -139,7 +141,8 @@ def screen_edit(request, key, pk=None):
             obj = _save_master(s, form, sets, is_new, parent_value, request)
             for w in warnings or []:
                 messages.warning(request, w)
-            messages.success(request, f"{s.title}: saved{(' ' + _show(getattr(obj, s.key_field))) if s.key_field else ''}.")
+            shown = s.badge or s.key_field
+            messages.success(request, f"{s.title}: saved{(' ' + _show(getattr(obj, shown))) if shown else ''}.")
             return redirect("sales:screen_edit", key=key, pk=obj.pk)
 
     blocks = []
@@ -151,13 +154,22 @@ def screen_edit(request, key, pk=None):
         blocks.append({"c": c, "fs": fs, "rows": rows, "labels": [fs.empty_form[n].label for n in c.fields],
                        "calc": [(k, v[0], v[1]) for k, v in c.calc.items()],
                        "foot": _foot(c.fields, c.calc, c.totals)})
-    half = (len(s.fields) + s.columns - 1) // s.columns or 1
-    names = [form[n] for n in s.fields]
+    if s.layout:
+        return render(request, "sales/screen_modern.html", {
+            "s": s, "form": form, "obj": obj, "blocks": _blocks(sets),
+            "sections": _modern_sections(s, form),
+            "key_value": _show(getattr(obj, s.badge or s.key_field)) if (obj and (s.badge or s.key_field)) else "",
+        "badge_label": s.badge_label or s.key_label, "show_key": bool(s.key_field and not s.key_hidden),
+            "summary": s.summary(obj) if (obj and s.summary) else [],
+            "heading": (s.heading(obj) if s.heading else str(obj)) if obj else "",
+            "fill_fields": list(s.fill.keys()), "mcalc": [],
+            "parent_value": parent_value, "parent_info": _parent_info(s, obj, parent_value)})
     return render(request, "sales/screen_form.html", {
         "s": s, "form": form, "obj": obj, "blocks": blocks,
-        "cols": [names[i:i + half] for i in range(0, len(names), half)],
+        "fields": _grid_fields(form, s.fields), "icon": _screen_icon(s),
         "readonly": [(lbl, fn(obj) if obj else "") for lbl, fn in s.readonly],
-        "key_value": _show(getattr(obj, s.key_field)) if (obj and s.key_field) else "",
+        "key_value": _show(getattr(obj, s.badge or s.key_field)) if (obj and (s.badge or s.key_field)) else "",
+        "badge_label": s.badge_label or s.key_label, "show_key": bool(s.key_field and not s.key_hidden),
         "mcalc": [(k, v[0], v[1]) for k, v in s.calc.items()],
         "fill_fields": list(s.fill.keys()),
         "parent_value": parent_value, "parent_info": _parent_info(s, obj, parent_value)})
@@ -178,6 +190,8 @@ def _save_master(s, form, sets, is_new, parent_value, request):
                 setattr(obj, f, fn(obj))
         if s.parent and parent_value:
             setattr(obj, s.parent[2], parent_value)
+    for f, v in s.base_filter.items():
+        setattr(obj, f, v)
     for f, fn in s.store.items():
         setattr(obj, f, fn(obj))
     obj.save()
@@ -220,7 +234,7 @@ def _save_master(s, form, sets, is_new, parent_value, request):
 def screen_delete(request, key, pk):
     s = _screen(key)
     _perm(request, s, "delete")
-    obj = get_object_or_404(s.model, pk=pk)
+    obj = get_object_or_404(s.queryset(), pk=pk)
     if s.mode == "group":
         rows = s.model.objects.filter(**{f: getattr(obj, f) for f in s.group_keys})
         n = rows.count()
@@ -232,21 +246,29 @@ def screen_delete(request, key, pk):
         messages.error(request, "Cannot delete master record when matching detail records exist "
                                 f"({', '.join(has)}). Delete the lines first and save.")
         return redirect("sales:screen_edit", key=key, pk=pk)
-    with transaction.atomic():
-        for c in s.children:
-            rows = c.model.objects.filter(**{c.link: getattr(obj, c.parent_key)})
-            if c.on_delete:
-                for r in rows:
-                    c.on_delete(r)
-            rows.delete()
-        if s.after_delete:
-            s.after_delete(obj)
-        parent = _parent_info(s, obj)
-        obj.delete()
+    try:
+        with transaction.atomic():
+            _delete_master(s, obj)
+    except (ProtectedError, IntegrityError):
+        messages.error(request, f"{s.title}: cannot delete, this record is used in other records.")
+        return redirect("sales:screen_edit", key=key, pk=pk)
+    parent = _parent_info(s, obj)
     messages.success(request, f"{s.title}: deleted.")
     if parent and parent["url"]:
         return redirect(parent["url"])
     return redirect("sales:screen_list", key=key)
+
+
+def _delete_master(s, obj):
+    for c in s.children:
+        rows = c.model.objects.filter(**{c.link: getattr(obj, c.parent_key)})
+        if c.on_delete:
+            for r in rows:
+                c.on_delete(r)
+        rows.delete()
+    if s.after_delete:
+        s.after_delete(obj)
+    obj.delete()
 
 
 @login_required
@@ -266,7 +288,7 @@ def screen_fill(request, key, field):
 # --------------------------------------------------------------------------- grid (PI Audit, L/C Audit, PI Status)
 
 def _grid_queryset(s, params):
-    qs = s.model.objects.all()
+    qs = s.queryset()
     used = {}
     for name, label, lookup, kind in s.grid_filters:
         v = (params.get(name) or "").strip()
@@ -287,15 +309,45 @@ def screen_grid(request, key):
     s = _screen(key, "grid")
     if request.method == "POST":
         ids = [v for k, v in request.POST.items() if k.startswith("rows-") and k.endswith("-id") and v]
-        fs = S.grid_formset(s, request.POST, s.model.objects.filter(pk__in=ids))
-        if fs.is_valid():
-            n = 0
-            with transaction.atomic():
-                for f in fs.forms:
-                    if f.cleaned_data.get("DELETE") and f.instance.pk:
-                        f.instance.delete(); n += 1
-                    elif f.has_changed() and S.row_has_data(f):
-                        f.save(); n += 1
+        fs = S.grid_formset(s, request.POST, s.queryset().filter(pk__in=ids))
+        ok = fs.is_valid()
+        if ok:
+            for f in fs.forms:                       # required columns of rows that have data
+                if f.cleaned_data.get("DELETE") or not S.row_has_data(f):
+                    continue
+                for r in s.required:
+                    if f.cleaned_data.get(r) in (None, ""):
+                        f.add_error(r, "Required"); ok = False
+        if ok and s.clean:                           # the form's own checks (duplicates ...)
+            for e in s.clean(None, {"rows": fs}, None) or []:
+                messages.error(request, e); ok = False
+        if ok:
+            n, blocked = 0, []
+            try:
+                with transaction.atomic():
+                    for f in fs.forms:
+                        if f.cleaned_data.get("DELETE") and f.instance.pk:
+                            try:
+                                with transaction.atomic():
+                                    f.instance.delete(); n += 1
+                            except (ProtectedError, IntegrityError):
+                                blocked.append(str(f.instance))
+                        elif f.has_changed() and S.row_has_data(f):
+                            row = f.save(commit=False)
+                            if not row.pk:               # PRE-INSERT: generated codes
+                                for fld, v in s.base_filter.items():
+                                    setattr(row, fld, v)
+                                for fld, fn in s.numbers.items():
+                                    if getattr(row, fld) in (None, ""):
+                                        setattr(row, fld, fn(row))
+                            for fld, fn in s.store.items():
+                                setattr(row, fld, fn(row))
+                            row.save(); n += 1
+            except IntegrityError as e:
+                messages.error(request, f"Not saved: {str(e).splitlines()[0]}")
+                return redirect(f"{reverse('sales:screen_grid', args=[key])}?{request.POST.get('_query', '')}")
+            if blocked:
+                messages.error(request, "Cannot delete (used in other records): " + ", ".join(blocked[:10]))
             messages.success(request, f"{s.title}: {n} row(s) saved.")
             return redirect(f"{reverse('sales:screen_grid', args=[key])}?{request.POST.get('_query', '')}")
     else:
@@ -307,7 +359,8 @@ def screen_grid(request, key):
     rows = [{"form": f, "ro": [fn(f.instance) if f.instance.pk else "" for _, fn in s.grid_readonly]} for f in fs.forms]
     return render(request, "sales/screen_grid.html", {
         "s": s, "fs": fs, "rows": rows, "page": page, "used": used,
-        "filters": [(n, l, k, request.GET.get(n, "")) for n, l, _, k in s.grid_filters],
+        "filters": [(n, l, k, request.GET.get(n, ""),
+                     S.lov_choices(k[4:]) if k.startswith("lov:") else None) for n, l, _, k in s.grid_filters],
         "ro_labels": [l for l, _ in s.grid_readonly], "labels": [fs.empty_form[n].label for n in s.fields],
         "query": urlencode(used), "keep": urlencode(used)})
 
@@ -355,11 +408,71 @@ def group_edit(request, key, pk=None):
             return redirect("sales:screen_edit", key=key, pk=first.pk)
     return render(request, "sales/screen_group.html", {
         "s": s, "header": header, "lines": lines, "first": first,
-        "hcols": _split([header[n] for n in s.group_fields], s.columns),
+        "fields": _grid_fields(header, s.group_fields), "icon": _screen_icon(s),
         "labels": [lines.empty_form[n].label for n in s.fields],
         "calc": [(k, v[0], v[1]) for k, v in s.line_calc.items()], "foot": _foot(s.fields, s.line_calc, s.line_totals),
         "rows": [{"form": f, "drill": ""} for f in lines.forms],
         "fill_fields": list(s.fill.keys()), "mcalc": []})
+
+
+ICONS = [("email", "fas fa-envelope"), ("phone", "fas fa-phone"), ("tel", "fas fa-phone"), ("fax", "fas fa-fax"),
+         ("addr", "fas fa-map-marker-alt"), ("swift", "fas fa-globe"), ("person", "fas fa-user"), ("preson", "fas fa-user"),
+         ("empname", "fas fa-user-tie"), ("bank", "fas fa-university"), ("hs_code", "fas fa-barcode")]
+
+
+SCREEN_ICONS = {"challan": "fas fa-truck", "challan_bill": "fas fa-receipt", "bill": "fas fa-file-invoice",
+                "exchange": "fas fa-exchange-alt", "buyer_docs": "fas fa-file-export", "bank_docs": "fas fa-university",
+                "realised": "fas fa-hand-holding-usd", "pi_audit": "fas fa-clipboard-check", "lc_audit": "fas fa-clipboard-check",
+                "pi_status": "fas fa-toggle-on", "prod_day": "fas fa-industry"}
+
+
+def _screen_icon(s):
+    return s.icon or SCREEN_ICONS.get(s.key) or "fas fa-cogs"
+
+
+def _grid_fields(form, names):
+    """Fields for the compact grid: 4 per row; long text takes half a row."""
+    out = []
+    for n in names:
+        bf = form[n]
+        w = bf.field.widget
+        wide = w.__class__.__name__ == "Textarea" or any(k in n for k in ("remark", "comment", "addr", "note", "descr"))
+        if w.__class__.__name__ == "Textarea":
+            w.attrs["rows"] = 1
+        out.append({"bf": bf, "width": 6 if wide else 3, "icon": _icon_for(n)})
+    return out
+
+
+def _icon_for(name):
+    for k, icon in ICONS:
+        if k in name:
+            return icon
+    return ""
+
+
+def _modern_sections(s, form):
+    out = []
+    for sec in s.layout:
+        fields = []
+        for item in sec["fields"]:
+            name, width = (item, 6) if isinstance(item, str) else item
+            bf = form[name]
+            if bf.field.widget.__class__.__name__ == "Textarea":
+                bf.field.widget.attrs["rows"] = 2
+            fields.append({"bf": bf, "width": width, "icon": _icon_for(name),
+                           "select": bf.field.widget.__class__.__name__ == "Select"})
+        out.append({**sec, "fields": fields})
+    return out
+
+
+def _blocks(sets):
+    blocks = []
+    for c, fs in sets:
+        rows = [{"form": f, "drill": (reverse("sales:screen_edit", args=[c.drill, f.instance.pk])
+                                      if c.drill and f.instance.pk else "")} for f in fs.forms]
+        blocks.append({"c": c, "fs": fs, "rows": rows, "labels": [fs.empty_form[n].label for n in c.fields],
+                       "calc": [(k, v[0], v[1]) for k, v in c.calc.items()], "foot": _foot(c.fields, c.calc, c.totals)})
+    return blocks
 
 
 def _foot(fields, calc, totals):

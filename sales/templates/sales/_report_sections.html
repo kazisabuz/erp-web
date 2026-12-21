@@ -1,0 +1,23 @@
+{% for s in sections %}
+  {% if sections|length > 1 %}<div class="rpt-part">Part {{ forloop.counter }}</div>{% endif %}
+  {% if s.truncated %}<div class="rpt-note">Only the first 20,000 rows are shown.</div>{% endif %}
+  {% if s.formatted.groups %}
+    {% for head, rows, totals, has_tot in s.formatted.groups %}
+      <div class="rpt-group">{{ head }}</div>
+      {% include "sales/_report_table.html" with cols=s.columns rows=rows totals=totals has_totals=has_tot total_label="Sub total" %}
+    {% empty %}<div class="rpt-note">No data for these parameters.</div>
+    {% endfor %}
+    {% if s.truncated_groups %}<div class="rpt-note">Details are shown for the first 400 rows of the main list.</div>{% endif %}
+    {% if s.has_totals and s.formatted.groups %}
+      <table class="rpt"><tfoot><tr>{% for v, num in s.formatted.totals %}<td class="r">{% if forloop.first and not v %}Grand total{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr></tfoot></table>
+    {% endif %}
+  {% elif s.formatted.grouped %}
+    {% for key, rows, totals in s.formatted.grouped %}
+      <div class="rpt-group">{{ group_label }}: {{ key|default:"(blank)" }}</div>
+      {% include "sales/_report_table.html" with cols=s.columns rows=rows totals=totals has_totals=s.has_totals total_label="Sub total" %}
+    {% endfor %}
+    {% if s.has_totals %}<table class="rpt"><tfoot><tr>{% for v, num in s.formatted.totals %}<td class="r">{% if forloop.first and not v %}Grand total{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr></tfoot></table>{% endif %}
+  {% else %}
+    {% include "sales/_report_table.html" with cols=s.columns rows=s.formatted.rows totals=s.formatted.totals has_totals=s.has_totals %}
+  {% endif %}
+{% endfor %}

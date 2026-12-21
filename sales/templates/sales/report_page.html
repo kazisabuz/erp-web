@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}{{ rep.label }}{% endblock %}
+{% block extra_css %}{% include "sales/_modern_css.html" %}{% include "sales/_report_css.html" %}
+<style>
+  .rp-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 0 14px; }
+  .rp-chips button { border: 1px solid #d5dce6; background: #fff; color: #4a5a70; border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 600; }
+  .rp-chips button:hover { border-color: #346cb0; color: #346cb0; background: #eef4fb; }
+  .rp-actions { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 20px; border-top: 1px solid #e3e8ef; background: #fbfcfe; }
+  .rp-actions .btn { border-radius: 9px; font-weight: 700; padding: 8px 18px; }
+  .rp-hint { font-size: 11px; color: #8a97ab; margin-top: 3px; }
+  .rp-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .rp-pill { background: #eef4fb; color: #2a5a94; border-radius: 20px; padding: 3px 12px; font-size: 12px; }
+  .rp-pill b { font-weight: 700; }
+  .rp-stat { display: inline-flex; flex-direction: column; padding: 8px 16px; border-right: 1px solid #e3e8ef; }
+  .rp-stat:last-child { border-right: 0; }
+  .rp-stat .v { font-size: 18px; font-weight: 800; color: #1f2d3d; }
+  .rp-stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: #8a97ab; }
+  .rp-body { padding: 16px 20px; }
+  .rp-body table.rpt th { background: #f7f9fc; color: #5b6b82; font-size: 11.5px; text-transform: uppercase; letter-spacing: .3px; border-color: #e3e8ef; }
+  .rp-body table.rpt td { border-color: #eef1f6; }
+  .rp-body table.rpt tbody tr:nth-child(even) td { background: #fbfcfe; }
+  .rp-body table.rpt tbody tr:hover td { background: #f3f8ff; }
+  .rp-body .rpt-group { border-radius: 8px 8px 0 0; background: #eef4fb; border-color: #dbe5f3; color: #2a5a94; }
+  .rp-body .rpt-part { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: #346cb0; }
+  .rp-empty { text-align: center; padding: 40px 10px; color: #8a97ab; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mf">
+  <div class="mf-head">
+    <div class="mf-tile"><i class="fas fa-chart-bar"></i></div>
+    <div>
+      <div class="mf-crumb">Reports &rsaquo; {{ rep.group }}</div>
+      <h1 class="mf-title">{{ rep.label }}</h1>
+    </div>
+    {% if sections is not None and not errors and not error %}
+    <div class="mf-actions">
+      <a href="?{{ query|cut:'run=1' }}&print=1" target="_blank" class="btn btn-primary"><i class="fas fa-print mr-1"></i> Print</a>
+      <a href="?{{ query|cut:'run=1' }}&csv=1" class="btn btn-light"><i class="fas fa-file-excel mr-1"></i> Excel</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <form method="get" id="rpt-form" class="mf-card">
+    <div class="mf-card-h">
+      <div class="ic"><i class="fas fa-sliders-h"></i></div>
+      <h3>Parameters</h3>
+      {% if variant.heading %}<div class="help">{{ variant.heading }}</div>{% endif %}
+    </div>
+    <div class="mf-card-b">
+      {% if rep.variants|length > 1 %}
+      <div class="mf-field">
+        <label>Report</label>
+        <div class="rp-chips mb-2" style="margin-top:0">
+          {% for v in rep.variants %}
+            <button type="submit" name="v" value="{{ forloop.counter0 }}" formnovalidate
+              {% if forloop.counter0 == vi %}style="background:#346cb0;color:#fff;border-color:#346cb0"{% endif %}>{{ v.heading|default:v.name }}</button>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      <input type="hidden" name="v" value="{{ vi }}" id="v-current">
+
+      {% if fields %}
+      <div class="row">
+        {% for f in fields %}
+        <div class="{% if f.type == 'date' %}col-md-3 col-sm-6{% elif f.options %}col-md-6{% else %}col-md-3 col-sm-6{% endif %}">
+          <div class="mf-field">
+            <label for="p-{{ f.name }}">{{ f.label }}{% if f.required %}<span class="req">*</span>{% endif %}</label>
+            {% if f.options %}
+              <select name="{{ f.name }}" id="p-{{ f.name }}" class="custom-select" data-lov="1">
+                {% for val, text in f.options %}<option value="{{ val }}"{% if val|stringformat:"s" == f.value|stringformat:"s" %} selected{% endif %}>{% if not val %}{% if f.optional %}All{% else %}— select —{% endif %}{% else %}{{ text }}{% endif %}</option>{% endfor %}
+              </select>
+            {% elif f.type == "date" %}
+              <div class="input-group">
+                <div class="input-group-prepend"><span class="input-group-text"><i class="far fa-calendar-alt"></i></span></div>
+                <input type="date" name="{{ f.name }}" id="p-{{ f.name }}" value="{{ f.value }}" class="form-control datefield rp-date" data-role="{% if f.label == 'From date' %}from{% elif f.label == 'To date' %}to{% endif %}" autocomplete="off">
+              </div>
+            {% else %}
+              <input type="text" name="{{ f.name }}" id="p-{{ f.name }}" value="{{ f.value }}" class="form-control"{% if f.optional %} placeholder="All"{% endif %}>
+            {% endif %}
+            {% if f.hint %}<div class="rp-hint">{{ f.hint|capfirst }}</div>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-muted small mb-3"><i class="fas fa-info-circle mr-1"></i>This report has no parameters &mdash; just press Show.</div>
+      {% endif %}
+
+      <div class="rp-chips" id="rp-ranges" style="display:none">
+        <button type="button" data-r="today">Today</button>
+        <button type="button" data-r="yesterday">Yesterday</button>
+        <button type="button" data-r="month">This month</button>
+        <button type="button" data-r="lastmonth">Last month</button>
+        <button type="button" data-r="year">This year</button>
+      </div>
+
+      {% if group_options %}
+      <div class="row">
+        <div class="col-md-6">
+          <div class="mf-field">
+            <label>Group by</label>
+            <select name="group" class="custom-select">
+              <option value="">No grouping</option>
+              {% for c, l in group_options %}<option value="{{ c }}"{% if c == group_col %} selected{% endif %}>{{ l }}</option>{% endfor %}
+            </select>
+            <div class="rp-hint">Shows sub totals for each group</div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      {% if unavailable %}<div class="small text-muted mb-2"><i class="fas fa-exclamation-triangle mr-1 text-warning"></i>Not included: {% for u in unavailable %}{{ u.func }} ({{ u.error|truncatechars:90 }}){% if not forloop.last %}; {% endif %}{% endfor %}</div>{% endif %}
+    </div>
+    <div class="rp-actions">
+      <button type="submit" name="run" value="1" class="btn btn-primary"><i class="fas fa-play mr-1"></i> Show</button>
+      <button type="submit" name="print" value="1" formtarget="_blank" class="btn btn-light"><i class="fas fa-print mr-1"></i> Print</button>
+      <button type="submit" name="csv" value="1" class="btn btn-light"><i class="fas fa-file-excel mr-1"></i> Excel</button>
+      <a href="?v={{ vi }}" class="btn btn-link ml-auto">Reset</a>
+    </div>
+  </form>
+
+  {% if errors %}<div class="alert alert-danger">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  {% if error %}<div class="alert alert-danger"><b>The report query failed:</b> {{ error }}</div>{% endif %}
+
+  {% if sections is not None and not errors and not error %}
+  <div class="mf-card">
+    <div class="mf-card-h">
+      <div class="ic"><i class="fas fa-table"></i></div>
+      <h3>Result</h3>
+      <div class="help rp-pills">{% for l, v in params_text %}<span class="rp-pill">{{ l }}: <b>{{ v }}</b></span>{% endfor %}</div>
+    </div>
+    <div class="px-3 pt-2">
+      {% for k, v in stats %}<span class="rp-stat"><span class="v">{{ v }}</span><span class="k">{{ k }}</span></span>{% endfor %}
+    </div>
+    <div class="rp-body table-responsive">
+      {% include "sales/_report_sections.html" %}
+    </div>
+  </div>
+  {% elif not errors and not error %}
+  <div class="mf-card"><div class="rp-empty"><i class="fas fa-chart-line fa-2x d-block mb-2"></i>Choose the parameters and press <b>Show</b> to see the data. Then print it or download it for Excel.</div></div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var from = document.querySelector('.rp-date[data-role=from]'), to = document.querySelector('.rp-date[data-role=to]');
+    function fp(el) { return el && el._flatpickr; }
+    document.querySelectorAll('#rpt-form input.datefield').forEach(function (el) {
+      if (window.flatpickr) flatpickr(el, { altInput: true, altFormat: 'd-m-Y', dateFormat: 'Y-m-d', allowInput: true, altInputClass: 'form-control' });
+    });
+    if (from && to) {
+      var box = document.getElementById('rp-ranges'); box.style.display = '';
+      function set(a, b) { fp(from) ? fp(from).setDate(a, true) : from.value = a; fp(to) ? fp(to).setDate(b, true) : to.value = b; }
+      function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+      box.addEventListener('click', function (e) {
+        var r = e.target.getAttribute('data-r'); if (!r) return;
+        var t = new Date(), y = t.getFullYear(), m = t.getMonth();
+        if (r === 'today') set(iso(t), iso(t));
+        if (r === 'yesterday') { var d = new Date(t); d.setDate(d.getDate() - 1); set(iso(d), iso(d)); }
+        if (r === 'month') set(iso(new Date(y, m, 1)), iso(t));
+        if (r === 'lastmonth') set(iso(new Date(y, m - 1, 1)), iso(new Date(y, m, 0)));
+        if (r === 'year') set(iso(new Date(y, 0, 1)), iso(t));
+      });
+    }
+    // variant chips submit the chosen report; keep only that value
+    document.querySelectorAll('#rpt-form .rp-chips button[name=v]').forEach(function (b) {
+      b.addEventListener('click', function () { document.getElementById('v-current').disabled = true; });
+    });
+  })();
+</script>
+{% endblock %}

@@ -41,6 +41,34 @@ $(function () {
       $(this).val(r ? fmt(r) : '');
     });
   }
+  // ---- live conversions on a line (data-convert on the table): KG -> LBS, LBS -> KG, PKT -> KG ...
+  function convertFrom(row, rules, name, seen) {
+    seen[name] = true;
+    var src = row.find('.f-' + name);
+    var v = parseFloat(String(src.val() || '').replace(/,/g, ''));
+    if (!isNaN(v) && v < 0) {                       // 'Negative Qnty Not Allowed'
+      src.addClass('is-invalid').attr('title', 'Negative quantity not allowed');
+      return;
+    }
+    src.removeClass('is-invalid').removeAttr('title');
+    rules.forEach(function (r) {
+      if (r.f !== name || seen[r.t]) return;
+      var dst = row.find('.f-' + r.t); if (!dst.length) return;
+      if (isNaN(v)) { dst.val(''); }
+      else {
+        var out = r.op === '/' ? v / r.k : v * r.k;
+        dst.val(String(Math.round(out * Math.pow(10, r.d)) / Math.pow(10, r.d)));
+      }
+      convertFrom(row, rules, r.t, seen);           // KG filled from PKT -> LBS from KG
+    });
+  }
+  form.on('input', 'table[data-convert] tr.s-row input', function () {
+    var table = $(this).closest('table'), rules = table.data('convert') || [];
+    if (typeof rules === 'string') { try { rules = JSON.parse(rules); } catch (e) { rules = []; } }
+    var name = (this.className.match(/\bf-([\w]+)/) || [])[1];
+    if (name) convertFrom($(this).closest('tr'), rules, name, {});
+  });
+
   form.on('input change', 'input, select', recalc);
   recalc();
 

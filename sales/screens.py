@@ -53,16 +53,68 @@ def _lov_count_group():
     return [(str(g.cnt_gp_code), f"{g.name.strip()} ({g.cnt_gp_code})") for g in CountGroup.objects.order_by("name")]
 
 
+def _lov_group():
+    from core.models import GroupInfo
+    return [(str(g.gp_code), f"{g.gp_name.strip()} ({g.gp_code})") for g in GroupInfo.objects.order_by("gp_name")]
+
+
+def _lov_bank_type():
+    from core.models import BankTypeInfo
+    return [(str(t.bank_type_code).strip(), f"{t.bank_type_name.strip()} ({t.bank_type_code})")
+            for t in BankTypeInfo.objects.order_by("bank_type_name")]
+
+
+def _lov_employee_name():
+    from core.models import Employee
+    names = sorted({(n or "").strip() for n in Employee.objects.values_list("emp_name", flat=True)} - {""})
+    return [(n, n) for n in names]
+
+
 def _lov_company():
     return company_choices()[1:]
 
 
 LOVS = {"buyer": _lov_buyer, "bank": _lov_bank, "count": _lov_count, "employee": _lov_employee,
-        "count_group": _lov_count_group, "company": _lov_company}
+        "count_group": _lov_count_group, "company": _lov_company, "group": _lov_group,
+        "bank_type": _lov_bank_type, "employee_name": _lov_employee_name}
 
 # FK target model -> LOV, so ForeignKey fields get the same "Name (code)" lists
 FK_LOV = {"Buyer": "buyer", "Bank": "bank", "YarnCount": "count", "Employee": "employee"}
 CURRENCIES = ["USD", "EURO", "TAKA"]
+
+
+# item lists that belong to a group list: LOV -> (group LOV, fn() -> {item value: group value}).
+# A row (or form) that has both fields shows only the items of the chosen group (see initLov in base.html).
+LOV_PARENT = {}
+
+
+class GroupSelect(forms.Select):
+    """<select> whose options carry data-group, so the item list can follow the group field."""
+    def __init__(self, groups, parent, attrs=None, choices=()):
+        super().__init__(attrs, choices)
+        self.groups, self.attrs["data-parent"] = groups, parent
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        o = super().create_option(name, value, label, selected, index, subindex, attrs)
+        g = self.groups.get(str(value))
+        if g not in (None, ""):
+            o["attrs"]["data-group"] = g
+        return o
+
+
+def _link_groups(form, lovs):
+    """Item field + its group field on the same form/row: the item list follows the group."""
+    by_kind = {k: n for n, k in lovs.items() if n in form.fields}
+    for name, kind in lovs.items():
+        if name not in form.fields or kind not in LOV_PARENT:
+            continue
+        parent_kind, groups = LOV_PARENT[kind]
+        parent = by_kind.get(parent_kind)
+        if not parent:
+            continue
+        f = form.fields[name]
+        w = GroupSelect(groups(), parent, attrs=dict(f.widget.attrs), choices=f.choices)
+        f.widget = w
 
 
 def lov_choices(kind, current=None):
@@ -91,12 +143,20 @@ class Child:
     defaults: dict = field(default_factory=dict)     # field -> value for new rows
     auto_id: Optional[str] = None                    # id column given MAX+1 on new rows
     drill: Optional[str] = None                      # screen key that opens one row (next level)
-    extra: int = 5
+    extra: int = 1
     required: list = field(default_factory=list)     # a row with any value must have these
     order: list = field(default_factory=list)
     note: str = ""
     on_save: Optional[Callable] = None               # fn(row) after a row is saved
     on_delete: Optional[Callable] = None             # fn(row) before a row is deleted
+    # live conversions while typing (Oracle KEY-NEXT-ITEM :LBS_QTY := ROUND(:KG_QTY*2.2046,3)):
+    # [(from field, to field, "*" or "/", factor, decimals)]
+    convert: list = field(default_factory=list)
+
+    @property
+    def convert_json(self):
+        import json
+        return json.dumps([{"f": a, "t": b, "op": op, "k": k, "d": d} for a, b, op, k, d in self.convert])
 
 
 @dataclass
@@ -145,7 +205,22 @@ class Screen:
     columns: int = 2
     note: str = ""
     menu_new: bool = True
+    # modern card layout (master screens): [{"title", "icon", "help", "fields": [(field, width 1..12), ...]}]
+    layout: list = field(default_factory=list)
+    icon: str = ""                                   # Font Awesome class for the page header
+    summary: Optional[Callable] = None               # fn(obj) -> [(label, value)] for the side panel
+    group: str = ""                                  # breadcrumb, e.g. "Master Data"
+    heading: Optional[Callable] = None               # fn(obj) -> page title of a saved record
     delete_children: bool = False                    # True: delete rows with the master; False: Oracle rule
+    display: list = field(default_factory=list)      # fields shown read-only (Oracle display items), filled on save
+    key_hidden: bool = False                         # the key is an internal id (Oracle kept it hidden)
+    badge: str = ""                                  # field shown as the record's number in the header
+    badge_label: str = ""
+    base_filter: dict = field(default_factory=dict)  # rows of this screen only (e.g. {"tran_type": "RC"}); set on insert
+    app: str = "sales"                               # breadcrumb module ("factory" screens show under Factory Module)
+
+    def queryset(self):
+        return self.model.objects.filter(**self.base_filter) if self.base_filter else self.model.objects.all()
 
     @property
     def list_url_name(self):
@@ -186,6 +261,33 @@ def _style(f, name, lov=None):
         w.attrs["data-lov"] = "1"
 
 
+def _choice_field(form, name, label, required, choices):
+    """A list field. On a number column an empty choice is saved as NULL (not '') and the value as a number."""
+    try:
+        mf = form._meta.model._meta.get_field(name)
+    except Exception:
+        mf = None
+
+    def to_int(v):
+        return int(Decimal(str(v)))
+
+    if isinstance(mf, (dj.IntegerField, dj.BigIntegerField, dj.SmallIntegerField)) and not mf.is_relation:
+        return forms.TypedChoiceField(label=label, required=required, choices=choices, coerce=to_int, empty_value=None)
+    if isinstance(mf, (dj.DecimalField, dj.FloatField)):
+        return forms.TypedChoiceField(label=label, required=required, choices=choices,
+                                      coerce=lambda v: Decimal(str(v)), empty_value=None)
+    return forms.ChoiceField(label=label, required=required, choices=choices)
+
+
+def _num_key(v):
+    """3.000000 / 3 / '3' -> '3' so a saved number finds its option in the list."""
+    try:
+        d = Decimal(str(v))
+        return str(int(d)) if d == d.to_integral_value() else str(d)
+    except Exception:
+        return v
+
+
 def _apply(form, spec_lov, spec_choices, labels, required, instance=None):
     for name, f in list(form.fields.items()):
         current = getattr(instance, name, None) if instance is not None else None
@@ -193,13 +295,17 @@ def _apply(form, spec_lov, spec_choices, labels, required, instance=None):
             f.label = labels[name]
         lov = spec_lov.get(name)
         if lov:
-            form.fields[name] = f = forms.ChoiceField(label=f.label, required=f.required, choices=lov_choices(lov, current))
+            if isinstance(current, (Decimal, int)) and not isinstance(current, bool):
+                current = _num_key(current)
+                if instance is not None and getattr(instance, name, None) is not None:
+                    form.initial[name] = current
+            form.fields[name] = f = _choice_field(form, name, f.label, f.required, lov_choices(lov, current))
         elif name in spec_choices:
             vals = [(c, c) if not isinstance(c, (tuple, list)) else tuple(c) for c in spec_choices[name]]
             vals = [("", "")] + [v for v in vals if v[0] != ""]
             if current not in (None, "") and str(current) not in {str(v) for v, _ in vals}:
                 vals.append((str(current), str(current)))
-            form.fields[name] = f = forms.ChoiceField(label=f.label, required=f.required, choices=vals)
+            form.fields[name] = f = _choice_field(form, name, f.label, f.required, vals)
         elif isinstance(f, forms.ModelChoiceField):
             tgt = f.queryset.model.__name__
             if tgt in FK_LOV:
@@ -213,6 +319,7 @@ def _apply(form, spec_lov, spec_choices, labels, required, instance=None):
         if name in required:
             f.required = True
         _style(f, name, lov or isinstance(f, forms.ModelChoiceField))
+    _link_groups(form, spec_lov)
 
 
 def _date_widgets(model, names):
@@ -248,6 +355,13 @@ def master_form_class(screen):
                         and n not in screen.lov and n not in screen.choices:
                     fld.widget = forms.Textarea(attrs={"rows": 2})
             _apply(self, screen.lov, screen.choices, screen.labels, screen.required, self.instance)
+            for n in screen.display:              # display item: shown, never typed; the number is given on save
+                fld = self.fields.get(n)
+                if fld is not None:
+                    fld.disabled, fld.required = True, False
+                    fld.widget.attrs["class"] = fld.widget.attrs.get("class", "") + " display-field font-weight-bold"
+                    fld.widget.attrs["tabindex"] = "-1"
+                    fld.widget.attrs["placeholder"] = "Given on save"
 
         def clean(self):
             data = super().clean()
@@ -278,15 +392,17 @@ def _row_form_class(model, names, lov, choices, labels):
 
 def child_formset(child, data=None, parent_value=None, new=False):
     form = _row_form_class(child.model, child.fields, child.lov, child.choices, child.labels)
-    FS = forms.modelformset_factory(child.model, form=form, extra=child.extra, can_delete=True)
     qs = child.model.objects.none() if (new or parent_value in (None, "")) \
         else child.model.objects.filter(**{child.link: parent_value}).order_by(*(child.order or ["pk"]))
+    # one empty line to start; a record that already has lines shows no empty ones ('Add line' adds more)
+    extra = 0 if (data is None and qs.exists()) else (child.extra and 1)
+    FS = forms.modelformset_factory(child.model, form=form, extra=extra, can_delete=True)
     return FS(data, queryset=qs, prefix=child.prefix)
 
 
 def grid_formset(screen, data=None, queryset=None):
     form = _row_form_class(screen.model, screen.fields, screen.lov, screen.choices, screen.labels)
-    FS = forms.modelformset_factory(screen.model, form=form, extra=screen.grid_extra, can_delete=bool(screen.grid_extra))
+    FS = forms.modelformset_factory(screen.model, form=form, extra=min(screen.grid_extra, 1), can_delete=bool(screen.grid_extra))
     return FS(data, queryset=queryset, prefix="rows")
 
 
@@ -303,8 +419,10 @@ def group_forms(screen, data=None, header_initial=None, queryset=None):
 
 def grid_formset_lines(screen, data, queryset):
     form = _row_form_class(screen.model, screen.fields, screen.lov, screen.choices, screen.labels)
-    FS = forms.modelformset_factory(screen.model, form=form, extra=6, can_delete=True)
-    return FS(data, queryset=queryset if queryset is not None else screen.model.objects.none(), prefix="lines")
+    qs = queryset if queryset is not None else screen.model.objects.none()
+    extra = 0 if (data is None and qs.exists()) else 1
+    FS = forms.modelformset_factory(screen.model, form=form, extra=extra, can_delete=True)
+    return FS(data, queryset=qs, prefix="lines")
 
 
 # --------------------------------------------------------------------------- helpers used by definitions
@@ -313,6 +431,16 @@ def next_number(model, fieldname, **filters):
     """NVL(MAX(col),0)+1 (as the Oracle PRE-INSERT triggers did)."""
     v = model.objects.filter(**filters).aggregate(m=Max(fieldname))["m"]
     return (v or 0) + 1
+
+
+def next_code(model, fieldname):
+    """PRE-INSERT: NVL(MAX(TO_NUMBER(code)),0)+1 for a text code column."""
+    best = 0
+    for v in model.objects.values_list(fieldname, flat=True):
+        v = (v or "").strip()
+        if v.isdigit():
+            best = max(best, int(v))
+    return str(best + 1)
 
 
 def dec(v):

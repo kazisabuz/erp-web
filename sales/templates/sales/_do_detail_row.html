@@ -1,12 +1,13 @@
 <tr class="d-row">
+  <td class="ln"></td>
   <td>{{ f.id }}{{ f.pi_no }}{% for e in f.pi_no.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
   <td>{{ f.yarn_count }}{% for e in f.yarn_count.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
   <td>{{ f.no_of_kg }}{% for e in f.no_of_kg.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>
   {% if cfg.lbs %}<td>{{ f.lbs }}</td>{% endif %}
-  <td><input class="form-control form-control-sm text-right display-field d-pkt" readonly tabindex="-1"></td>
+  <td><input class="form-control text-right display-field d-pkt" readonly tabindex="-1"></td>
   <td>{{ f.rate_per_kg }}</td>
   {% if cfg.lbs %}<td>{{ f.rate_lbs }}</td>{% endif %}
   <td>{{ f.curren }}</td>
-  <td><input class="form-control form-control-sm text-right display-field d-amt" readonly tabindex="-1"></td>
-  <td class="text-center">{% if f.instance.pk %}<div class="custom-control custom-checkbox d-inline-block" title="Delete line">{{ f.DELETE }}<label class="custom-control-label" for="{{ f.DELETE.id_for_label }}"></label></div>{% endif %}</td>
+  <td><input class="form-control text-right display-field d-amt" readonly tabindex="-1"></td>
+  <td class="text-center">{% if f.instance.pk %}<span class="mf-del" title="Delete this line when saving">{{ f.DELETE }}<label for="{{ f.DELETE.id_for_label }}"><i class="fas fa-trash-alt"></i></label></span>{% endif %}</td>
 </tr>

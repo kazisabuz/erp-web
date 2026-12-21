@@ -1,0 +1,12 @@
+{# compact field grid: fields = [{bf, width, icon}] #}
+{% for f in fields %}
+<div class="col-md-{{ f.width }} col-6">
+  <div class="mf-field">
+    <label for="{{ f.bf.id_for_label }}">{{ f.bf.label }}{% if f.bf.field.required %}<span class="req">*</span>{% endif %}</label>
+    {% if f.icon and f.bf.field.widget.input_type != "select" %}
+      <div class="input-group"><div class="input-group-prepend"><span class="input-group-text"><i class="{{ f.icon }}"></i></span></div>{{ f.bf }}</div>
+    {% else %}{{ f.bf }}{% endif %}
+    {% for e in f.bf.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+  </div>
+</div>
+{% endfor %}

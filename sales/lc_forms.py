@@ -132,5 +132,5 @@ class BaseLcDetailFormSet(BaseInlineFormSet):
 
 LcDetailFormSet = inlineformset_factory(
     LcMaster, LcDetail, form=LcDetailForm, formset=BaseLcDetailFormSet,
-    extra=4, can_delete=True, min_num=1, validate_min=True,
+    extra=0, can_delete=True, min_num=1, validate_min=True,
 )

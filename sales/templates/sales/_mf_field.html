@@ -1,0 +1,9 @@
+<div class="mf-field">
+  <label for="{{ field.id_for_label }}">{{ label|default:field.label }}{% if field.field.required %}<span class="req">*</span>{% endif %}</label>
+  {% if icon or suffix %}<div class="input-group">
+    {% if icon %}<div class="input-group-prepend"><span class="input-group-text"><i class="{{ icon }}"></i></span></div>{% endif %}
+    {{ field }}
+    {% if suffix %}<div class="input-group-append"><span class="input-group-text">{{ suffix }}</span></div>{% endif %}
+  </div>{% else %}{{ field }}{% endif %}
+  {% for e in field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+</div>

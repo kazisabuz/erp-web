@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import screen_views, do_views, lc_views, views
+from . import report_views, screen_views, do_views, lc_views, views
 
 app_name = "sales"
 
@@ -26,10 +26,13 @@ urlpatterns = [
     path("do/<str:kind>/new/", do_views.do_edit, name="do_new"),
     path("do/<str:kind>/<int:pk>/", do_views.do_edit, name="do_edit"),
     path("do/<str:kind>/<int:pk>/delete/", do_views.do_delete, name="do_delete"),
+    path("do/<str:kind>/<int:pk>/print/", do_views.do_print, name="do_print"),
     path("api/do/buyer/", do_views.api_do_buyer, name="api_do_buyer"),
     path("api/do/pi-lines/", do_views.api_do_pi_lines, name="api_do_pi_lines"),
     path("api/do/next-number/", do_views.api_next_do_number, name="api_next_do_number"),
     path("api/do/lc/", do_views.api_do_lc, name="api_do_lc"),
+    # reports (sales/report_defs.json + PostgreSQL functions rpt.*)
+    path("report/<slug:key>/", report_views.report_page, name="report"),
     # generic screens (sales/screen_defs.py): challan, bill, exchange, documents, audits, production planning
     path("s/<slug:key>/", screen_views.screen_list, name="screen_list"),
     path("s/<slug:key>/new/", screen_views.screen_edit, name="screen_new"),
