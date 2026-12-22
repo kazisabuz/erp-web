@@ -68,6 +68,43 @@ register(_setup("party", "Party Information", "PARTY_INFO.fmx / party_info.fmx /
 # ---------------------------------------------------------------- Cotton group: raw cotton + procurement planning
 S.get("rc_cotton_gp").title = "Cotton Group"
 
+# ---------------------------------------------------------------- Unit entry (units of measure, Oracle ST_UNIT_CONVERT)
+# The one list of units (KG, LBS, PCS, BAG ...): every form that asks for a unit picks it from here.
+unit_form = S.get("sp_unit")
+unit_form.title = "Unit Entry"
+unit_form.labels = {**unit_form.labels, "unit_name": "Unit", "convert_unit": "Converts To", "convert_qty": "Qty"}
+
+
+def unit_names(max_len=None):
+    """the units of the Unit Entry form (value = the unit name, as the forms store it)"""
+    names = sorted({(n or "").strip() for n in M.StUnitConvert.objects.values_list("unit_name", flat=True)} - {""},
+                   key=str.upper)
+    return [(n, n) for n in names if not max_len or len(n) <= max_len]
+
+
+S.LOVS["uom"] = lambda: unit_names()
+for _n in (6, 10, 20):                       # the unit columns hold 6, 10 or 20 characters
+    S.LOVS[f"uom{_n}"] = (lambda n=_n: unit_names(n))
+
+
+def _unit_lov(key, field, size, prefix=None):
+    sc = S.get(key)
+    if sc is None:
+        return
+    for part in ([sc] if prefix is None else [c for c in sc.children if c.prefix == prefix]):
+        if field in part.fields:
+            part.lov = {**(part.lov or {}), field: f"uom{size}"}
+            part.choices = {k: v for k, v in (part.choices or {}).items() if k != field}
+
+
+_unit_lov("rc_item", "unit", 10)                       # Cotton Name: unit
+_unit_lov("wc_item", "unit", 20)                       # Waste Cotton Name: unit
+_unit_lov("sp_gate_pass", "unit", 20, "lines")         # Gate Pass goods
+_unit_lov("challan", "unit", 6)                        # Challan lines (KG / LBS)
+for _k in ("pr_normal_purchase", "pr_work_order", "pr_export_purchase", "pr_booking", "pr_lc_info"):
+    _unit_lov(_k, "unit", 20, "lines")                 # procurement lines typed the unit
+
+
 # ---------------------------------------------------------------- all master forms in one group
 MASTER_KEYS = [
     "company", "employee", "sp_user",
@@ -84,3 +121,6 @@ MASTER_KEYS = [
 ]
 for _k in MASTER_KEYS:
     S.get(_k).group = MD
+
+# the factory / procurement forms show the same fields as the Oracle forms (checked against the .fmb files)
+from . import oracle_layout  # noqa: E402,F401

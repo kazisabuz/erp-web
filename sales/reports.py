@@ -20,6 +20,7 @@ from django.db import connection
 DEFS_FILE = Path(__file__).resolve().parent / "report_defs.json"
 FACTORY_DEFS_FILE = Path(__file__).resolve().parents[1] / "factory" / "report_defs.json"
 PROCUREMENT_DEFS_FILE = Path(__file__).resolve().parents[1] / "procurement" / "report_defs.json"
+HRM_DEFS_FILE = Path(__file__).resolve().parents[1] / "hrm" / "report_defs.json"
 MAX_MASTER_ROWS_WITH_DETAIL = 400        # detail queries run once per master row
 MAX_ROWS = 20000
 
@@ -27,7 +28,7 @@ MAX_ROWS = 20000
 @lru_cache(maxsize=1)
 def all_reports():
     defs = json.loads(DEFS_FILE.read_text(encoding="utf-8"))
-    for extra in (FACTORY_DEFS_FILE, PROCUREMENT_DEFS_FILE):
+    for extra in (FACTORY_DEFS_FILE, PROCUREMENT_DEFS_FILE, HRM_DEFS_FILE):
         if extra.exists():
             defs += json.loads(extra.read_text(encoding="utf-8"))
     return {d["key"]: d for d in defs}
@@ -276,7 +277,10 @@ def _section(s, rows):
     truncated = len(rows) > MAX_ROWS
     rows = rows[:MAX_ROWS]
     raw = rows
-    columns, rows = decorate([tuple(c) for c in s["columns"]], rows)
+    if s["func"].startswith("f_hr_"):            # HRM: EMP_CODE etc. are HRM codes, not the head office lists
+        columns = [tuple(c) for c in s["columns"]]
+    else:
+        columns, rows = decorate([tuple(c) for c in s["columns"]], rows)
     labels = {}
     if s.get("show"):                            # the Oracle layout: these columns, in this order, with these headings
         names = [c for c, _ in columns]

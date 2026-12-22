@@ -19,6 +19,7 @@
     <div class="mf-actions">
       <a href="{% url 'sales:screen_list' s.key %}" class="btn btn-light"><i class="fas fa-list mr-1"></i> List</a>
       {% if s.menu_new %}<a href="{% url 'sales:screen_new' s.key %}" class="btn btn-light"><i class="fas fa-plus mr-1"></i> New</a>{% endif %}
+      {% if obj %}{% for a in s.actions %}<button form="action-{{ a.0 }}" class="btn btn-outline-secondary"{% if a.3 %} onclick="return confirm('{{ a.3|escapejs }}')"{% endif %}><i class="{{ a.2 }} mr-1"></i> {{ a.1 }}</button> {% endfor %}{% endif %}
       {% if obj %}<button form="delete-form" class="btn btn-outline-danger" onclick="return confirm('Delete this record?')"><i class="fas fa-trash-alt mr-1"></i> Delete</button>{% endif %}
       <button type="submit" class="btn btn-primary"><i class="fas fa-check mr-1"></i> Save</button>
     </div>
@@ -94,6 +95,7 @@
     </div>
   </div>
 </form>
+{% if obj %}{% for a in s.actions %}<form id="action-{{ a.0 }}" method="post" action="{% url 'sales:screen_action' s.key obj.pk a.0 %}">{% csrf_token %}</form>{% endfor %}{% endif %}
 {% if obj %}<form id="delete-form" method="post" action="{% url 'sales:screen_delete' s.key obj.pk %}">{% csrf_token %}</form>{% endif %}
 {% endblock %}
 

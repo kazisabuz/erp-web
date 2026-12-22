@@ -57,7 +57,8 @@ class DryRun(Exception):
 
 def ordered_models():
     """Models in dependency order: referenced tables first."""
-    ms = [m for app in ("core", "factory", "procurement") for m in apps.get_app_config(app).get_models()
+    ms = [m for app in ("core", "factory", "procurement", "hrm") if apps.is_installed(app)
+          for m in apps.get_app_config(app).get_models()
           if getattr(m, "ORACLE_TABLE", None)]
     done, out = set(), []
 
@@ -87,17 +88,24 @@ class Command(BaseCommand):
         p.add_argument("--dry-run", action="store_true")
         p.add_argument("--replace", action="store_true", help="Empty the PostgreSQL tables first")
         p.add_argument("--tables", nargs="*", help="Oracle table names to import (default: all)")
+        p.add_argument("--skip", nargs="*", help="Oracle table names to leave out (e.g. big raw punch logs)")
+        p.add_argument("--app", help="Only the tables of this app, e.g. --app hrm (HRM schema tables)")
         p.add_argument("--batch", type=int, default=2000)
         p.add_argument("--no-placeholders", dest="placeholders", action="store_false",
                        help="Do not create UNKNOWN masters; keep the code empty instead (reported)")
 
     # ------------------------------------------------------------------ oracle
-    def connect(self):
+    def connect(self, app=None):
         try:
             import oracledb
         except ImportError:
             raise CommandError("pip install oracledb")
-        cfg = settings.ORACLE_SOURCE
+        cfg = dict(settings.ORACLE_SOURCE)
+        if app == "hrm":     # the HRM schema has its own Oracle login: HRM_ORACLE_USER / _PASSWORD / _DSN in .env
+            import os
+            cfg["user"] = os.environ.get("HRM_ORACLE_USER") or cfg["user"]
+            cfg["password"] = os.environ.get("HRM_ORACLE_PASSWORD") or cfg["password"]
+            cfg["dsn"] = os.environ.get("HRM_ORACLE_DSN") or cfg["dsn"]
         if not cfg["dsn"]:
             raise CommandError("Set ORACLE_DSN, ORACLE_USER, ORACLE_PASSWORD in .env")
         if cfg.get("client_lib_dir"):
@@ -111,6 +119,13 @@ class Command(BaseCommand):
         self.placeholders = o["placeholders"]
         self.batch = o["batch"]
         models_ = ordered_models()
+        if o["app"]:
+            models_ = [m for m in models_ if m._meta.app_label == o["app"]]
+            if not models_:
+                raise CommandError(f"No Oracle tables in app '{o['app']}' (is it in INSTALLED_APPS?)")
+        if o["skip"]:
+            skip = {t.upper() for t in o["skip"]}
+            models_ = [m for m in models_ if m.ORACLE_TABLE not in skip]
         if o["tables"]:
             wanted = {t.upper() for t in o["tables"]}
             unknown = wanted - {m.ORACLE_TABLE for m in models_} - set(MERGED_LISTS)
@@ -129,7 +144,7 @@ class Command(BaseCommand):
                             wanted.add(m.ORACLE_TABLE)
                             changed = True
             models_ = [m for m in models_ if m.ORACLE_TABLE in wanted]
-        conn = self.connect()
+        conn = self.connect(o["app"])
         try:
             with transaction.atomic():
                 if o["replace"]:
@@ -140,6 +155,8 @@ class Command(BaseCommand):
                     self.import_model(conn, m)
                 self.post_import()
                 legacy = [t for t in MERGED_LISTS if not o["tables"] or t in {x.upper() for x in o["tables"]}]
+                if o["app"] and o["app"] != "masterdata":
+                    legacy = []                     # e.g. --app hrm: the merged master lists are not touched
                 self.merge_lists(conn, legacy, {m._meta.db_table for m in models_})
                 if o["dry_run"]:
                     raise DryRun
@@ -153,7 +170,8 @@ class Command(BaseCommand):
         table = model.ORACLE_TABLE
         cur = conn.cursor()
         try:
-            cur.execute(f'SELECT * FROM "{table}"')
+            schema = getattr(model, "ORACLE_SCHEMA", None)        # e.g. HRM tables are in schema HRM
+            cur.execute(f'SELECT * FROM "{schema}"."{table}"' if schema else f'SELECT * FROM "{table}"')
         except Exception as e:  # table missing in this Oracle DB
             self.note(table, f"cannot read table: {e}")
             return

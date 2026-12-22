@@ -14,3 +14,8 @@ urlpatterns = [
     path("master/", master_data, name="master_data"),
     path("", include("sales.urls")),
 ]
+
+from django.apps import apps as _apps  # noqa: E402
+
+if _apps.is_installed("hrm"):            # HRM process pages (salary process, bonus, shift transfer, data download)
+    urlpatterns.append(path("", include("hrm.urls")))

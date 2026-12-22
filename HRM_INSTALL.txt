@@ -1,0 +1,20 @@
+HRM payroll forms + processes - install on the PC (D:\erp)
+==========================================================
+
+1. Unzip hrm_payroll_forms.zip into D:\erp (replace files when asked).
+   "hrm" must be in INSTALLED_APPS in erp_web\settings.py (from the first HRM install).
+
+2. Run update.bat (migrate). If you did not install hrm_payroll_update.zip yet, migration hrm 0003 now adds
+   the payroll tables and re-creates hrm_employee, hrm_shift, hrm_transfer, hrm_bonus, hrm_company_info.
+
+3. Oracle data (once): add to D:\erp\.env (not to Git)
+       HRM_ORACLE_USER=hrm
+       HRM_ORACLE_PASSWORD=<the hrm password>
+       HRM_ORACLE_DSN=<server ip>:1521/<service name>      (only if not the same as ORACLE_DSN)
+   then
+       python manage.py import_oracle --app hrm --dry-run
+       python manage.py import_oracle --app hrm --replace
+
+4. Restart the site.
+
+New pages: HRM > Payroll > Salary Process, Shift Transfer, Bonus Process; HRM > Download > Data Download.

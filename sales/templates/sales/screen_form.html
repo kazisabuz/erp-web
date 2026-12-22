@@ -27,6 +27,9 @@
         <button type="button" class="btn btn-light dropdown-toggle" data-toggle="dropdown"><i class="fas fa-ellipsis-h"></i></button>
         <div class="dropdown-menu dropdown-menu-right">
           <a class="dropdown-item" href="{% url 'sales:screen_edit' s.key obj.pk %}"><i class="fas fa-undo"></i> Discard changes</a>
+          {% for a in s.actions %}
+          <button form="action-{{ a.0 }}" class="dropdown-item"{% if a.3 %} onclick="return confirm('{{ a.3|escapejs }}')"{% endif %}><i class="{{ a.2 }}"></i> {{ a.1 }}</button>
+          {% endfor %}
           <div class="dropdown-divider"></div>
           <button form="delete-form" class="dropdown-item text-danger" onclick="return confirm('Do you want to Delete this Record ?')"><i class="fas fa-trash-alt text-danger"></i> Delete</button>
         </div>
@@ -73,6 +76,7 @@
     <button type="submit" class="btn btn-primary"><i class="fas fa-check mr-1"></i> Save <small class="ml-1" style="opacity:.75">F10</small></button>
   </div>
 </form>
+{% if obj %}{% for a in s.actions %}<form id="action-{{ a.0 }}" method="post" action="{% url 'sales:screen_action' s.key obj.pk a.0 %}">{% csrf_token %}</form>{% endfor %}{% endif %}
 {% if obj %}<form id="delete-form" method="post" action="{% url 'sales:screen_delete' s.key obj.pk %}">{% csrf_token %}</form>{% endif %}
 {% endblock %}
 

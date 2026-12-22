@@ -16,6 +16,9 @@ from django.views.decorators.http import require_POST
 from . import master_defs, screen_defs  # noqa: F401  (register the screens)
 from factory import screen_defs as _factory_screens  # noqa: F401,E402
 from procurement import screen_defs as _procurement_screens  # noqa: F401,E402
+from django.apps import apps as _apps  # noqa: E402
+if _apps.is_installed("hrm"):          # HRM forms / lists (hrm in INSTALLED_APPS)
+    from hrm import screen_defs as _hrm_screens  # noqa: F401,E402
 from masterdata import screen_defs as _masterdata_screens  # noqa: F401,E402  (last: single master forms)
 from . import screens as S
 
@@ -152,15 +155,7 @@ def screen_edit(request, key, pk=None):
             messages.success(request, f"{s.title}: saved{(' ' + _show(getattr(obj, shown))) if shown else ''}.")
             return redirect("sales:screen_edit", key=key, pk=obj.pk)
 
-    blocks = []
-    for c, fs in sets:
-        rows = []
-        for f in fs.forms:
-            rows.append({"form": f, "drill": (reverse("sales:screen_edit", args=[c.drill, f.instance.pk])
-                                              if c.drill and f.instance.pk else "")})
-        blocks.append({"c": c, "fs": fs, "rows": rows, "labels": [fs.empty_form[n].label for n in c.fields],
-                       "calc": [(k, v[0], v[1]) for k, v in c.calc.items()],
-                       "foot": _foot(c.fields, c.calc, c.totals)})
+    blocks = _blocks(sets)                   # hidden line fields (Oracle items not on a canvas) get no column
     if s.layout:
         return render(request, "sales/screen_modern.html", {
             "s": s, "form": form, "obj": obj, "blocks": _blocks(sets),
@@ -237,6 +232,25 @@ def _save_master(s, form, sets, is_new, parent_value, request):
     if s.after_save:
         s.after_save(obj, request, is_new)
     return obj
+
+
+@login_required
+@require_POST
+def screen_action(request, key, pk, name):
+    """A button of a saved record (the Oracle WHEN-BUTTON-PRESSED triggers that change data)."""
+    s = _screen(key)
+    _perm(request, s, "change")
+    obj = get_object_or_404(s.queryset(), pk=pk)
+    act = next((a for a in s.actions if a[0] == name), None)
+    if not act:
+        raise Http404
+    try:
+        with transaction.atomic():
+            msg = act[4](obj, request)
+        messages.success(request, msg or f"{act[1]}: done.")
+    except ValueError as e:
+        messages.error(request, str(e))
+    return redirect("sales:screen_edit", key=key, pk=pk)
 
 
 @login_required
@@ -339,6 +353,8 @@ def screen_grid(request, key):
                         if f.cleaned_data.get("DELETE") and f.instance.pk:
                             try:
                                 with transaction.atomic():
+                                    if s.after_delete:          # POST-DELETE of the Oracle block
+                                        s.after_delete(f.instance)
                                     f.instance.delete(); n += 1
                             except (ProtectedError, IntegrityError):
                                 blocked.append(str(f.instance))
@@ -354,6 +370,8 @@ def screen_grid(request, key):
                             for fld, fn in s.store.items():
                                 setattr(row, fld, fn(row))
                             row.save(); n += 1
+                            if s.after_save:                 # POST-INSERT / POST-UPDATE of the Oracle block
+                                s.after_save(row, request, False)
             except IntegrityError as e:
                 messages.error(request, f"Not saved: {str(e).splitlines()[0]}")
                 return redirect(f"{reverse('sales:screen_grid', args=[key])}?{request.POST.get('_query', '')}")
@@ -481,8 +499,10 @@ def _blocks(sets):
     for c, fs in sets:
         rows = [{"form": f, "drill": (reverse("sales:screen_edit", args=[c.drill, f.instance.pk])
                                       if c.drill and f.instance.pk else "")} for f in fs.forms]
-        blocks.append({"c": c, "fs": fs, "rows": rows, "labels": [fs.empty_form[n].label for n in c.fields],
-                       "calc": [(k, v[0], v[1]) for k, v in c.calc.items()], "foot": _foot(c.fields, c.calc, c.totals)})
+        shown = [n for n in c.fields if n not in c.hide]
+        blocks.append({"c": c, "fs": fs, "rows": rows, "labels": [fs.empty_form[n].label for n in shown],
+                       "calc": [(k, v[0], v[1]) for k, v in c.calc.items()],
+                       "foot": _foot(shown, c.calc, [t for t in c.totals if t not in c.hide])})
     return blocks
 
 

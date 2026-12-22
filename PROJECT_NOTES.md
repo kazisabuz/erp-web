@@ -15,6 +15,8 @@ Built with Django 5.2 + PostgreSQL. Repository: kazisabuz/erp-web (private).
   - Spare Parts - unit convert, locations, supplier, group entry, item entry, part no, opening, requisition,
     purchase, issue, return, gate pass
   - 56 factory reports
+- **Procurement** - app `procurement` (see below).
+- **HRM** - app `hrm` (see below).
 
 ## Procurement module (sms_menu.mmb > Procurement, Oracle schema AMAN_FAC)
 - No DDL backup: the tables were rebuilt from the forms (`procurement/models.py`, see `procurement/TABLES.md`).
@@ -26,6 +28,34 @@ Built with Django 5.2 + PostgreSQL. Repository: kazisabuz/erp-web (private).
 - 10 reports (`procurement/report_defs.json`, `core/sql/procurement_report_functions.sql`).
 - Not converted: Return/Replace (Ret_sp_item.fmb not received), Vehicle Scheduler, Bank Forecasting.
 
+## HRM module (app `hrm`, Oracle schema HRM: HR_Management_System payroll + older HRM)
+- Tables: `hrm/models.py`, 151 tables `hrm_<oracle name>` from HRM_TABLE.sql (TOAD export of schema HRM,
+  structure only; tools/gen_hrm2_models.py). Not copied: login / password / rights tables (USER_MST, USER_PW,
+  PASS, GRANT_MODULE, MODULE_*), accounts (AC_*, TRAN_MST), AUDIT_TRAIL, TEST, PHARMACY_INFO.
+  Migration 0003 adds the payroll tables and re-creates EMPLOYEE, SHIFT, TRANSFER, BONUS, COMPANY_INFO (changed).
+- Forms (hrm/screen_defs.py) follow MENU.mmb of HR_Management_System: Employee, Payroll, Payroll Utilities,
+  Rule Setup; setup lists in HRM > Setup. The .fmb files in the FORM folder are older
+  than the schema, so every form is built on the current table. Then the older HRM forms (recruitment, training,
+  evaluation, equipment, loans ...) in the HR - ... groups. EMP_CODE_CODE of the older tables = EMPLOYEE.EMP_ID.
+- Menu items with no table in the HRM schema (not built): Bank, City, Floor, Nationality, Dollar Rate,
+  Advance Salary, Advance Salary Rule, OT Deduction, Ex OT Deduction, Copy File. Allowance / Deduction
+  Adjustment = Other Allowance / Other Deduction.
+- Processes (hrm/payroll.py, pages in hrm/views.py): Salary Process = PROC_SALARY_PROCESS with PROC_FIND_STATUS,
+  PROC_FIND_OT_AND_EARLY_OUT, PROC_FIND_WEEKDAY (day by day, same rounding as Oracle; a paid sheet is not
+  changed); Bonus Process = PROC_BONUS; Shift Transfer = SHIFT_TRANSFER.fmb (attendance of a day -> new shift);
+  Data Download = DOWNLOAD.fmb (machine file CODE#CARD#YYYY/MM/DD#HH:MI:SS -> ATTND_LOG -> ATTENDANCE).
+- Form triggers carried over: attendance times typed HH:MI on the row date (sales.screens.TIME_ON), out >= in,
+  one row per employee/day; increment amount from INCREAMENT_TYPE % (latest effective date), employee gross
+  updated / restored on delete, only the last increment deletable; transfer updates / restores the employee;
+  leave register VERIFY_LEAVE (present day, holiday, overlapping leave), max times, gap, service period,
+  maternity leave only for women, balance (LEAVE_HALF_DAYS or present days / DIV_DAY + opening leave);
+  card no unique for active employees; unique keys of ATTENDANCE_BALANCE, OPENING_LEAVE, BONUS_DETAIL ...
+- Still to do: the 77 payroll reports (need the current HRM views V_SALARY, V_LEAVE, EMP_UNIT ...),
+  PROC_BAL_SALARY_PROCESS / PROC_ADJ_SALARY_PROCESS (balance sheets), PROC_EARN_LEAVE.
+  Old menu_HRM.mmb reports were written for the 2009 EMPLOYEE table: only Designation Wise Job
+  Responsibilities still works.
+- Data: `python manage.py import_oracle --app hrm` with HRM_ORACLE_USER / HRM_ORACLE_PASSWORD (/ HRM_ORACLE_DSN)
+  in .env; `--skip DTYLOG_OLD ATTND BKTRN` leaves out raw punch logs.
 ## Master Data (masterdata app) - one list per master
 - All master models are in `masterdata/models.py` (they keep app_label core/factory/procurement, so the
   tables and migration history did not move). All master forms are only in the Master Data menu.

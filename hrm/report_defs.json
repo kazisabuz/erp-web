@@ -1,0 +1,101 @@
+[
+ {
+  "key": "f_hr_designation_wise_job_responsibilities",
+  "group": "HRM",
+  "label": "Designation Wise Job Responsibilities",
+  "oracle": "desig_wise_jdesc_jrespons.fmx",
+  "form": "desig_wise_jdesc_jrespons.fmb",
+  "variants": [
+   {
+    "file": "desig_wise_jdesc_jres.rdf",
+    "name": "desig wise jdesc jres",
+    "heading": "Currency Symbol",
+    "params": [
+     {
+      "name": "desig_code",
+      "type": "numeric",
+      "label": "Designation",
+      "lov": "hrm_desig_info",
+      "column": "desig_code",
+      "optional": false,
+      "order": 0
+     }
+    ],
+    "sections": [
+     {
+      "func": "f_hr_desig_wise_jdesc_jres_q1",
+      "ok": true,
+      "header": false,
+      "params": [
+       "desig_code"
+      ],
+      "links": {},
+      "columns": [
+       [
+        "desig_code",
+        "numeric"
+       ],
+       [
+        "designation",
+        "text"
+       ],
+       [
+        "cf_star",
+        "text"
+       ]
+      ],
+      "oracle": "select desig_code,name  designation from desig_info\nwhere desig_code=:desig_code"
+     },
+     {
+      "func": "f_hr_desig_wise_jdesc_jres_q2",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {
+       "desig_code": "desig_code"
+      },
+      "columns": [
+       [
+        "r_code",
+        "numeric"
+       ],
+       [
+        "responsibility",
+        "text"
+       ],
+       [
+        "cf_star",
+        "text"
+       ]
+      ],
+      "oracle": "select jr.tran_id_id r_code,jr.descr responsibility\n from desig_info d,job_desc_respon jdr,job_respon jr\nwhere d.DESIG_CODE=jdr.DESIG_CODE_CODE\nand jdr.TRAN_MST_ID=jr.TRAN_MST_ID_ID\nand d.desig_code=:desig_code\norder by jr.tran_id_id"
+     },
+     {
+      "func": "f_hr_desig_wise_jdesc_jres_q3",
+      "ok": true,
+      "header": false,
+      "params": [],
+      "links": {
+       "desig_code": "desig_code"
+      },
+      "columns": [
+       [
+        "d_code",
+        "numeric"
+       ],
+       [
+        "description",
+        "text"
+       ],
+       [
+        "cf_star",
+        "text"
+       ]
+      ],
+      "oracle": "select jd.tran_id d_code,jd.descr description from  \njob_descr jd,desig_info d,job_desc_respon jdr\nwhere d.DESIG_CODE=jdr.DESIG_CODE_CODE\nand jdr.TRAN_MST_ID=jd.TRAN_MST_ID_ID\nand d.desig_code=:desig_code\norder by jd.tran_id"
+     }
+    ]
+   }
+  ]
+ }
+]

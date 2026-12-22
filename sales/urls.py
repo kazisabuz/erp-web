@@ -39,6 +39,7 @@ urlpatterns = [
     path("s/<slug:key>/grid/", screen_views.screen_grid, name="screen_grid"),
     path("s/<slug:key>/<int:pk>/", screen_views.screen_edit, name="screen_edit"),
     path("s/<slug:key>/<int:pk>/delete/", screen_views.screen_delete, name="screen_delete"),
+    path("s/<slug:key>/<int:pk>/action/<slug:name>/", screen_views.screen_action, name="screen_action"),
     path("s/<slug:key>/fill/<str:field>/", screen_views.screen_fill, name="screen_fill"),
     path("api/do/advance/", do_views.api_do_advance, name="api_do_advance"),
     path("api/buyer/<str:buyer_code>/", views.buyer_info, name="buyer_info"),

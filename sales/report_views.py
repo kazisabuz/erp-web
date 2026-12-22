@@ -14,6 +14,9 @@ from . import reports as R
 from .screens import lov_choices
 from factory import screen_defs as _factory_lovs  # noqa: F401,E402  (factory lists of values)
 from procurement import screen_defs as _procurement_lovs  # noqa: F401,E402
+from django.apps import apps as _apps  # noqa: E402
+if _apps.is_installed("hrm"):          # HRM forms / lists (hrm in INSTALLED_APPS)
+    from hrm import screen_defs as _hrm_lovs  # noqa: F401,E402
 from masterdata import screen_defs as _masterdata_lovs  # noqa: F401,E402
 
 
@@ -79,7 +82,9 @@ def report_page(request, key):
                     error = ("The report functions are not installed in the database. In D:\\erp run: "
                              "python manage.py install_report_sql  (or python manage.py migrate), then try again.")
     unavailable = [s for s in variant["sections"] if not s.get("ok")]
-    group_col = R.shown_column(request.GET.get("group", ""))
+    group_col = request.GET.get("group", "")
+    if not key.startswith("f_hr_"):                # HRM keeps its own code columns (no head office names)
+        group_col = R.shown_column(group_col)
     if sections:
         for s in sections:
             names = [c["name"] for c in s["columns"]]
@@ -123,7 +128,7 @@ def _group_options(variant):
     for s in variant["sections"]:
         if s.get("ok") and not s.get("header"):
             for c, t in s["columns"]:
-                shown = R.shown_column(c)
+                shown = c if s["func"].startswith("f_hr_") else R.shown_column(c)
                 if (t in ("text", "date") or shown != c) and shown not in cols:
                     cols.append(shown)
     return [(c, R.label(c)) for c in cols]

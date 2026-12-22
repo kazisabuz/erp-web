@@ -55,6 +55,15 @@ class LcMasterForm(forms.ModelForm):
             self.fields[name].choices = banks + ([(cur, cur)] if cur and cur not in dict(banks) else [])
         self.fields["curren"].choices = _choices_with_existing(LcMaster, "curren", DEFAULT_CURRENCIES,
                                                                inst.curren if inst else None)
+        # garments unit: from the Unit Entry form (Administration > Master Data > Unit Entry)
+        from masterdata.screen_defs import unit_names
+        cur_unit = (inst.unit_qnt or "") if inst else ""
+        units = [("", "")] + unit_names(LcMaster._meta.get_field("unit_qnt").max_length)
+        if cur_unit and cur_unit not in dict(units):
+            units.append((cur_unit, cur_unit))
+        self.fields["unit_qnt"] = forms.ChoiceField(label="Unit", required=False, choices=units,
+                                                    widget=forms.Select(attrs={"class": "custom-select custom-select-sm",
+                                                                               "data-lov": "1"}))
         self.fields["lc_type"].choices = _choices_with_existing(LcMaster, "lc_type", DEFAULT_LC_TYPES,
                                                                 inst.lc_type if inst else None)
         if inst and inst.status and inst.status not in dict(LC_STATUS):

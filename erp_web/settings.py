@@ -13,12 +13,19 @@ def env(name, default=None):
 
 
 # Load a local .env file if python-dotenv is installed (optional)
-try:
-    from dotenv import load_dotenv
-    load_dotenv(BASE_DIR / ".env")
-except ImportError:
-    pass
-
+# Load D:\erp\.env (no extra package needed). Values in .env win over empty Windows variables.
+_env_file = BASE_DIR / ".env"
+if _env_file.exists():
+    for _line in _env_file.read_text(encoding="utf-8-sig").splitlines():
+        _line = _line.strip()
+        if not _line or _line.startswith("#") or "=" not in _line:
+            continue
+        _k, _v = _line.split("=", 1)
+        _k, _v = _k.strip(), _v.strip()
+        if len(_v) >= 2 and _v[0] == _v[-1] and _v[0] in "'\"":
+            _v = _v[1:-1]                      # quoted value: keep # and spaces inside
+        if not os.environ.get(_k):
+            os.environ[_k] = _v
 SECRET_KEY = env("DJANGO_SECRET_KEY", "change-me-in-.env")
 DEBUG = env("DJANGO_DEBUG", "1") == "1"
 ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
@@ -36,6 +43,7 @@ INSTALLED_APPS = [
     "factory",
     "procurement",
     "masterdata",
+    "hrm",
 ]
 
 MIDDLEWARE = [
@@ -68,7 +76,7 @@ DATABASES = {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": env("PG_DB", "sms"),
         "USER": env("PG_USER", "sms"),
-        "PASSWORD": env("mak@5656", ""),
+        "PASSWORD": env("PG_PASSWORD", ""),
         "HOST": env("PG_HOST", "localhost"),
         "PORT": env("PG_PORT", "5432"),
         "CONN_MAX_AGE": 60,

@@ -154,6 +154,7 @@ class Child:
     convert: list = field(default_factory=list)
     readonly: bool = False                           # lines are shown, not changed (e.g. approval screens)
     display: list = field(default_factory=list)      # columns shown but not changed (the rest stay editable)
+    hide: list = field(default_factory=list)         # kept on the line but not shown (Oracle items not on a canvas)
 
     @property
     def convert_json(self):
@@ -188,6 +189,8 @@ class Screen:
     clean: Optional[Callable] = None                 # fn(form, formsets, obj) -> list of error texts (blocks the save)
     warn: Optional[Callable] = None                  # fn(form, formsets, obj) -> list of warnings (ABC_MESSAGE without RAISE)
     after_save: Optional[Callable] = None            # fn(obj, request, is_new)
+    # buttons of a saved record (Oracle WHEN-BUTTON-PRESSED): [(name, label, icon, confirm text, fn(obj, request) -> message)]
+    actions: list = field(default_factory=list)
     after_delete: Optional[Callable] = None          # fn(obj) before the record is deleted
     initial: Optional[Callable] = None               # fn(request) -> initial values of a new record
     group_fields: list = field(default_factory=list) # group mode: header fields shared by the rows
@@ -326,13 +329,54 @@ def _apply(form, spec_lov, spec_choices, labels, required, instance=None):
     _link_groups(form, spec_lov)
 
 
+# Oracle DATE items typed as a time of day (HH:MI) and stored as date + time, e.g. ATTENDANCE.IN_TIME with
+# ATTENDANCE_DATE (the forms built IN_TIME from the attendance date and the typed time): model -> {field: date
+# field on the same row, or None = a fixed day (shift times)}
+TIME_ON = {}
+
+
+def _time_on_init(form, model, names):
+    from django.utils import timezone
+    for n, _d in TIME_ON.get(model, {}).items():
+        if n in names and n in form.fields:
+            old = form.fields[n]
+            form.fields[n] = forms.TimeField(required=old.required, label=old.label,
+                                             widget=forms.TimeInput(attrs={"type": "time", "class": "form-control"}, format="%H:%M"))
+            v = form.initial.get(n)
+            if v is not None and hasattr(v, "hour"):
+                form.initial[n] = (timezone.localtime(v) if timezone.is_aware(v) else v).time() if hasattr(v, "date") else v
+
+
+def _time_on_clean(form, model, data):
+    import datetime as _dt
+    from django.utils import timezone
+    for n, dfield in TIME_ON.get(model, {}).items():
+        t = data.get(n)
+        if not isinstance(t, _dt.time):
+            continue
+        day = data.get(dfield) if dfield else None
+        day = day or (getattr(form.instance, dfield, None) if dfield else None) or (_dt.date(2000, 1, 1) if not dfield else None)
+        if day is None:
+            form.add_error(dfield, "Give the date first")
+            continue
+        data[n] = timezone.make_aware(_dt.datetime.combine(day, t))
+    return data
+
+
 def _date_widgets(model, names):
     from django.db import models as m
     out = {}
     for n in names:
         try:
-            if isinstance(model._meta.get_field(n), m.DateField):
+            f = model._meta.get_field(n)
+            if isinstance(f, m.DateTimeField):
+                if n not in TIME_ON.get(model, {}):
+                    out[n] = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
+                continue
+            if isinstance(f, m.DateField):
                 out[n] = DATE
+            elif isinstance(f, m.TimeField):          # shift times (Oracle DATE items shown as hh:mi)
+                out[n] = forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
         except Exception:
             pass
     return out
@@ -359,6 +403,7 @@ def master_form_class(screen):
                         and n not in screen.lov and n not in screen.choices:
                     fld.widget = forms.Textarea(attrs={"rows": 2})
             _apply(self, screen.lov, screen.choices, screen.labels, screen.required, self.instance)
+            _time_on_init(self, screen.model, names)
             for n in screen.display:              # display item: shown, never typed; the number is given on save
                 fld = self.fields.get(n)
                 if fld is not None:
@@ -368,7 +413,7 @@ def master_form_class(screen):
                     fld.widget.attrs["placeholder"] = "Given on save"
 
         def clean(self):
-            data = super().clean()
+            data = _time_on_clean(self, screen.model, super().clean())
             for n, v in list(data.items()):
                 fld = self._meta.model._meta.get_field(n) if n in names else None
                 if fld is not None and getattr(fld, "max_length", None) and isinstance(v, str) and not fld.is_relation:
@@ -389,8 +434,12 @@ def _row_form_class(model, names, lov, choices, labels):
         def __init__(self, *a, **kw):
             super().__init__(*a, **kw)
             _apply(self, lov, choices, labels, [], self.instance)
+            _time_on_init(self, model, names)
             for f in self.fields.values():
                 f.required = False
+
+        def clean(self):
+            return _time_on_clean(self, model, super().clean())
     return R
 
 
@@ -405,7 +454,12 @@ def child_formset(child, data=None, parent_value=None, new=False):
     FS = forms.modelformset_factory(child.model, form=form, extra=extra, can_delete=not child.readonly)
     fs = FS(data, queryset=qs, prefix=child.prefix)
     for f in [*fs.forms, fs.empty_form]:
+        for n in child.hide:                          # not on the Oracle canvas: a hidden input, value kept
+            if n in f.fields:
+                f.fields[n].widget = forms.HiddenInput(attrs={"class": f"f-{n}"})
         for n, fld in f.fields.items():
+            if n in child.hide:
+                continue
             if child.readonly or n in child.display:
                 fld.disabled, fld.required = True, False
                 fld.widget.attrs["tabindex"] = "-1"

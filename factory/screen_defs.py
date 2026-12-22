@@ -463,6 +463,52 @@ register(
 )
 
 
+def _landed_refresh(obj, request):
+    """BTN.REFRESH of landed_info.fmb: the earlier receipts of the same supplier, L/C, godown and buyer get their
+    Lbs from the average landed weight: purchase (RC) PH_LBS = ROUND(PH_BALES * avg weight); L/C receive (R_RC)
+    LVS and PH_LBS = ROUND(BALES * avg weight). Only lines that have bales and lbs are changed (as in Oracle).
+    One landed line with an avg weight applies to every item; several lines apply to their own item (and lot)."""
+    from decimal import ROUND_HALF_UP
+    need = [lbl for f, lbl in (("supp_id_id", "supplier"), ("lc_no", "L/C no"), ("godown_id", "godown"),
+                               ("buyer_id", "buyer")) if getattr(obj, f) in (None, "")]
+    if need:
+        raise ValueError("Please check lc no, godown, and buyer name (missing: " + ", ".join(need) + ").")
+    avgs = [ln for ln in F.RcLandedDtl.objects.filter(tran_mst_id_id=obj.tran_mst_id) if ln.avg_weight]
+    if not avgs:
+        raise ValueError("Enter the Avg Weight on the lines and save first.")
+    kinds = dict(F.RcTranMst.objects.filter(tran_type__in=["RC", "R_RC"], supp_id_id=obj.supp_id_id, lc_no=obj.lc_no,
+                                            godown_id=obj.godown_id, buyer_id=obj.buyer_id)
+                 .values_list("tran_mst_id", "tran_type"))
+    one = len(avgs) == 1
+    n = 0
+
+    def rnd(v):
+        return Decimal(v).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+
+    for d in F.RcTranDtl.objects.filter(tran_mst_id_id__in=list(kinds)).exclude(bales=None).exclude(lvs=None):
+        ln = avgs[0] if one else next((a for a in avgs if a.item_id_id == d.item_id_id
+                                       and (not a.lot_no or a.lot_no == d.lot_no)), None)
+        if ln is None:
+            continue
+        avg = Decimal(ln.avg_weight)
+        if kinds.get(d.tran_mst_id_id) == "RC":
+            if d.ph_bales is None:
+                continue
+            d.ph_lbs = rnd(d.ph_bales * avg)
+            d.save(update_fields=["ph_lbs"])
+        else:
+            d.lvs = d.ph_lbs = rnd(d.bales * avg)
+            d.save(update_fields=["lvs", "ph_lbs"])
+        n += 1
+    return f"Successfully updated your previous receive by avg landed weight ({n} line(s))."
+
+
+S.get("rc_landed").actions = [
+    ("refresh", "Update previous receives by avg weight", "fas fa-sync-alt",
+     "Update the Lbs of the earlier purchase / receive lines of this supplier, L/C, godown and buyer "
+     "from the avg landed weight?", _landed_refresh)]
+
+
 # =========================================================================== Waste Cotton
 
 register(
@@ -1106,12 +1152,19 @@ register(
 )
 S.get("sp_issue").children[0].labels = {**SP_DTL_LABELS, "opbal": "Stock (on save)"}
 
+# the Using Unit list of sp_req.fmb and its number (USING_UNIT_ID)
+USING_UNITS = {"MCTML-1": 1, "MCTML-2": 2, "MCTML-3": 3, "PCTML": 4, "MKML": 5, "MTML": 6, "Sonali Twisting": 8,
+               "Cvil": 9, "ASUCHEM": 10}
+
 register(Screen(
     key="sp_req", title="Spare Parts Requisition Entry", oracle="sp_req.fmx", model=F.StReqMst,
     fields=["req_date", "req_no", "req_dept_id", "req_emp_id", "unit_name", "remarks"],
     labels={"req_date": "Requisition Date", "req_no": "Requisition No", "req_dept_id": "Department",
             "req_emp_id": "Requisition By", "unit_name": "Using Unit", "remarks": "Remarks"},
     lov={"req_dept_id": "fac_dept", "req_emp_id": "fac_emp"}, required=["req_date", "req_no", "req_dept_id", "req_emp_id"],
+    choices={"unit_name": list(USING_UNITS)},
+    # WHEN-LIST-CHANGED ST_REQ_MST.UNIT_USING: the unit's number (any other unit 7)
+    store={"using_unit_id": lambda o: USING_UNITS.get(o.unit_name, 7) if o.unit_name else None},
     key_hidden=True, badge="req_no", badge_label="Requisition No",
     key_field="st_req_mst_id", key_label="Req ID",
     numbers={"req_no": lambda o: text_no(F.StReqMst, "req_no")},

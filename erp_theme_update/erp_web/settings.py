@@ -32,7 +32,12 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "core",
     "sales",
+    "factory",
+    "procurement",
+    "masterdata",
+    "hrm",
 ]
+
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
