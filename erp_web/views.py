@@ -23,6 +23,9 @@ def master_data(request):
         for label, target, oracle in items:
             if q and q not in label.lower() and q not in title.lower():
                 continue
+            from core.rights import allowed, key_for_target
+            if not allowed(request.user, key_for_target(target), "view"):     # Roles & Rights
+                continue
             url, soon = _resolve(target, label, oracle)
             count = None
             key = target.partition("|")[2] if target and target.startswith("url:sales:") else ""

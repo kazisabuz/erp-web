@@ -106,8 +106,11 @@ for _k in ("pr_normal_purchase", "pr_work_order", "pr_export_purchase", "pr_book
 
 
 # ---------------------------------------------------------------- all master forms in one group
+# company and employee are HRM lists now (HRM > Setup > Company, Employee Information): the old forms are gone
+for _k in ("company", "employee", "sp_user"):
+    S.REGISTRY.pop(_k, None)
+
 MASTER_KEYS = [
-    "company", "employee", "sp_user",
     "bank_type", "bank", "default_buyer",
     "buyer_group", "buyer",
     "pr_supp_cat", "pr_supplier",

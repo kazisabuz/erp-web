@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Roles & Rights{% endblock %}
+{% block extra_css %}{% include "sales/_modern_css.html" %}{% include "hrm/_hrm_css.html" %}{% endblock %}
+{% block content %}
+<div class="hx">
+  <header class="hx-head">
+    <div class="hx-ttl"><h1 class="hx-title">Roles &amp; Rights
+      {% if on %}<span class="hx-pill ok">Rights checking ON</span>{% else %}<span class="hx-pill bad">Rights checking OFF</span>{% endif %}</h1>
+      <div class="hx-crumb">Administration &rsaquo; Users &rsaquo; Roles &amp; Rights</div></div>
+    <div class="hx-actions">
+      <a href="{% url 'hrm:users' %}" class="btn btn-light"><i class="fas fa-users mr-1"></i>Users</a>
+    </div>
+  </header>
+
+  <div class="hx-body">
+    <div class="hx-main">
+      <section class="hx-panel">
+        <div class="hx-ph"><h2>Roles</h2></div>
+        <div class="table-responsive">
+          <table class="table hx-table">
+            <thead><tr><th>Role</th><th class="text-right">Users</th><th class="text-right">Menu items with rights</th><th><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+            {% for g in roles %}
+              <tr>
+                <td><a href="{% url 'rights_role' g.pk %}" class="font-weight-bold">{{ g.name }}</a></td>
+                <td class="text-right">{{ g.users }}</td><td class="text-right">{{ g.items }}</td>
+                <td class="text-right ro">
+                  <a href="{% url 'rights_role' g.pk %}" class="btn btn-sm btn-light">Rights &amp; users</a>
+                  <form method="post" class="d-inline" onsubmit="return confirm('Delete the role {{ g.name|escapejs }}? Its users lose these rights.')">{% csrf_token %}
+                    <input type="hidden" name="do" value="delete"><input type="hidden" name="id" value="{{ g.pk }}">
+                    <button class="btn btn-sm btn-light text-danger">Delete</button></form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="hx-empty"><i class="fas fa-user-tag"></i>No roles yet. Make the first one on the right.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <aside class="hx-side">
+      <section class="hx-panel">
+        <div class="hx-ph"><h2>New role</h2></div>
+        <form method="post" class="hx-pb">{% csrf_token %}<input type="hidden" name="do" value="new">
+          <div class="hx-f mb-2"><label for="name">Role name</label><input id="name" name="name" class="form-control" maxlength="150" placeholder="e.g. Store Keeper" required></div>
+          <div class="hx-f mb-2"><label for="copy">Copy rights from (optional)</label>
+            <select id="copy" name="copy" class="custom-select"><option value="">—</option>{% for g in roles %}<option value="{{ g.pk }}">{{ g.name }}</option>{% endfor %}</select></div>
+          <button class="btn btn-primary">Make role</button>
+        </form>
+      </section>
+
+      <section class="hx-panel">
+        <div class="hx-ph"><h2>Rights checking</h2></div>
+        <div class="hx-pb" style="font-size:12.5px;line-height:1.55">
+          {% if on %}
+            <p class="mb-2"><b>ON.</b> Each user sees in the menu and can do only what their roles allow. Superusers can do everything.</p>
+          {% else %}
+            <p class="mb-2"><b>OFF.</b> Every user can open everything (as before). Make the roles, give them to the users, then switch ON.</p>
+          {% endif %}
+          {% if user.is_superuser %}
+          <form method="post" onsubmit="return confirm('{% if on %}Switch rights checking OFF? Every user can then open everything.{% else %}Switch rights checking ON? Users without a role will see an empty menu.{% endif %}')">{% csrf_token %}
+            <input type="hidden" name="do" value="switch"><input type="hidden" name="on" value="{% if on %}N{% else %}Y{% endif %}">
+            <button class="btn {% if on %}btn-light text-danger{% else %}btn-primary{% endif %}">Switch {% if on %}OFF{% else %}ON{% endif %}</button>
+          </form>
+          {% else %}<p class="hx-muted mb-0">Only a superuser can switch it.</p>{% endif %}
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -2,75 +2,110 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-  <title>Sign In | {{ application_title }}</title>
-  <link rel="apple-touch-icon" sizes="144x144" href="{% static 'assets/apple-touch-icon.png' %}">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# every text, both colours and the logo: Administration > Settings > Login Page (core/site_settings.py) #}
+  <title>{{ lp.tab_title }}</title>
   <link rel="shortcut icon" href="{% static 'assets/favicon.ico' %}">
-  <meta name="theme-color" content="#3063A0">
-  <link href="https://fonts.googleapis.com/css?family=Fira+Sans:400,500,600" rel="stylesheet">
+  <meta name="theme-color" content="{{ lp.bg }}">
   <link rel="stylesheet" href="{% static 'assets/vendor/fontawesome/css/all.css' %}">
-  <link rel="stylesheet" href="{% static 'assets/stylesheets/theme.min.css' %}" data-skin="default">
-  <link rel="stylesheet" href="{% static 'assets/stylesheets/theme-dark.min.css' %}" data-skin="dark">
-  <link rel="stylesheet" href="{% static 'assets/stylesheets/custom.css' %}">
-  <script>
-    var skin = localStorage.getItem('skin') || 'default';
-    var unusedLink = document.querySelector('link[data-skin]:not([data-skin="' + skin + '"])');
-    unusedLink.setAttribute('rel', '');
-    unusedLink.setAttribute('disabled', true);
-  </script>
+  <style>
+    :root { --bg: {{ lp.bg }}; --accent: {{ lp.accent }}; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { font-family: "Work Sans", "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: #1F2933; }
+    /* desktop: white curve = 40% of the screen width at mid height; everything scales with the window */
+    .lp { position: relative; min-height: 100vh; overflow: hidden; display: grid; grid-template-columns: 40vw minmax(0, 1fr); align-items: center; }
+    .lp-white { position: absolute; width: 100vw; height: 100vw; border-radius: 50%; left: -60vw; top: 50%; margin-top: -50vw; background: #fff; }
+    .lp-rings { position: absolute; right: -9vw; bottom: -12vw; width: 40vw; height: 40vw; opacity: .22; pointer-events: none; }
+    .lp-left { position: relative; z-index: 1; padding: 32px 4vw 32px 6vw; display: flex; flex-direction: column; justify-content: center; gap: 26px; }
+    .lp-logo { height: auto; max-width: 100%; align-self: flex-start; max-height: 180px; object-fit: contain; }
+    .lp-form { width: 320px; max-width: 100%; display: flex; flex-direction: column; gap: 14px; }
+    .lp-form h1 { margin: 0; font-size: 20px; font-weight: 600; }
+    .lp-hint { margin: 2px 0 0; font-size: 13px; color: #52606D; }
+    .lp-field { position: relative; }
+    .lp-field label { position: absolute; left: 12px; top: 4px; font-size: 10.5px; font-weight: 600; color: #52606D; }
+    .lp-field label .req { color: #B42318; }
+    .lp-field input { width: 100%; height: 40px; border: 0; border-bottom: 1.5px solid #9AA5B1; background: #F5F7F9; padding: 15px 12px 3px;
+                      font-size: 14px; font-family: inherit; color: #1F2933; outline: none; border-radius: 4px 4px 0 0; }
+    .lp-field input::placeholder { color: #9AA5B1; }
+    .lp-field input:focus { background: #FFF8EA; border-bottom-color: var(--accent); box-shadow: 0 2px 0 0 var(--accent); }
+    .lp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 2px; }
+    .lp-forgot { font-size: 12px; color: #52606D; }
+    .lp-btn { height: 38px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--bg); color: #fff; font-weight: 600; font-size: 14px;
+              font-family: inherit; letter-spacing: .03em; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap; }
+    .lp-btn:hover { filter: brightness(1.15); }
+    .lp-btn:focus-visible, .lp-field input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .lp-err { background: #FDECEC; color: #8A1C1C; border: 1px solid #F5C2C0; border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+    .lp-right { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px;
+                padding: 48px 6vw 48px 9vw; color: #fff; }
+    .lp-bar { width: 52px; height: 4px; border-radius: 2px; background: var(--accent); }
+    .lp-right h2 { margin: 0; font-size: clamp(28px, 3vw, 46px); font-weight: 500; line-height: 1.15; }
+    .lp-company { margin: 0; font-size: clamp(16px, 1.45vw, 22px); color: #E4E7EB; }
+    .lp-tag { margin: 4px 0 0; font-size: clamp(12px, 1vw, 15px); letter-spacing: .06em; color: var(--accent); }
+    .lp-foot { position: absolute; right: 3vw; bottom: 18px; margin: 0; font-size: 12px; color: #C3CBD3; z-index: 1; }
+    .lp-preview { position: fixed; top: 0; left: 0; right: 0; z-index: 5; background: #FFF4E0; color: #8A4B00; font-size: 13px; padding: 6px 12px; text-align: center; }
+    /* small laptop (narrow window): a bit less white, smaller logo */
+    @media (max-width: 1280px) { .lp-logo { max-height: 140px; } .lp-left { padding-left: 5vw; } }
+    /* tablet / phone: one column, no curve */
+    @media (max-width: 900px) {
+      .lp { display: flex; flex-direction: column; align-items: stretch; }
+      .lp-white, .lp-rings { display: none; }
+      .lp-left { background: #fff; padding: 32px 24px; align-items: center; }
+      .lp-logo { align-self: center; }
+      .lp-right { padding: 28px 24px 64px; }
+      .lp-foot { right: 24px; }
+    }
+    /* short screens (e.g. 1366 x 768 with the browser bars) */
+    @media (max-height: 700px) and (min-width: 901px) { .lp-logo { max-height: 110px; } .lp-left { gap: 16px; } }
+  </style>
 </head>
 <body>
-  <main class="auth">
-    <header id="auth-header" class="auth-header">
-      <h1>
-        <i class="fas fa-industry text-warning"></i>
-        <span class="text-white font-weight-bold ml-2">{{ application_short_title }}</span>
-        <span class="sr-only">Sign In</span>
-      </h1>
-      <p class="text-white-50 mb-0">{{ application_title }}</p>
-    </header>
+  {% if preview %}<div class="lp-preview">Preview of the login page – signing in is off here. <a href="{% url 'login_setting' %}">Back to the settings</a></div>{% endif %}
+  <main class="lp">
+    <svg class="lp-rings" aria-hidden="true" viewBox="0 0 760 760">
+      <circle cx="380" cy="380" r="370" fill="none" stroke="{{ lp.accent }}" stroke-width="2"></circle>
+      <circle cx="380" cy="380" r="300" fill="none" stroke="{{ lp.accent }}" stroke-width="2"></circle>
+      <circle cx="380" cy="380" r="230" fill="none" stroke="#FFFFFF" stroke-width="1.5"></circle>
+    </svg>
+    <div class="lp-white" aria-hidden="true"></div>
 
-    <form method="post" action="{% url 'login' %}" class="auth-form" novalidate>
-      {% csrf_token %}
-      <input type="hidden" name="next" value="{{ next }}">
-
-      {% if form.errors %}
-        <div class="alert alert-danger text-center">Wrong username or password. Please try again.</div>
-      {% elif next and user.is_authenticated %}
-        <div class="alert alert-warning text-center">You don't have access to that page.</div>
-      {% endif %}
-
-      <div class="form-group">
-        <div class="form-label-group">
-          <input type="text" name="username" id="id_username" class="form-control" placeholder="Username"
-                 value="{{ form.username.value|default:'' }}" autocomplete="username" autofocus required>
-          <label for="id_username">Username</label>
+    <div class="lp-left">
+      <img class="lp-logo" src="{% url 'login_logo' %}" alt="{{ lp.company }}" style="width: {{ lp.logo_width }}px" onerror="this.style.display='none'">
+      <form method="post" action="{% url 'login' %}" class="lp-form" novalidate{% if preview %} onsubmit="return false"{% endif %}>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div>
+          <h1>{{ lp.heading }}</h1>
+          {% if lp.hint %}<p class="lp-hint">{{ lp.hint }}</p>{% endif %}
         </div>
-      </div>
-      <div class="form-group">
-        <div class="form-label-group">
-          <input type="password" name="password" id="id_password" class="form-control" placeholder="Password"
-                 autocomplete="current-password" required>
-          <label for="id_password">Password</label>
+        {% if form.errors %}
+          <div class="lp-err" role="alert">{{ lp.error }}</div>
+        {% elif next and user.is_authenticated and not preview %}
+          <div class="lp-err" role="alert">You don't have access to that page.</div>
+        {% endif %}
+        <div class="lp-field">
+          <label for="id_username">{{ lp.user_label }} <span class="req">*</span></label>
+          <input type="text" name="username" id="id_username" value="{{ form.username.value|default:'' }}"
+                 placeholder="{{ lp.user_placeholder }}" autocomplete="username" autofocus required>
         </div>
-      </div>
-      <div class="form-group">
-        <button class="btn btn-lg btn-primary btn-block" type="submit">Sign In</button>
-      </div>
-    </form>
+        <div class="lp-field">
+          <label for="id_password">{{ lp.pass_label }} <span class="req">*</span></label>
+          <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+        </div>
+        <div class="lp-row">
+          <span class="lp-forgot">{{ lp.forgot }}</span>
+          <button class="lp-btn" type="submit"><i class="fas fa-sign-in-alt" aria-hidden="true"></i> {{ lp.button }}</button>
+        </div>
+      </form>
+    </div>
 
-    <footer class="auth-footer">{{ company_name }} &copy; {% now "Y" %} All Rights Reserved.</footer>
+    <section class="lp-right">
+      <div class="lp-bar" aria-hidden="true"></div>
+      <h2>{{ lp.welcome }}</h2>
+      {% if lp.company %}<p class="lp-company">{{ lp.company }}</p>{% endif %}
+      {% if lp.tagline %}<p class="lp-tag">{{ lp.tagline }}</p>{% endif %}
+    </section>
+    {% if lp.footer %}<p class="lp-foot">{{ lp.footer }}</p>{% endif %}
   </main>
-
-  <script src="{% static 'assets/vendor/jquery/jquery.min.js' %}"></script>
-  <script src="{% static 'assets/vendor/bootstrap/js/popper.min.js' %}"></script>
-  <script src="{% static 'assets/vendor/bootstrap/js/bootstrap.min.js' %}"></script>
-  <script src="{% static 'assets/vendor/particles.js/particles.min.js' %}"></script>
-  <script>
-    $(document).on('theme:init', function () {
-      particlesJS.load('auth-header', "{% static 'assets/javascript/pages/particles.json' %}");
-    });
-  </script>
-  <script src="{% static 'assets/javascript/theme.min.js' %}"></script>
 </body>
 </html>

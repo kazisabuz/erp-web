@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block extra_css %}{% include "sales/_modern_css.html" %}{% include "hrm/_hrm_css.html" %}{% endblock %}
+{% block content %}
+<div class="hx">
+  <header class="hx-head">
+    <div class="hx-ttl"><h1 class="hx-title">Users <span class="hx-pill">{{ page.paginator.count }}</span></h1>
+      <div class="hx-crumb">Administration &rsaquo; Users &amp; Access</div></div>
+    <div class="hx-actions">
+      <a href="/admin/auth/group/" class="btn btn-light">Roles (Groups)</a>
+      <a href="{% url 'hrm:user_new' %}" class="btn btn-primary"><i class="fas fa-user-plus mr-1"></i>New user from employee</a>
+    </div>
+  </header>
+  <section class="hx-card" style="overflow:hidden">
+    <form method="get" class="hx-filter" role="search">
+      <div class="hx-f" style="max-width:420px;flex:1 1 300px"><label for="q">Search</label>
+        <input type="search" id="q" name="q" value="{{ q }}" class="form-control" placeholder="User name, employee name or Employee ID"></div>
+      <button class="btn btn-soft">Search</button>
+      {% if q %}<a href="?" class="btn btn-link">Clear</a>{% endif %}
+    </form>
+    <div class="table-responsive" style="border-top:1px solid var(--hx-line)">
+      <table class="table hx-table">
+        <thead><tr><th>User Name</th><th>Employee</th><th>Roles</th><th>Status</th><th>Last Login</th><th><span class="sr-only">Open</span></th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr>
+            <td><a href="{% url 'hrm:user_edit' r.u.pk %}" class="font-weight-bold">{{ r.u.username }}</a></td>
+            <td>{{ r.emp|default:"–" }}</td>
+            <td>{{ r.groups|default:"–" }}{% if r.u.is_superuser %} <span class="hx-pill">Superuser</span>{% elif r.u.is_staff %} <span class="hx-pill">Admin pages</span>{% endif %}</td>
+            <td>{% if r.u.is_active %}<span class="hx-pill ok">Active</span>{% else %}<span class="hx-pill bad">Blocked</span>{% endif %}</td>
+            <td class="ro">{{ r.u.last_login|date:"d-m-Y H:i"|default:"never" }}</td>
+            <td class="text-right"><a href="{% url 'hrm:user_edit' r.u.pk %}" class="btn btn-sm btn-light">Open</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="hx-empty"><i class="fas fa-inbox"></i>No users found.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page.paginator.num_pages > 1 %}
+    <div class="hx-foot"><span>{{ page.paginator.count }} users</span><div class="hx-pages">
+      {% if page.has_previous %}<a href="?q={{ q|urlencode }}&amp;page={{ page.previous_page_number }}">‹ Prev</a>{% endif %}
+      <span class="cur">{{ page.number }}</span><span>of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?q={{ q|urlencode }}&amp;page={{ page.next_page_number }}">Next ›</a>{% endif %}
+    </div></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+<header class="hx-head">
+  <div class="hx-ttl">
+    <h1 class="hx-title" style="font-size:1.35rem;font-weight:400">{{ title|default:"Leave Application" }}</h1>
+    <nav class="hx-lnav" aria-label="Leave pages">
+      {% for url, label, n in nav %}<a href="{% url url %}"{% if url == active %} class="on" aria-current="page"{% endif %}>{{ label }}{% if n %} <span class="hx-pill warn">{{ n }}</span>{% endif %}</a>{% endfor %}
+    </nav>
+  </div>
+</header>

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block extra_css %}{% include "sales/_forms_css.html" %}{% include "sales/_modern_css.html" %}{% include "hrm/_hrm_css.html" %}{% endblock %}
+
+{% block content %}
+<form method="post" id="screen-form" class="hx" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="_parent" value="{{ parent_value }}">
+
+  <header class="hx-head">
+    <div class="hx-ttl">
+      <h1 class="hx-title">{{ s.title }}
+        {% if key_value %}<span class="hx-pill">{{ badge_label }} {{ key_value }}</span>{% elif not obj %}<span class="hx-pill new">New entry</span>{% endif %}
+        {% if obj and obj.active %}{% if obj.active == "Y" %}<span class="hx-pill ok">Active</span>{% else %}<span class="hx-pill bad">Inactive</span>{% endif %}{% endif %}
+      </h1>
+      <div class="hx-crumb">
+        {% if parent_info and parent_info.url %}<a href="{{ parent_info.url }}"><i class="fas fa-angle-left mr-1"></i>{{ parent_info.screen.title }}</a>
+        {% else %}{{ s.group|default:"HRM" }} &rsaquo; {{ s.title }}{% endif %}
+      </div>
+    </div>
+    <div class="hx-actions">
+      <a href="{% url 'sales:screen_list' s.key %}?find=1{% if parent_info %}&amp;parent={{ parent_info.value|urlencode }}{% endif %}" class="btn btn-light"><i class="fas fa-search mr-1"></i>Find</a>
+      {% if obj and s.menu_new or obj and s.parent %}<a href="{% url 'sales:screen_new' s.key %}{% if parent_value %}?parent={{ parent_value|urlencode }}{% elif s.parent and parent_info %}?parent={{ parent_info.value|urlencode }}{% endif %}" class="btn btn-light"><i class="fas fa-plus mr-1"></i>New</a>{% endif %}
+      {% if obj %}
+      <div class="btn-group">
+        <button type="button" class="btn btn-light dropdown-toggle" data-toggle="dropdown" aria-label="More actions"><i class="fas fa-ellipsis-h"></i></button>
+        <div class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="{% url 'sales:screen_edit' s.key obj.pk %}"><i class="fas fa-undo mr-2"></i>Discard changes</a>
+          {% for a in s.actions %}
+          <button form="action-{{ a.0 }}" class="dropdown-item"{% if a.3 %} onclick="return confirm('{{ a.3|escapejs }}')"{% endif %}><i class="{{ a.2 }} mr-2"></i>{{ a.1 }}</button>
+          {% endfor %}
+          <div class="dropdown-divider"></div>
+          <button form="delete-form" class="dropdown-item text-danger" onclick="return confirm('Do you want to Delete this Record ?')"><i class="fas fa-trash-alt mr-2"></i>Delete</button>
+        </div>
+      </div>
+      {% endif %}
+      <button type="submit" class="btn btn-primary"><i class="fas fa-check mr-1"></i>Save<kbd>F10</kbd></button>
+    </div>
+  </header>
+
+  {% if form.non_field_errors %}<div class="hx-alert mb-2">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  {% if has_errors and not form.non_field_errors %}<div class="hx-alert mb-2">Not saved: please correct the fields marked in red.</div>{% endif %}
+
+  <div class="hx-body">
+    {# ---------------- main column: panels #}
+    <div class="hx-main">
+      {% for p in panels %}{% if not p.side %}
+      <section class="hx-panel{% if p.errors %} has-err{% endif %}" id="{{ p.id }}">
+        <div class="hx-ph"><h2>{{ p.title }}</h2>
+          <button type="button" class="hx-tog" data-toggle="collapse" data-target="#{{ p.id }}-b" aria-expanded="true" aria-label="Show or hide {{ p.title }}"><i class="fas fa-chevron-up"></i></button></div>
+        <div class="collapse show" id="{{ p.id }}-b"><div class="hx-pb">
+          {% if p.tabs %}
+            <div class="hx-stabs" role="tablist">
+              {% for tb in p.tabs %}<a href="#{{ tb.id }}" data-toggle="tab" role="tab" class="{% if forloop.first %}active{% endif %}{% if tb.errors %} err{% endif %}">{{ tb.title }}</a>{% endfor %}
+            </div>
+            <div class="tab-content">
+              {% for tb in p.tabs %}
+              <div class="tab-pane{% if forloop.first %} show active{% endif %}" id="{{ tb.id }}" role="tabpanel">
+                <div class="hx-lrs c{{ p.cols }}">{% for f in tb.fields %}{% include "hrm/_lr_field.html" %}{% endfor %}</div>
+              </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="hx-lrs c{{ p.cols }}">{% for f in p.fields %}{% include "hrm/_lr_field.html" %}{% endfor %}</div>
+          {% endif %}
+          {% if forloop.first %}<div id="fill-info" class="small text-muted"></div>{% endif %}
+        </div></div>
+      </section>
+      {% endif %}{% endfor %}
+
+      {% if blocks %}
+      <section class="hx-panel" id="details">
+        <div class="hx-ph"><h2>{% if blocks|length > 1 %}Other Details{% else %}{{ blocks.0.c.title }}{% endif %}</h2>
+          <button type="button" class="hx-tog" data-toggle="collapse" data-target="#details-b" aria-expanded="true" aria-label="Show or hide details"><i class="fas fa-chevron-up"></i></button></div>
+        <div class="collapse show" id="details-b"><div class="hx-pb">
+          {% if blocks|length > 1 %}
+          <div class="hx-stabs" role="tablist">
+            {% for b in blocks %}<a href="#tab-{{ b.c.prefix }}" id="t-{{ b.c.prefix }}" data-toggle="tab" role="tab" class="{% if forloop.first %}active{% endif %}{% if b.fs.total_error_count %} err{% endif %}">{{ b.c.title }}{% if b.fs.initial_form_count %} <span class="n">{{ b.fs.initial_form_count }}</span>{% endif %}</a>{% endfor %}
+          </div>
+          {% endif %}
+          <div class="tab-content">
+            {% for b in blocks %}
+            <div class="tab-pane{% if forloop.first %} show active{% endif %}" id="tab-{{ b.c.prefix }}" role="tabpanel">
+              {% if b.c.note %}<div class="help">{{ b.c.note }}</div>{% endif %}
+              {% include "sales/_screen_table.html" with fs=b.fs labels=b.labels calc=b.calc foot=b.foot rows=b.rows prefix=b.c.prefix has_drill=b.c.drill convert=b.c.convert_json readonly=b.c.readonly %}
+              {% if b.c.drill and not obj %}<div class="help">Save first; then each line has an <b>Open</b> button for its next level.</div>{% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        </div></div>
+      </section>
+      {% endif %}
+    </div>
+
+    {# ---------------- right column: profile card + side panels #}
+    <aside class="hx-side">
+      <section class="hx-panel hx-profile">
+        <div class="hx-avatar">{% if heading %}{{ heading|slice:":1"|upper }}{% else %}<i class="{{ icon }}"></i>{% endif %}</div>
+        <div class="nm">{% if obj %}{{ heading }}{% else %}New {{ s.title|lower }}{% endif %}{% if key_value %} <span>– {{ badge_label }} {{ key_value }}</span>{% endif %}</div>
+        {% if not obj and show_key %}<div class="sub">{{ s.key_label }} is given when you save</div>{% endif %}
+        {% if readonly or mcalc %}
+        <div class="hx-kvs">
+          {% for label, value in readonly %}<div class="hx-kv"><span>{{ label }}</span><b>{{ value|default_if_none:""|default:"–" }}</b></div>{% endfor %}
+          {% for name, label, expr in mcalc %}<div class="hx-kv"><span>{{ label }}</span><b><input class="display-field hx-calc" data-mexpr="{{ expr }}" readonly tabindex="-1"></b></div>{% endfor %}
+          {% if obj %}<div class="hx-kv"><span>Profile completeness</span><b class="hx-bar" title="{{ filled }}% of the fields filled"><i style="width:{{ filled }}%"></i><em>{{ filled }}%</em></b></div>{% endif %}
+        </div>
+        {% endif %}
+      </section>
+      {% for p in panels %}{% if p.side %}
+      <section class="hx-panel{% if p.errors %} has-err{% endif %}" id="{{ p.id }}">
+        <div class="hx-ph"><h2>{{ p.title }}</h2></div>
+        <div class="hx-pb"><div class="hx-lrs c1">{% for f in p.fields %}{% include "hrm/_lr_field.html" %}{% endfor %}</div></div>
+      </section>
+      {% endif %}{% endfor %}
+    </aside>
+  </div>
+
+  <div class="hx-savebar">
+    <a href="{% url 'sales:screen_new' s.key %}" class="btn btn-light">{% if obj %}New entry{% else %}Clear{% endif %}</a>
+    <button type="submit" class="btn btn-primary"><i class="fas fa-check mr-1"></i>Save<kbd>F10</kbd></button>
+  </div>
+</form>
+{% if obj %}{% for a in s.actions %}<form id="action-{{ a.0 }}" method="post" action="{% url 'sales:screen_action' s.key obj.pk a.0 %}">{% csrf_token %}</form>{% endfor %}{% endif %}
+{% if obj %}<form id="delete-form" method="post" action="{% url 'sales:screen_delete' s.key obj.pk %}">{% csrf_token %}</form>{% endif %}
+{% endblock %}
+
+{% block scripts %}{% include "sales/_screen_js.html" %}
+<script>
+$(function () {
+  // a tab holding an error opens by itself
+  $('.tab-content > .tab-pane').each(function () {
+    if ($(this).find('.invalid-feedback').length) $('a[href="#' + this.id + '"][data-toggle="tab"]').tab('show');
+  });
+  $('.hx-panel .collapse').on('hide.bs.collapse show.bs.collapse', function (e) {
+    $(this).prev('.hx-ph').find('.hx-tog i').toggleClass('fa-chevron-up', e.type === 'show').toggleClass('fa-chevron-down', e.type === 'hide');
+  });
+});
+</script>
+{% endblock %}

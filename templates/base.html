@@ -140,9 +140,7 @@
             <li class="menu-item has-child">
               <a href="#" class="menu-link"><span class="menu-icon oi oi-wrench"></span> <span class="menu-text">Users &amp; Access</span></a>
               <ul class="menu">
-                <li class="menu-item"><a href="/admin/auth/user/add/" class="menu-link">Create User</a></li>
-                <li class="menu-item"><a href="/admin/auth/user/" class="menu-link">Users</a></li>
-                <li class="menu-item"><a href="/admin/auth/group/" class="menu-link">Roles (Groups)</a></li>
+                {# users and roles: Administration > Users (Users by Employee, Roles & Rights) #}
                 <li class="menu-item"><a href="/admin/" class="menu-link">All tables (admin)</a></li>
               </ul>
             </li>
@@ -167,6 +165,13 @@
     <div class="wrapper">
       <div class="page">
         <div class="page-inner">
+          {% if erp_trail %}
+          {# "You are here": the menu path of this page (erp_web/context_processors.py) #}
+          <nav class="erp-trail" aria-label="You are here">
+            <i class="fas fa-map-marker-alt"></i> You are here:
+            {% for label in erp_trail %}<span{% if forloop.last %} class="cur" aria-current="page"{% endif %}>{{ label }}</span>{% if not forloop.last %} <i class="fas fa-angle-right sep"></i> {% endif %}{% endfor %}
+          </nav>
+          {% endif %}
           {% for m in messages %}
             <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} alert-dismissible fade show">
               <button type="button" class="close" data-dismiss="alert">&times;</button>{{ m }}
@@ -191,7 +196,33 @@
 <script src="{% static 'assets/vendor/flatpickr/flatpickr.min.js' %}"></script>
 <script src="{% static 'assets/vendor/select2/js/select2.min.js' %}"></script>
 <script src="{% static 'assets/javascript/theme.min.js' %}"></script>
+<style>
+  .erp-trail { font-size: 12.5px; color: #52606D; background: #fff; border: 1px solid #E1E5EA; border-left: 4px solid #2457C5;
+               border-radius: 4px; padding: .4rem .75rem; margin-bottom: .75rem; }
+  .erp-trail .sep { color: #9AA5B1; margin: 0 .25rem; font-size: 11px; }
+  .erp-trail .cur { color: #1B3F8F; font-weight: 700; }
+  /* the menu item of this page: clearly marked */
+  .stacked-menu .menu-item.has-active:not(.has-child) > .menu-link { background: #E8EEFB; color: #1B3F8F !important;
+       font-weight: 700; border-left: 4px solid #2457C5; }
+  /* menu click: a bar while the next page loads, and no second click */
+  #erp-loading { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: #2457C5; z-index: 2000; transition: width 8s ease-out; }
+  #erp-loading.go { width: 90%; }
+</style>
+<div id="erp-loading" aria-hidden="true"></div>
 <script>
+  $(function () {
+    // keep the page's menu item in view in the sidebar
+    var cur = document.querySelector('.stacked-menu .menu-item.has-active:not(.has-child) > .menu-link');
+    if (cur) setTimeout(function () { cur.scrollIntoView({ block: 'center' }); }, 300);
+    // a menu link: show the loading bar, ignore more clicks until the page comes
+    var going = false;
+    $('.stacked-menu').on('click', 'a.menu-link[href]:not([href="#"])', function (e) {
+      if (e.ctrlKey || e.shiftKey || e.metaKey || e.button === 1) return;
+      if (going) { e.preventDefault(); return; }
+      going = true; $('#erp-loading').addClass('go');
+    });
+    $(window).on('pageshow', function () { going = false; $('#erp-loading').removeClass('go'); });
+  });
   // Searchable dropdowns (replaces Oracle Forms LOVs) for any <select data-lov>
   function initLov(scope) {
     $(scope || document).find('select[data-lov]').each(function () {
@@ -208,9 +239,11 @@
     if (!g.length) return;
     if (!$i.data('allopts')) $i.data('allopts', $i.find('option').clone());
     var gv = g.val() || '', cur = $i.val() || '';
+    // items of the chosen group; items that have no group yet stay in the list too (so the list is never empty
+    // because an item was saved without its group - set it in Administration > Master Data)
     var keep = $i.data('allopts').filter(function () {
       var og = $(this).attr('data-group');
-      return !this.value || !gv || og === gv;
+      return !this.value || !gv || og === gv || !og;
     }).clone();
     $i.empty().append(keep);
     if (cur && keep.filter(function () { return this.value === cur; }).length) $i.val(cur);

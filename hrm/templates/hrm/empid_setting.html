@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Employee ID Setting{% endblock %}
+{% block extra_css %}{% include "sales/_modern_css.html" %}{% include "hrm/_hrm_css.html" %}{% endblock %}
+{% block content %}
+<div class="hx">
+  <header class="hx-head">
+    <div class="hx-ttl">
+      <h1 class="hx-title">Employee ID Setting</h1>
+      <div class="hx-crumb">HRM &rsaquo; Setup &rsaquo; Employee ID Setting</div>
+    </div>
+  </header>
+  {% if not denied %}
+  <div class="hx-body">
+    <section class="hx-panel" style="flex:1 1 420px;max-width:620px">
+      <div class="hx-ph"><h2>ID format</h2></div>
+      <form method="post" class="hx-pb">
+        {% csrf_token %}
+        <div class="hx-lrs c1 hx-leave">
+          <div class="hx-lr"><label for="prefix">Prefix</label>
+            <div class="v" style="max-width:220px"><input id="prefix" name="prefix" value="{{ prefix }}" maxlength="25" class="form-control" placeholder="e.g. IPDC-"></div></div>
+          <div class="hx-lr"><label for="digits">Number of digits</label>
+            <div class="v" style="max-width:120px"><input id="digits" name="digits" value="{{ digits }}" type="number" min="1" max="10" class="form-control"></div></div>
+          <div class="hx-lr"><label>Example</label>
+            <div class="v"><b id="example"></b> <span class="hx-muted">· next ID now: {{ next }}</span></div></div>
+          <div class="hx-lr"><label for="rename">Existing IDs</label>
+            <div class="v"><div class="custom-control custom-checkbox">
+              <input type="checkbox" class="custom-control-input" id="rename" name="rename" value="1">
+              <label class="custom-control-label" for="rename">Change the existing <b>{{ prefix }}…</b> IDs to the new prefix (same numbers, e.g. {{ prefix }}0001 → new prefix + 0001)</label></div></div></div>
+          <div class="hx-lr"><label for="fill">Employees without ID</label>
+            <div class="v"><div class="custom-control custom-checkbox">
+              <input type="checkbox" class="custom-control-input" id="fill" name="fill" value="1"{% if missing %} checked{% endif %}>
+              <label class="custom-control-label" for="fill">Give an ID to the {{ missing }} employee{{ missing|pluralize }} without one (joining date order)</label></div></div></div>
+        </div>
+        <div class="hx-inline mt-3" style="padding-left:calc(min(38%, 200px) + .5rem)">
+          <button class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </section>
+    <section class="hx-panel" style="flex:1 1 300px;max-width:440px">
+      <div class="hx-ph"><h2>How it works</h2></div>
+      <div class="hx-pb" style="font-size:12.5px;line-height:1.6">
+        A new employee gets the next ID when saved (leave the Employee ID box empty), e.g. <b>IPDC-0001</b>, IPDC-0002 …
+        The number continues from the highest ID with this prefix. You can still type an ID by hand; each ID can be used once.<br>
+        Everywhere an employee is chosen or listed it shows as <b>Name (Employee ID)</b>, and you can search by the ID.<br>
+        Changing the prefix changes IDs already given only when <b>Change the existing IDs</b> is ticked.
+        <div class="hx-kv mt-2"><span>Employees</span><b>{{ total }}</b></div>
+        <div class="hx-kv"><span>Without ID</span><b>{{ missing }}</b></div>
+      </div>
+    </section>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+$(function () {
+  function ex() { var p = $('#prefix').val() || '', d = parseInt($('#digits').val(), 10) || 4;
+    $('#example').text(p + String(1).padStart(d, '0') + ', ' + p + String(2).padStart(d, '0') + ' …'); }
+  $('#prefix, #digits').on('input', ex); ex();
+});
+</script>
+{% endblock %}

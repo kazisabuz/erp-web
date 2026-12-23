@@ -477,8 +477,9 @@ def load_attendance_file(text):
         return 0, 0, 0
     with transaction.atomic():
         H.HrmAttndLog.objects.all().delete()                         # REPLACE
-        H.HrmAttndLog.objects.bulk_create([H.HrmAttndLog(code=c[:10], barcode=b[:30], attnd_date=day,
-                                                         attnd_time=timezone.make_aware(t))
+        from core.audit import stamp                                 # bulk_create sends no signal
+        H.HrmAttndLog.objects.bulk_create([stamp(H.HrmAttndLog(code=c[:10], barcode=b[:30], attnd_date=day,
+                                                               attnd_time=timezone.make_aware(t)))
                                            for c, b, day, t in rows], batch_size=2000)
         punches = {}
         for _c, b, day, t in rows:

@@ -1,7 +1,9 @@
 from decimal import Decimal
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.decorators import login_required
+
+from core.rights import perm_or_right
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import JsonResponse
@@ -98,7 +100,7 @@ def do_edit(request, kind, pk=None):
 
 
 @login_required
-@permission_required("core.delete_domaster", raise_exception=True)
+@perm_or_right("core.delete_domaster")          # role right Delete when rights checking is on
 @require_POST
 def do_delete(request, kind, pk):
     do_type, _ = _type(kind)

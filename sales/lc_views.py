@@ -1,5 +1,7 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.decorators import login_required
+
+from core.rights import perm_or_right
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import Http404, JsonResponse
@@ -77,7 +79,7 @@ def lc_edit(request, pk=None):
 
 
 @login_required
-@permission_required("core.delete_lcmaster", raise_exception=True)
+@perm_or_right("core.delete_lcmaster")          # role right Delete when rights checking is on
 @require_POST
 def lc_delete(request, pk):
     lc = get_object_or_404(LcMaster, pk=pk)

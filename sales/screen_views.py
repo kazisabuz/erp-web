@@ -30,6 +30,11 @@ def _screen(key, mode=None):
     return s
 
 
+def _tpl(s, name):
+    """HRM screens have their own look (hrm/templates/hrm/screen_*.html)."""
+    return f"hrm/{name}" if s.model._meta.app_label == "hrm" else f"sales/{name}"
+
+
 def _show(v):
     """12.0000 -> 12 for numeric keys."""
     from decimal import Decimal
@@ -39,7 +44,11 @@ def _show(v):
 
 
 def _perm(request, s, action):
-    if not request.user.has_perm(f"{s.model._meta.app_label}.{action}_{s.model._meta.model_name}"):
+    """rights checking on (core/rights.py): the role right of this screen; off: the Django model permission"""
+    from core import rights
+    if rights.checking(request.user):
+        rights.need(request.user, f"screen:{s.key}", {"change": "edit"}.get(action, action))
+    elif not request.user.has_perm(f"{s.model._meta.app_label}.{action}_{s.model._meta.model_name}"):
         raise PermissionDenied
 
 
@@ -66,7 +75,11 @@ def screen_list(request, key):
         return redirect("sales:screen_grid", key=key)
     q = request.GET.get("q", "").strip()
     parent = request.GET.get("parent", "").strip()
+    if s.blank_open and not q and not parent and "find" not in request.GET and s.menu_new:
+        return redirect("sales:screen_new", key=key)          # entry screen: the menu opens an empty form
     qs = s.queryset()
+    if s.blank_open and not q and not parent:
+        qs = qs.none()                                         # saved records only after a search
     if parent and s.parent:
         qs = qs.filter(**{s.parent[2]: parent})
     if q and s.search:
@@ -88,7 +101,7 @@ def screen_list(request, key):
         page = Paginator(qs, 25).get_page(request.GET.get("page"))
         page.object_list = [{"pk": o.pk, "cells": [_cell(S.resolve(o, f)) for _, f in s.list_columns]} for o in page.object_list]
         headers = [c[0] for c in s.list_columns]
-    return render(request, "sales/screen_list.html", {
+    return render(request, _tpl(s, "screen_list.html"), {
         "s": s, "page": page, "q": q, "headers": headers, "parent": parent,
         "parent_info": _parent_info(s, parent_value=parent) if parent else None,
         "keep": urlencode({k: v for k, v in (("q", q), ("parent", parent)) if v})})
@@ -156,6 +169,18 @@ def screen_edit(request, key, pk=None):
             return redirect("sales:screen_edit", key=key, pk=obj.pk)
 
     blocks = _blocks(sets)                   # hidden line fields (Oracle items not on a canvas) get no column
+    if s.model._meta.app_label == "hrm":
+        return render(request, "hrm/screen_form.html", {
+            "s": s, "form": form, "obj": obj, "blocks": blocks,
+            "panels": _hrm_sections(s, form), "icon": _screen_icon(s), "filled": _filled(s, obj),
+            "heading": (s.heading(obj) if s.heading else str(obj)) if obj else "",
+            "readonly": [(lbl, fn(obj) if obj else "") for lbl, fn in s.readonly],
+            "key_value": _show(getattr(obj, s.badge or s.key_field)) if (obj and (s.badge or s.key_field)) else "",
+            "badge_label": s.badge_label or s.key_label, "show_key": bool(s.key_field and not s.key_hidden),
+            "mcalc": [(k, v[0], v[1]) for k, v in s.calc.items()],
+            "fill_fields": list(s.fill.keys()),
+            "has_errors": bool(form.errors) or any(fs.total_error_count() for _, fs in sets),
+            "parent_value": parent_value, "parent_info": _parent_info(s, obj, parent_value)})
     if s.layout:
         return render(request, "sales/screen_modern.html", {
             "s": s, "form": form, "obj": obj, "blocks": _blocks(sets),
@@ -342,6 +367,21 @@ def screen_grid(request, key):
                 for r in s.required:
                     if f.cleaned_data.get(r) in (None, ""):
                         f.add_error(r, "Required"); ok = False
+        if ok:                                       # user rights per row (core/rights.py)
+            from core import rights
+            rk = f"screen:{s.key}"
+            for f in fs.forms:
+                if f.cleaned_data.get("DELETE") and f.instance.pk:
+                    act = "delete"
+                elif not f.instance.pk and S.row_has_data(f):
+                    act = "add"
+                elif f.instance.pk and f.has_changed():
+                    act = "edit"
+                else:
+                    continue
+                if not rights.allowed(request.user, rk, act):
+                    messages.error(request, f"You have no right to {act} rows on {s.title}."); ok = False
+                    break
         if ok and s.clean:                           # the form's own checks (duplicates ...)
             for e in s.clean(None, {"rows": fs}, None) or []:
                 messages.error(request, e); ok = False
@@ -382,12 +422,17 @@ def screen_grid(request, key):
     else:
         fs = None
     qs, used = _grid_queryset(s, request.GET)
+    if s.blank_open and request.GET.get("saved") and not used:
+        used = {"saved": "1"}                          # "Show saved" with no search value: all saved rows
+    blank = s.blank_open and not used               # entry screen: only empty rows until a search is made
+    if blank:
+        qs = qs.none()
     page = Paginator(qs, 50).get_page(request.GET.get("page"))
     if fs is None:
         fs = S.grid_formset(s, None, s.model.objects.filter(pk__in=[o.pk for o in page.object_list]).order_by(*(s.order or ["-pk"])))
     rows = [{"form": f, "ro": [fn(f.instance) if f.instance.pk else "" for _, fn in s.grid_readonly]} for f in fs.forms]
-    return render(request, "sales/screen_grid.html", {
-        "s": s, "fs": fs, "rows": rows, "page": page, "used": used,
+    return render(request, _tpl(s, "screen_grid.html"), {
+        "s": s, "fs": fs, "rows": rows, "page": page, "used": used, "blank": blank,
         "filters": [(n, l, k, request.GET.get(n, ""),
                      S.lov_choices(k[4:]) if k.startswith("lov:") else None) for n, l, _, k in s.grid_filters],
         "ro_labels": [l for l, _ in s.grid_readonly], "labels": [fs.empty_form[n].label for n in s.fields],
@@ -477,6 +522,56 @@ def _icon_for(name):
         if k in name:
             return icon
     return ""
+
+
+def _hrm_sections(s, form):
+    """HRM layout: master fields in panels.
+    s.sections items: (title, [fields]) or {"title", "fields" | "tabs": [(title, [fields])], "cols": 1|2, "side": bool}.
+    Fields not named go to a 'Details' panel. Each field: label on the left, input on the right (compact rows)."""
+    specs = [sec if isinstance(sec, dict) else {"title": sec[0], "fields": sec[1]} for sec in s.sections]
+    named = {f for sp in specs for f in (sp.get("fields") or []) + [x for _, fs in sp.get("tabs", []) for x in fs]}
+    rest = [f for f in s.fields if f not in named and f in form.fields]
+    if rest:
+        specs.append({"title": "Details" if specs else s.title, "fields": rest})
+
+    def items(names):
+        out = []
+        for n in names:
+            if n not in form.fields:
+                continue
+            bf = form[n]
+            w = bf.field.widget
+            wide = w.__class__.__name__ == "Textarea" or any(k in n for k in ("remark", "comment", "addr", "_add", "note", "descr"))
+            if w.__class__.__name__ == "Textarea":
+                w.attrs["rows"] = 2
+            out.append({"bf": bf, "wide": wide})
+        return out
+
+    panels = []
+    for i, sp in enumerate(specs):
+        pid = f"sec-{i + 1}"
+        if sp.get("tabs"):
+            tabs = [{"id": f"{pid}-{j + 1}", "title": tt, "fields": items(fs),
+                     "errors": any(form[n].errors for n in fs if n in form.fields)} for j, (tt, fs) in enumerate(sp["tabs"])]
+            tabs = [tb for tb in tabs if tb["fields"]]
+            if not tabs:
+                continue
+            panels.append({"id": pid, "title": sp["title"], "tabs": tabs, "cols": sp.get("cols", 2),
+                           "side": sp.get("side", False), "errors": any(tb["errors"] for tb in tabs)})
+        else:
+            fl = items(sp.get("fields") or [])
+            if fl:
+                panels.append({"id": pid, "title": sp["title"], "fields": fl, "cols": sp.get("cols", 1 if sp.get("side") else 2),
+                               "side": sp.get("side", False), "errors": any(f["bf"].errors for f in fl)})
+    return panels
+
+
+def _filled(s, obj):
+    """share of the master fields with a value (the 'profile completeness' bar)"""
+    if not obj or not s.fields:
+        return 0
+    n = sum(1 for f in s.fields if getattr(obj, s.model._meta.get_field(f).attname, None) not in (None, ""))
+    return round(100 * n / len(s.fields))
 
 
 def _modern_sections(s, form):

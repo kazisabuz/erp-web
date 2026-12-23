@@ -339,6 +339,15 @@ class HrmCompanyInfo(models.Model):
     ORACLE_SCHEMA = "HRM"
     name = models.CharField(max_length=200, blank=True, default="")
     address = models.CharField(max_length=200, blank=True, default="")
+    # web: the company list of the whole project (PI / L/C / Challan / D/O prints use these)
+    comp_sort = models.CharField(max_length=30, blank=True, default="")
+    phone = models.CharField(max_length=20, blank=True, default="")
+    fax = models.CharField(max_length=20, blank=True, default="")
+    email = models.CharField(max_length=100, blank=True, default="")
+    fac_addr = models.CharField(max_length=200, blank=True, default="")
+    fac_phone = models.CharField(max_length=20, blank=True, default="")
+    fac_email = models.CharField(max_length=200, blank=True, default="")
+    com_id = models.CharField(max_length=100, blank=True, default="")
 
     class Meta:
         db_table = "hrm_company_info"
@@ -1698,6 +1707,7 @@ class HrmEmployee(models.Model):
     week_day = models.CharField(max_length=10, blank=True, default="")
     inactive_date = models.DateField(null=True, blank=True)
     proximiry_card = models.CharField(max_length=12, blank=True, default="")
+    emp_display_id = models.CharField(max_length=30, null=True, blank=True, unique=True)   # web: e.g. IPDC-0001
 
     class Meta:
         db_table = "hrm_employee"
@@ -2396,3 +2406,73 @@ class HrmLeavePay(models.Model):
     class Meta:
         db_table = "hrm_leave_pay"
         verbose_name = "HRM Leave Pay"
+
+
+# --------------------------------------------------------------------------- web-only tables (no Oracle table)
+
+class HrmUserEmployee(models.Model):
+    """which employee a site user is (for Leave Application / Approval). Without a row the user's
+    username is tried as the employee's card no (BARCODE_NO)."""
+    user = models.OneToOneField("auth.User", on_delete=models.CASCADE, related_name="hrm_link")
+    emp_id = models.BigIntegerField(unique=True)
+
+    class Meta:
+        db_table = "hrm_user_employee"
+        verbose_name = "HRM User - Employee"
+
+    def __str__(self):
+        return f"{self.user} = {self.emp_id}"
+
+
+class HrmLeaveApplication(models.Model):
+    """an employee's leave request. Flow: W (reliever approves) -> P (supervisor approves) -> A (approved:
+    a LEAVE_REGISTER row is made, lv_sl_no) | J (rejected) | C (cancelled by the employee)."""
+    STATUS = [("W", "Waiting for reliever"), ("P", "Waiting for approval"), ("A", "Approved"),
+              ("J", "Rejected"), ("C", "Cancelled")]
+    emp_id = models.BigIntegerField(db_index=True)
+    fiscal_year_id = models.BigIntegerField(null=True, blank=True)
+    lv_rule_id = models.BigIntegerField()
+    leave_start_date = models.DateField()
+    leave_end_date = models.DateField()
+    days = models.DecimalField(max_digits=6, decimal_places=1, default=0)
+    reason = models.CharField(max_length=500, blank=True, default="")
+    leave_address = models.CharField(max_length=150, blank=True, default="")
+    leave_contract_no = models.CharField(max_length=20, blank=True, default="")
+    attachment = models.BinaryField(null=True, blank=True)
+    attachment_name = models.CharField(max_length=150, blank=True, default="")
+    attachment_type = models.CharField(max_length=100, blank=True, default="")
+    reliever_emp_id = models.BigIntegerField(null=True, blank=True)
+    approver_emp_id = models.BigIntegerField(null=True, blank=True)
+    status = models.CharField(max_length=1, choices=STATUS, default="P", db_index=True)
+    applied_on = models.DateTimeField(auto_now_add=True)
+    applied_by = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    reliever_on = models.DateTimeField(null=True, blank=True)
+    reliever_note = models.CharField(max_length=200, blank=True, default="")
+    decided_on = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    decision_note = models.CharField(max_length=200, blank=True, default="")
+    lv_sl_no = models.BigIntegerField(null=True, blank=True)        # the LEAVE_REGISTER row made on approval
+
+    class Meta:
+        db_table = "hrm_leave_application"
+        verbose_name = "HRM Leave Application"
+        ordering = ["-applied_on"]
+
+
+class HrmSetting(models.Model):
+    """HRM settings (key -> value), e.g. the Employee ID format: EMP_ID_PREFIX = 'IPDC-', EMP_ID_DIGITS = '4'"""
+    key = models.CharField(max_length=50, unique=True)
+    value = models.CharField(max_length=200, blank=True, default="")
+    note = models.CharField(max_length=200, blank=True, default="")
+
+    class Meta:
+        db_table = "hrm_setting"
+        verbose_name = "HRM Setting"
+
+    def __str__(self):
+        return f"{self.key} = {self.value}"
+
+
+# audit columns (created_on, created_by, ip_address) on every model above - see core/audit.py
+from core.audit import add_audit_fields  # noqa: E402
+add_audit_fields(__name__)

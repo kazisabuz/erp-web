@@ -1,5 +1,7 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.decorators import login_required
+
+from core.rights import perm_or_right
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import JsonResponse
@@ -79,7 +81,7 @@ def pi_revise(request, pk):
 
 
 @login_required
-@permission_required("core.delete_pimaster", raise_exception=True)
+@perm_or_right("core.delete_pimaster")          # role right Delete when rights checking is on
 @require_POST
 def pi_delete(request, pk):
     pi = get_object_or_404(PiMaster, pk=pk)

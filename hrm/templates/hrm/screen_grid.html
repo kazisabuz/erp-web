@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block extra_css %}{% include "sales/_forms_css.html" %}{% include "sales/_modern_css.html" %}{% include "hrm/_hrm_css.html" %}{% endblock %}
+{% block content %}
+<div class="hx">
+  <header class="hx-head">
+    <div class="hx-ttl">
+      <div class="hx-crumb">{{ s.group|default:"HRM" }} &rsaquo; {{ s.title }}</div>
+      <h1 class="hx-title">{{ s.title }}
+        {% if blank %}{% if s.grid_extra %}<span class="hx-pill new">New entry</span>{% endif %}{% else %}<span class="hx-pill">{{ page.paginator.count }} record{{ page.paginator.count|pluralize }}</span>{% endif %}
+      </h1>
+    </div>
+    <div class="hx-actions">
+      {% if s.grid_extra %}<button type="button" class="btn btn-light add-row" data-prefix="rows"><i class="fas fa-plus mr-2"></i>Add row</button>{% endif %}
+      <button type="submit" form="screen-form" class="btn btn-primary"><i class="fas fa-check mr-2"></i>Save<kbd>F10</kbd></button>
+    </div>
+  </header>
+
+  <div class="hx-wrap" style="display:flex;flex-direction:column;gap:1rem">
+    {% if s.grid_filters %}
+    <section class="hx-card">
+      <form method="get" class="hx-filter" aria-label="Search">
+        {% for name, label, kind, value, options in filters %}
+          {% if options %}
+            <div class="hx-f"><label for="flt-{{ name }}">{{ label }}</label>
+              <select name="{{ name }}" id="flt-{{ name }}" class="custom-select" data-lov="1">
+                {% for v, t in options %}<option value="{{ v }}"{% if v|stringformat:"s" == value %} selected{% endif %}>{% if v %}{{ t }}{% else %}All{% endif %}</option>{% endfor %}
+              </select></div>
+          {% elif kind == 'date' %}
+            <div class="hx-f date"><label for="flt-{{ name }}">{{ label }}</label><input type="date" name="{{ name }}" id="flt-{{ name }}" value="{{ value }}" class="form-control"></div>
+          {% else %}
+            <div class="hx-f"><label for="flt-{{ name }}">{{ label }}</label><input type="search" name="{{ name }}" id="flt-{{ name }}" value="{{ value }}" class="form-control" placeholder="Type to search"></div>
+          {% endif %}
+        {% endfor %}
+        {% if s.blank_open %}<input type="hidden" name="saved" value="1">{% endif %}
+        <button class="btn btn-soft"><i class="fas fa-search mr-2"></i>Show saved</button>
+        {% if used %}<a href="{% url 'sales:screen_grid' s.key %}" class="btn btn-link">New entry</a>{% endif %}
+        {% if s.note %}<span class="hx-note"><i class="fas fa-info-circle mr-1"></i>{{ s.note|capfirst }}</span>{% endif %}
+      </form>
+    </section>
+    {% elif s.blank_open %}
+    <section class="hx-card"><div class="hx-filter">
+      {% if blank %}<a href="?saved=1" class="btn btn-soft"><i class="fas fa-list mr-2"></i>Show saved</a>
+      {% else %}<a href="{% url 'sales:screen_grid' s.key %}" class="btn btn-soft"><i class="fas fa-pen mr-2"></i>New entry</a>{% endif %}
+      {% if s.note %}<span class="hx-note"><i class="fas fa-info-circle mr-1"></i>{{ s.note|capfirst }}</span>{% endif %}
+    </div></section>
+    {% endif %}
+
+    <section class="hx-card" style="overflow:hidden">
+      <form method="post" id="screen-form" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="_query" value="{{ query }}">
+        {{ fs.management_form }}
+        {% if fs.non_form_errors %}<div class="hx-alert m-3">{{ fs.non_form_errors }}</div>{% endif %}
+        {% if blank and s.grid_extra %}<div class="hx-info"><i class="fas fa-pen mr-1"></i> Enter new rows below. Saved records are not shown here{% if s.grid_filters %}: use <b>Show saved</b> above to find and change them{% endif %}.</div>{% endif %}
+        {% if rows or not blank %}
+        <div class="table-responsive">
+          <table class="table hx-table s-table" id="blk-rows">
+            <thead><tr><th class="num"><span class="sr-only">Row</span></th>{% if not blank %}{% for l in ro_labels %}<th>{{ l }}</th>{% endfor %}{% endif %}{% for l in labels %}<th>{{ l }}</th>{% endfor %}{% if s.grid_extra %}<th style="width:56px"><span class="sr-only">Delete</span></th>{% endif %}</tr></thead>
+            <tbody>
+            {% for r in rows %}
+              <tr class="s-row{% if not r.form.instance.pk %} new-row{% endif %}{% if r.form.errors %} row-err{% endif %}">
+                <td class="num">{% if r.form.instance.pk %}{{ forloop.counter }}{% else %}<i class="fas fa-plus" title="New row"></i>{% endif %}</td>
+                {% if not blank %}{% for v in r.ro %}<td class="ro">{% if forloop.first and v %}<b>{{ v }}</b>{% else %}{{ v|default_if_none:"" }}{% endif %}</td>{% endfor %}{% endif %}
+                {% for fld in r.form.visible_fields %}{% if fld.name != "DELETE" %}<td>{% if forloop.first %}{% for h in r.form.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ fld }}{% for e in fld.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</td>{% endif %}{% endfor %}
+                {% if s.grid_extra %}<td class="text-center mf-del">{% if r.form.instance.pk %}{{ r.form.DELETE }}<label for="{{ r.form.DELETE.id_for_label }}" title="Delete when saved"><i class="fas fa-trash-alt"></i></label>{% endif %}</td>{% endif %}
+              </tr>
+            {% empty %}
+              <tr><td colspan="30" class="hx-empty"><i class="fas fa-inbox"></i>No records for this search.</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+          <div class="hx-empty"><i class="fas fa-search"></i>Choose what to load in the search above and press <b>Show saved</b>.</div>
+        {% endif %}
+        <div class="hx-foot">
+          <span>{% if blank %}{% if s.grid_extra %}A number is given to each new row when you save.{% endif %}{% else %}Showing {{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}{% endif %}</span>
+          {% if s.grid_extra %}<button type="button" class="btn btn-light btn-sm add-row" data-prefix="rows"><i class="fas fa-plus mr-1"></i> Add row</button>{% endif %}
+          {% if page.paginator.num_pages > 1 %}
+          <div class="hx-pages">
+            {% if page.has_previous %}<a href="?{{ keep }}&amp;page={{ page.previous_page_number }}">‹ Prev</a>{% endif %}
+            <span class="cur">{{ page.number }}</span><span>of {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}<a href="?{{ keep }}&amp;page={{ page.next_page_number }}">Next ›</a>{% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+{% if s.grid_extra %}<template id="tpl-rows"><tr class="s-row new-row">
+  <td class="num"><i class="fas fa-plus" title="New row"></i></td>{% if not blank %}{% for l in ro_labels %}<td></td>{% endfor %}{% endif %}
+  {% for fld in fs.empty_form.visible_fields %}{% if fld.name != "DELETE" %}<td>{% if forloop.first %}{% for h in fs.empty_form.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ fld }}</td>{% endif %}{% endfor %}
+  <td></td></tr></template>{% endif %}
+{% endblock %}
+{% block scripts %}{% with fill_fields=None %}{% include "sales/_screen_js.html" %}{% endwith %}
+<script>$(function () { $('.hx-head .add-row').on('click', function () { $('#screen-form .add-row').first().trigger('click'); }); });</script>
+{% endblock %}

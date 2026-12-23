@@ -578,3 +578,8 @@ class SpGetDtl(models.Model):
 # ====================================================================================================
 # Shared
 # ====================================================================================================
+
+
+# audit columns (created_on, created_by, ip_address) on every model above - see core/audit.py
+from core.audit import add_audit_fields  # noqa: E402
+add_audit_fields(__name__)

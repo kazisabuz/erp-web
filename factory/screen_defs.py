@@ -11,6 +11,7 @@ Not ported: posting to the accounts tables TRAN_MST/TRAN_DTL (the Accounts modul
 from decimal import Decimal
 
 from core.models import EmpInfo
+from hrm.models import HrmDept
 from sales import screens as S
 from sales.screens import Child, Screen, dec, next_number, register
 
@@ -56,9 +57,10 @@ S.LOVS.update({
                             lambda o: f"{o.unit_name} = {o.convert_qty or ''} {o.convert_unit}"),
     "st_location": lambda: _lov(F.StLocation.objects.order_by("loc_name"), "st_location_id", "loc_name"),
     "st_supplier": lambda: _lov(F.StSupplier.objects.order_by("supp_name"), "st_supplier_id", "supp_name"),
-    "fac_dept": lambda: _lov(F.Dept.objects.order_by("dept_name"), "dept_id", "dept_name"),
+    # department and employee: HRM (Employee Information / HRM > Setup > Department)
+    "fac_dept": lambda: _lov(HrmDept.objects.order_by("dname"), "dept_no", "dname"),
     "fac_shift": lambda: _lov(F.FacShift.objects.order_by("shift_name"), "shift_id", "shift_name"),
-    "fac_emp": lambda: _lov(EmpInfo.objects.order_by("e_name"), "emp_id", "e_name"),
+    "fac_emp": lambda: S._lov_employee(),
 })
 
 

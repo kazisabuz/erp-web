@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Leave Application{% endblock %}
+{% block extra_css %}{% include "sales/_modern_css.html" %}{% include "hrm/_hrm_css.html" %}{% endblock %}
+{% block content %}
+<div class="hx">
+  {% include "hrm/_leave_nav.html" with title="Leave Application" %}
+
+  <div class="hx-body">
+    <section class="hx-panel" style="flex:999 1 560px;min-width:0">
+      <form method="post" enctype="multipart/form-data" class="hx-pb" id="leave-form" novalidate
+            onsubmit="var b=document.getElementById('apply-btn');b.disabled=true;b.textContent='Applying …'">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="hx-alert mb-2">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+        <div class="hx-lrs c1 hx-leave">
+          {% if hr %}
+          <div class="hx-lr{% if form.emp_id.errors %} err{% endif %}"><label for="{{ form.emp_id.id_for_label }}">Employee<span class="req">*</span></label>
+            <div class="v" style="max-width:420px">{{ form.emp_id }}{% for e in form.emp_id.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div></div>
+          {% else %}
+          <div class="hx-lr"><label>Employee</label><div class="v"><b>{{ emp_name|default:"–" }}</b></div></div>
+          {% endif %}
+
+          <div class="hx-lr"><label for="{{ form.fiscal_year_id.id_for_label }}">Leave Year<span class="req">*</span></label>
+            <div class="v hx-inline"><span style="width:140px">{{ form.fiscal_year_id }}</span>
+              <span class="hx-muted">Leave Period : <b id="period">{{ period }}</b></span></div></div>
+
+          <div class="hx-lr{% if form.lv_rule_id.errors %} err{% endif %}"><label for="{{ form.lv_rule_id.id_for_label }}">Leave Type<span class="req">*</span></label>
+            <div class="v" style="max-width:300px">{{ form.lv_rule_id }}{% for e in form.lv_rule_id.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div></div>
+
+          <div class="hx-lr{% if form.leave_start_date.errors or form.leave_end_date.errors %} err{% endif %}"><label for="{{ form.leave_start_date.id_for_label }}">From Date<span class="req">*</span></label>
+            <div class="v">
+              <div class="hx-inline">
+                <span style="width:160px">{{ form.leave_start_date }}</span>
+                <label for="{{ form.leave_end_date.id_for_label }}" class="hx-il">To Date</label>
+                <span style="width:160px">{{ form.leave_end_date }}</span>
+                <span class="hx-muted" id="days-out"></span>
+              </div>
+              <div class="hx-inline mt-1">
+                <div class="custom-control custom-checkbox">{{ form.auto_end }}<label class="custom-control-label" for="{{ form.auto_end.id_for_label }}">Auto Calculate End Date</label></div>
+                <span id="days-box" style="width:150px;display:none">{{ form.days }}</span>
+              </div>
+              {% for e in form.leave_start_date.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+              {% for e in form.leave_end_date.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+              {% for e in form.days.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            </div></div>
+
+          <div class="hx-lr{% if form.attachment.errors %} err{% endif %}"><label for="{{ form.attachment.id_for_label }}">Attachment</label>
+            <div class="v">{{ form.attachment }}<div class="hx-muted">PDF or picture, up to 5 MB (e.g. medical certificate)</div>{% for e in form.attachment.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div></div>
+
+          {% for f in form %}{% if f.name == "reason" or f.name == "leave_address" or f.name == "leave_contract_no" %}
+          <div class="hx-lr{% if f.errors %} err{% endif %}"><label for="{{ f.id_for_label }}">{{ f.label }}{% if f.field.required %}<span class="req">*</span>{% endif %}</label>
+            <div class="v" style="max-width:640px">{{ f }}{% for e in f.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div></div>
+          {% endif %}{% endfor %}
+
+          <div class="hx-lr{% if form.reliever_emp_id.errors %} err{% endif %}"><label for="{{ form.reliever_emp_id.id_for_label }}">Reliever</label>
+            <div class="v" style="max-width:420px">{{ form.reliever_emp_id }}<div class="hx-muted">The colleague who does your work while you are on leave (optional)</div></div></div>
+
+          <div class="hx-lr"><label>Approver</label>
+            <div class="v"><b id="approver">{{ approver|default:"HR (no Reports To on the employee)" }}</b>
+              <div class="hx-muted" id="reliever-first" style="display:none">Your reliever should approve first.</div></div></div>
+        </div>
+        <div class="hx-inline mt-3" style="padding-left:calc(min(38%, 200px) + .5rem)">
+          <button type="submit" id="apply-btn" class="btn btn-primary"{% if not me and not hr %} disabled{% endif %}>Apply</button>
+          <a href="{% url 'hrm:leave_apply' %}" class="btn btn-light">Reset</a>
+        </div>
+      </form>
+    </section>
+
+    <aside class="hx-panel" style="flex:1 1 420px;max-width:640px">
+      <div class="hx-ph"><h2>Leave Balance</h2></div>
+      <div class="table-responsive">
+        <table class="table hx-table">
+          <thead><tr><th>Leave Type</th><th class="text-right">Entitlement</th><th class="text-right">Balance</th><th class="text-right">Utilized</th><th class="text-right">Pending Approval</th></tr></thead>
+          <tbody id="balance">
+            {% for b in balance %}
+            <tr><td>{{ b.name }}</td><td class="text-right">{{ b.ent }}</td><td class="text-right"><b>{{ b.balance }}</b></td><td class="text-right">{{ b.used }}</td><td class="text-right">{{ b.pending }}</td></tr>
+            {% empty %}
+            <tr><td colspan="5" class="hx-empty" style="padding:1.25rem">No leave rules for this year.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+$(function () {
+  var f = $('#leave-form');
+  var start = $('#id_leave_start_date'), end = $('#id_leave_end_date'), auto = $('#id_auto_end'), days = $('#id_days');
+  function iso(d) { return d.toISOString().slice(0, 10); }
+  function showDays() {
+    var s = start.val(), e = end.val();
+    if (s && e && e >= s) { var n = Math.round((new Date(e) - new Date(s)) / 864e5) + 1; $('#days-out').text(n + ' day' + (n > 1 ? 's' : '')); }
+    else $('#days-out').text('');
+  }
+  function autoEnd() {
+    var on = auto.is(':checked');
+    $('#days-box').toggle(on); end.prop('readonly', on).toggleClass('display-field', on);
+    if (on && start.val() && parseInt(days.val(), 10) > 0) {
+      var d = new Date(start.val()); d.setDate(d.getDate() + parseInt(days.val(), 10) - 1); end.val(iso(d));
+    }
+    showDays();
+  }
+  start.add(end).add(days).on('change input', autoEnd); auto.on('change', autoEnd); autoEnd();
+
+  function esc(t) { return $('<div>').text(t == null ? '' : String(t)).html(); }
+  function reload() {
+    $.getJSON("{% url 'hrm:leave_info' %}", { fy: $('#id_fiscal_year_id').val(), emp: $('#id_emp_id').val() || '' }, function (d) {
+      $('#period').text(d.period || '');
+      $('#approver').text(d.approver || 'HR (no Reports To on the employee)');
+      var rows = (d.balance || []).map(function (b) {
+        return '<tr><td>' + esc(b.name) + '</td><td class="text-right">' + esc(b.ent) + '</td><td class="text-right"><b>' + esc(b.balance) +
+               '</b></td><td class="text-right">' + esc(b.used) + '</td><td class="text-right">' + esc(b.pending) + '</td></tr>';
+      });
+      $('#balance').html(rows.length ? rows.join('') : '<tr><td colspan="5" class="hx-empty" style="padding:1.25rem">No leave rules for this year.</td></tr>');
+      {% if hr %}if (d.address !== undefined && !$('#id_leave_address').val()) $('#id_leave_address').val(d.address);
+      if (d.phone !== undefined && !$('#id_leave_contract_no').val()) $('#id_leave_contract_no').val(d.phone);{% endif %}
+    });
+  }
+  $('#id_fiscal_year_id').on('change', reload);
+  $('#id_emp_id').on('change', reload);
+  $('#id_reliever_emp_id').on('change', function () { $('#reliever-first').toggle(!!$(this).val()); }).trigger('change');
+});
+</script>
+{% endblock %}

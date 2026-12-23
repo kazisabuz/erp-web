@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block extra_css %}{% include "sales/_modern_css.html" %}{% include "hrm/_hrm_css.html" %}{% endblock %}
+{% block content %}
+<div class="hx">
+  {% include "hrm/_leave_nav.html" %}
+
+  {% if mode == "my" and hr %}
+  <section class="hx-card mb-2">
+    <form method="get" class="hx-filter">
+      <div class="hx-f"><label for="emp">Employee</label>
+        <select name="emp" id="emp" class="custom-select" data-lov="1">{% for v, t in emps %}<option value="{{ v }}"{% if v|stringformat:"s" == emp_filter %} selected{% endif %}>{% if v %}{{ t }}{% else %}My applications{% endif %}</option>{% endfor %}</select></div>
+      <button class="btn btn-soft">Show</button>
+      <a href="?all=1" class="btn btn-link">All employees</a>
+    </form>
+  </section>
+  {% endif %}
+
+  <section class="hx-panel">
+    <div class="hx-ph"><h2>{% if mode == "approve" %}Waiting for your approval{% if hr %} (HR: all waiting applications){% endif %}{% else %}Applications{% endif %}</h2></div>
+    <div class="table-responsive">
+      <table class="table hx-table">
+        <thead><tr>
+          {% if mode == "approve" or hr %}<th>Employee</th>{% endif %}
+          <th>Leave Type</th><th>From</th><th>To</th><th class="text-right">Days</th>{% if mode == "approve" %}<th class="text-right">Balance</th>{% endif %}
+          <th>Reason</th><th>Reliever</th><th>Approver</th><th>Status</th><th>Applied</th><th><span class="sr-only">Action</span></th>
+        </tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr>
+            {% if mode == "approve" or hr %}<td class="ro">{{ r.emp }}</td>{% endif %}
+            <td>{{ r.type }}</td><td class="ro">{{ r.a.leave_start_date|date:"d-m-Y" }}</td><td class="ro">{{ r.a.leave_end_date|date:"d-m-Y" }}</td>
+            <td class="text-right">{{ r.a.days|floatformat:"-1" }}</td>{% if mode == "approve" %}<td class="text-right"><b>{{ r.balance }}</b></td>{% endif %}
+            <td style="min-width:180px">{{ r.a.reason }}{% if r.a.attachment_name %}<br><a href="{% url 'hrm:leave_attachment' r.a.pk %}" target="_blank" rel="noopener"><i class="fas fa-paperclip mr-1"></i>{{ r.a.attachment_name }}</a>{% endif %}
+              {% if r.a.reliever_note %}<div class="hx-muted">Reliever: {{ r.a.reliever_note }}</div>{% endif %}
+              {% if r.a.decision_note %}<div class="hx-muted">Approver: {{ r.a.decision_note }}</div>{% endif %}</td>
+            <td>{{ r.reliever|default:"–" }}</td><td>{{ r.approver }}</td>
+            <td class="ro"><span class="hx-pill {{ r.css }}">{{ r.status }}</span>{% if r.a.lv_sl_no %}<div class="hx-muted">Register No {{ r.a.lv_sl_no }}</div>{% endif %}</td>
+            <td class="ro">{{ r.a.applied_on|date:"d-m-Y H:i" }}</td>
+            <td class="ro">
+              {% if mode == "approve" %}
+                <form method="post" class="hx-inline" style="flex-wrap:nowrap">{% csrf_token %}
+                  <input type="hidden" name="id" value="{{ r.a.pk }}">
+                  <input name="note" class="form-control" placeholder="Note (optional)" maxlength="200" style="width:160px" aria-label="Note">
+                  <button name="do" value="approve" class="btn btn-primary btn-sm">{% if r.a.status == "W" %}Approve as reliever{% else %}Approve{% endif %}</button>
+                  <button name="do" value="reject" class="btn btn-light btn-sm text-danger" onclick="return confirm('Reject this leave application?')">Reject</button>
+                </form>
+              {% elif r.a.status == "W" or r.a.status == "P" %}
+                <form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ r.a.pk }}">
+                  <button class="btn btn-light btn-sm text-danger" onclick="return confirm('Cancel this leave application?')">Cancel</button></form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="13" class="hx-empty"><i class="fas fa-inbox"></i>{% if mode == "approve" %}Nothing is waiting for your approval.{% else %}No leave applications.{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page and page.paginator.num_pages > 1 %}
+    <div class="hx-foot"><span>{{ page.paginator.count }} applications</span>
+      <div class="hx-pages">
+        {% if page.has_previous %}<a href="?emp={{ emp_filter }}&amp;all={{ all }}&amp;page={{ page.previous_page_number }}">‹ Prev</a>{% endif %}
+        <span class="cur">{{ page.number }}</span><span>of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?emp={{ emp_filter }}&amp;all={{ all }}&amp;page={{ page.next_page_number }}">Next ›</a>{% endif %}
+      </div></div>
+    {% endif %}
+  </section>
+
+  {% if mode == "approve" and done %}
+  <section class="hx-panel mt-3">
+    <div class="hx-ph"><h2>Recently decided by you</h2></div>
+    <div class="table-responsive"><table class="table hx-table">
+      <thead><tr><th>Employee</th><th>Leave Type</th><th>From</th><th>To</th><th class="text-right">Days</th><th>Status</th><th>Decided</th><th>Note</th></tr></thead>
+      <tbody>{% for r in done %}<tr><td>{{ r.emp }}</td><td>{{ r.type }}</td><td>{{ r.a.leave_start_date|date:"d-m-Y" }}</td><td>{{ r.a.leave_end_date|date:"d-m-Y" }}</td>
+        <td class="text-right">{{ r.a.days|floatformat:"-1" }}</td><td><span class="hx-pill {{ r.css }}">{{ r.status }}</span></td><td>{{ r.a.decided_on|date:"d-m-Y H:i" }}</td><td>{{ r.a.decision_note }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

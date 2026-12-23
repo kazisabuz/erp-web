@@ -48,10 +48,15 @@ INPUT_SCREEN = [
 # group first, then the items of the group. Master forms are ONLY here (not in the module menus);
 # count, supplier, bank, buyer, party and cotton group are one list each (masterdata/models.py).
 MASTER_DATA_SECTIONS = [
-    ("1. Company & Employee", "fas fa-building", [
-        ("1.1 Company", "url:sales:screen_list|company", "company_info.fmx"),
-        ("1.2 Employee (Head Office)", "url:sales:screen_grid|employee", "EMPLOYEE_INFO.fmx"),
-        ("1.3 Employee (Factory / Store)", "url:sales:screen_grid|sp_user", "sp_user_info.fmx"),
+    # company, employee, department, section, designation, unit: one list each, kept in HRM
+    ("1. Company & Employee (HRM)", "fas fa-building", [
+        ("1.1 Company", "url:sales:screen_grid|hrm_company", "COMPANY.fmx"),
+        ("1.2 Employee Information", "url:sales:screen_list|hrm_employee", "EMPLOYEE.fmx"),
+        ("1.3 Employee ID Setting", "url:hrm:employee_id_setting", ""),
+        ("1.4 Department", "url:sales:screen_grid|hrm_dept", "DEPT.fmx"),
+        ("1.5 Section", "url:sales:screen_grid|hrm_section", "SECTION.fmx"),
+        ("1.6 Designation", "url:sales:screen_grid|hrm_desig", "DESIG.fmx"),
+        ("1.7 Unit", "url:sales:screen_grid|hrm_unit", "UNIT.fmx"),
     ]),
     ("2. Bank Information", "fas fa-university", [
         ("2.1 Bank Type", "url:sales:screen_grid|bank_type", "BANK_INFO.fmx"),
@@ -435,6 +440,7 @@ HRM = [
         ("Holiday Setup", "url:sales:screen_grid|hrm_holiday", "HOLIDAY.fmx"),
         ("Increment Type", "url:sales:screen_grid|hrm_incr_type", "INCREMENT_TYPE.fmx"),
         ("Leave Type", "url:sales:screen_grid|hrm_leave_type", "LEAVE_TYPE.fmx"),
+        ("User - Employee", "url:sales:screen_grid|hrm_user_employee", ""),
         ("Religion", "url:sales:screen_grid|hrm_religion", "RELIGION.fmx"),
         ("Section", "url:sales:screen_grid|hrm_section", "SECTION.fmx"),
         ("Line", "url:sales:screen_grid|hrm_line", "LINE.fmx"),
@@ -475,6 +481,14 @@ HRM = [
     ], ""),
     ('Employee', [
         ('Employee Information', 'url:sales:screen_list|hrm_employee', 'EMPLOYEE.fmx'),
+        ('Employee ID Setting', 'url:hrm:employee_id_setting', ''),
+    ], ""),
+    ('Leave', [
+        ('Leave Application', 'url:hrm:leave_apply', ''),
+        ('Leave History and Cancellation', 'url:hrm:leave_my', ''),
+        ('Leave Approval', 'url:hrm:leave_approvals', ''),
+        ('Leave Register (HR)', 'url:sales:screen_grid|hrm_leave_register', 'LEAVE_REGISTER.fmx'),
+        ('Leave Entry (old HR)', 'url:sales:screen_grid|hrm_leave', 'leave_entry_information.fmx'),
     ], ""),
     ('Payroll', [
         ('Daily Attendance', 'url:sales:screen_grid|hrm_daily_attendance', 'DAILY_ATTENDANCE.fmx'),
@@ -493,7 +507,6 @@ HRM = [
         ('Production Bonus', 'url:sales:screen_grid|hrm_prod_bonus', 'PROD_BONUS.fmx'),
         ('Bonus Process', 'url:hrm:bonus_process', 'BONUS.fmx'),
         ('Bonus', 'url:sales:screen_grid|hrm_bonus_sheet', 'BONUS.fmx'),
-        ('Leave Register', 'url:sales:screen_grid|hrm_leave_register', 'LEAVE_REGISTER.fmx'),
         ('Separation (Delete Sheet)', 'url:sales:screen_grid|hrm_delete_sheet', 'DELETE_SHEET.fmx'),
         ('Item Given to Employee', 'url:sales:screen_grid|hrm_item_detail', 'ITEM_DETAIL.fmx'),
     ], ""),
@@ -546,7 +559,6 @@ HRM = [
     ('HR - Attendance, Leave & Payments', [
         ('Card Punch (HR)', 'url:sales:screen_grid|hrm_attendance', 'daily_attendence.fmx'),
         ('Employee Card Assign', 'url:sales:screen_grid|hrm_card_assign', 'Emp_Card_Assigned.fmx'),
-        ('Leave Entry (HR)', 'url:sales:screen_grid|hrm_leave', 'leave_entry_information.fmx'),
         ('Monthly Calendar', 'url:sales:screen_list|hrm_month_calendar', 'Month_Calander.fmx'),
         ('Yearly Holiday', 'url:sales:screen_list|hrm_yearly_holiday', 'Yearly_holyday.fmx'),
         ('Advance', 'url:sales:screen_grid|hrm_advance', 'ADVANCE_INFORMATION.fmx'),
@@ -568,6 +580,14 @@ MENU = [
 # shown under the existing "Administration" header of the side menu (templates/base.html), above Users & Access
 ADMINISTRATION = [
     ("Master Data", "fas fa-database", MASTER_DATA),
+    ("Users", "fas fa-user-shield", [
+        ("Users (by Employee)", "url:hrm:users", ""),
+        ("New User from Employee", "url:hrm:user_new", ""),
+        ("Roles & Rights", "url:rights_roles", ""),
+    ]),
+    ("Settings", "fas fa-cog", [
+        ("Login Page", "url:login_setting", ""),
+    ]),
 ]
 
 
@@ -593,13 +613,26 @@ def build(items):
             out.append({"label": label, "children": build(target)})
         else:
             url, soon = _resolve(target, label, oracle)
-            out.append({"label": label, "url": url, "soon": soon, "oracle": oracle})
+            from core.rights import key_for_target
+            out.append({"label": label, "url": url, "soon": soon, "oracle": oracle, "key": key_for_target(target)})
     return out
 
 
+_CACHE = {}
+
+
+def _cached(name, sections):
+    """the menu is the same for every page: built once (URLs, right keys), a fresh copy per request
+    (the copy gets the 'you are here' marks)"""
+    import copy
+    if name not in _CACHE:
+        _CACHE[name] = [{"label": label, "icon": icon, "children": build(items)} for label, icon, items in sections]
+    return copy.deepcopy(_CACHE[name])
+
+
 def menu_tree():
-    return [{"label": label, "icon": icon, "children": build(items)} for label, icon, items in MENU]
+    return _cached("menu", MENU)
 
 
 def admin_menu_tree():
-    return [{"label": label, "icon": icon, "children": build(items)} for label, icon, items in ADMINISTRATION]
+    return _cached("admin", ADMINISTRATION)

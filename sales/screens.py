@@ -43,9 +43,16 @@ def _lov_count():
             for c in YarnCount.objects.order_by("count_name")]
 
 
+def _hrm_employees():
+    """employees of the whole project = HRM Employee Information (active ones)"""
+    from hrm.models import HrmEmployee
+    return HrmEmployee.objects.filter(active="Y").order_by("ename").values_list("emp_id", "ename", "emp_display_id", "barcode_no")
+
+
 def _lov_employee():
-    from core.models import Employee
-    return [(e.emp_code, f"{e.emp_name.strip()} ({e.emp_code})") for e in Employee.objects.order_by("emp_name")]
+    """Name (Employee ID)"""
+    from hrm.empid import label_values
+    return [(str(i), label_values(n, d, b, i)) for i, n, d, b in _hrm_employees()]
 
 
 def _lov_count_group():
@@ -65,8 +72,7 @@ def _lov_bank_type():
 
 
 def _lov_employee_name():
-    from core.models import Employee
-    names = sorted({(n or "").strip() for n in Employee.objects.values_list("emp_name", flat=True)} - {""})
+    names = sorted({(n or "").strip() for _, n, _, _ in _hrm_employees()} - {""})
     return [(n, n) for n in names]
 
 
@@ -224,6 +230,8 @@ class Screen:
     base_filter: dict = field(default_factory=dict)  # rows of this screen only (e.g. {"tran_type": "RC"}); set on insert
     list_q: Any = None                               # extra condition (a Q) for the records this screen works on
     app: str = "sales"                               # breadcrumb module ("factory" screens show under Factory Module)
+    sections: list = field(default_factory=list)     # [(title, [fields])]: master fields in cards (HRM layout)
+    blank_open: bool = False                         # entry screen: opens empty; saved records only by Find / search
 
     def queryset(self):
         qs = self.model.objects.filter(**self.base_filter) if self.base_filter else self.model.objects.all()
@@ -237,8 +245,19 @@ class Screen:
 REGISTRY = {}
 
 
+AUDIT_FIELDS = ("created_on", "created_by", "ip_address")      # core/audit.py: filled on save, never on a form
+
+
+def _no_audit(names):
+    return [n for n in names if not (isinstance(n, str) and n in AUDIT_FIELDS)]
+
+
 def register(*screens):
     for s in screens:
+        # a screen never shows the audit columns as input fields (they are not editable)
+        s.fields, s.group_fields, s.required = _no_audit(s.fields), _no_audit(s.group_fields), _no_audit(s.required)
+        for c in s.children:
+            c.fields, c.required = _no_audit(c.fields), _no_audit(c.required)
         REGISTRY[s.key] = s
     return screens
 

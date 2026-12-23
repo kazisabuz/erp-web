@@ -1,38 +1,49 @@
 {% extends "base.html" %}
 {% block title %}{{ title }}{% endblock %}
-{% block extra_css %}{% include "sales/_forms_css.html" %}{% include "sales/_modern_css.html" %}{% endblock %}
+{% block extra_css %}{% include "sales/_modern_css.html" %}{% include "hrm/_hrm_css.html" %}{% endblock %}
 {% block content %}
-<div class="mf">
-  <div class="mf-head">
-    <div class="mf-tile"><i class="{{ icon }}"></i></div>
-    <div>
-      <div class="mf-crumb">HRM</div>
-      <h1 class="mf-title">{{ title }}</h1>
+<div class="hx">
+  <header class="hx-head">
+    <div class="hx-ttl">
+      <div class="hx-crumb">HRM &rsaquo; {{ title }}</div>
+      <h1 class="hx-title">{{ title }}</h1>
     </div>
-  </div>
-  <div class="mf-card p-3">
-    <form method="post" enctype="multipart/form-data" onsubmit="this.querySelector('button[type=submit]').disabled=true">
-      {% csrf_token %}
-      <div class="form-row">
-        {% for f in fields %}
-        <div class="form-group col-md-4">
-          <label class="small text-muted">{{ f.label }}{% if f.required %} *{% endif %}</label>
-          {% if f.kind == "select" %}
-            <select name="{{ f.name }}" class="custom-select" data-lov="1"{% if f.required %} required{% endif %}>
-              {% for v, t in f.options %}<option value="{{ v }}"{% if v|stringformat:"s" == f.value %} selected{% endif %}>{{ t }}</option>{% endfor %}
-            </select>
-          {% elif f.kind == "date" %}
-            <input type="date" name="{{ f.name }}" value="{{ f.value }}" class="form-control"{% if f.required %} required{% endif %}>
-          {% elif f.kind == "file" %}
-            <input type="file" name="{{ f.name }}" accept=".txt,.dat" class="form-control-file"{% if f.required %} required{% endif %}>
-          {% endif %}
+  </header>
+
+  <div class="hx-wrap hx-body">
+    <section class="hx-card" style="flex:1 1 420px;max-width:640px">
+      <h2><i class="{{ icon }}" style="color:var(--hx-accent)"></i> Run for</h2>
+      <form method="post" enctype="multipart/form-data" class="hx-card-b" onsubmit="var b=this.querySelector('button[type=submit]');b.disabled=true;b.innerHTML='<i class=&quot;fas fa-spinner fa-spin mr-2&quot;></i>Working …'">
+        {% csrf_token %}
+        <div class="row">
+          {% for f in fields %}
+          <div class="col-sm-6">
+            <div class="hx-f mb-2">
+              <label for="p-{{ f.name }}">{{ f.label }}{% if f.required %}<span class="req">*</span>{% endif %}</label>
+              {% if f.kind == "select" %}
+                <select name="{{ f.name }}" id="p-{{ f.name }}" class="custom-select" data-lov="1"{% if f.required %} required{% endif %}>
+                  {% for v, t in f.options %}<option value="{{ v }}"{% if v|stringformat:"s" == f.value %} selected{% endif %}>{{ t }}</option>{% endfor %}
+                </select>
+              {% elif f.kind == "date" %}
+                <input type="date" name="{{ f.name }}" id="p-{{ f.name }}" value="{{ f.value }}" class="form-control"{% if f.required %} required{% endif %}>
+              {% elif f.kind == "file" %}
+                <input type="file" name="{{ f.name }}" id="p-{{ f.name }}" accept=".txt,.dat" class="form-control" style="padding-top:6px"{% if f.required %} required{% endif %}>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
         </div>
-        {% endfor %}
-      </div>
-      {% if note %}<p class="small text-muted mb-3">{{ note }}</p>{% endif %}
-      <button type="submit" class="btn btn-primary"><i class="fas fa-play mr-1"></i> {{ button }}</button>
-      <span class="small text-muted ml-2">Oracle form: {{ oracle }}</span>
-    </form>
+        {% if note %}<div class="hx-warn mb-3">{{ note }}</div>{% endif %}
+        <button type="submit" class="btn btn-primary" style="height:32px;border-radius:4px;padding:0 1rem"><i class="fas fa-play mr-2"></i>{{ button }}</button>
+      </form>
+    </section>
+
+    <section class="hx-card hx-card-b" style="flex:1 1 300px;max-width:420px">
+      <h2 class="hx-h6">About this process</h2>
+      <div class="hx-kv"><span>Oracle form</span><b>{{ oracle }}</b></div>
+      <div class="hx-kv"><span>Result</span><b>shown at the top of the page</b></div>
+      <p class="small text-muted mt-2 mb-0">Wait until the message appears at the top; do not press the button twice.</p>
+    </section>
   </div>
 </div>
 {% endblock %}

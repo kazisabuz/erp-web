@@ -1,0 +1,5 @@
+{# one field: label on the left, input on the right (f = {bf, wide}) #}
+<div class="hx-lr{% if f.wide %} wide{% endif %}{% if f.bf.errors %} err{% endif %}">
+  <label for="{{ f.bf.id_for_label }}">{{ f.bf.label }}{% if f.bf.field.required %}<span class="req">*</span>{% endif %}</label>
+  <div class="v">{{ f.bf }}{% for e in f.bf.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+</div>

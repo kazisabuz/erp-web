@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Role {{ g.name }}{% endblock %}
+{% block extra_css %}{% include "sales/_modern_css.html" %}{% include "hrm/_hrm_css.html" %}
+<style>
+  .rt td, .rt th { text-align: center; }
+  .rt td:first-child, .rt th:first-child { text-align: left; }
+  .rt .path { font-size: 11px; color: #7B8794; }
+  .rt input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; vertical-align: middle; }
+  .rt td.na { color: #CBD2D9; }
+  .rt tr.on td:first-child b { color: var(--hx-accent-d); }
+  .rt th small { display: block; font-weight: 400; text-transform: none; }
+  .rt tr.sec td { background: #EEF2F8; color: var(--hx-accent-d); font-weight: 600; font-size: 12px; text-align: left; padding: .35rem .6rem; }
+  /* tabs, search and Save stay on screen while you scroll a long module */
+  .rt-bar { position: sticky; top: 3.5rem; z-index: 18; background: #fff; padding: .5rem .9rem 0; border-bottom: 1px solid var(--hx-line);
+            border-radius: 4px 4px 0 0; }
+  .rt-bar .rt-top { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; margin-bottom: .4rem; }
+  .rt-bar .rt-where { font-size: 12px; color: #52606D; }
+  .rt-bar .rt-where b { color: var(--hx-accent-d); }
+  .rt-bar .hx-stabs { margin-bottom: 0; border-bottom: 0; }
+</style>{% endblock %}
+{% block content %}
+<form method="post" class="hx" id="role-form">
+  {% csrf_token %}
+  <header class="hx-head">
+    <div class="hx-ttl"><h1 class="hx-title">Role: {{ g.name }}
+      {% if not on %}<span class="hx-pill bad" title="Switch it on in Roles &amp; Rights">Rights checking is OFF</span>{% endif %}</h1>
+      <div class="hx-crumb"><a href="{% url 'rights_roles' %}">Roles &amp; Rights</a> &rsaquo; {{ g.name }}</div></div>
+    <div class="hx-actions">
+      <a href="{% url 'rights_roles' %}" class="btn btn-light">Back</a>
+      <button class="btn btn-primary"><i class="fas fa-check mr-1"></i>Save<kbd>F10</kbd></button>
+    </div>
+  </header>
+
+  <div class="hx-body">
+    <div class="hx-main">
+      <section class="hx-panel">
+        <div class="rt-bar">
+          <div class="rt-top">
+            <div class="rt-where">Role <b>{{ g.name }}</b> &rsaquo; <b id="rt-mod">{{ mods.0.module }}</b> <span id="rt-sec"></span></div>
+            <div class="hx-inline">
+              <input type="search" id="find" class="form-control" placeholder="Find a menu item" style="width:220px" aria-label="Find a menu item">
+              <a href="{% url 'rights_roles' %}" class="btn btn-light btn-sm">‹ Roles</a>
+              <button class="btn btn-primary btn-sm"><i class="fas fa-check mr-1"></i>Save</button>
+            </div>
+          </div>
+          <div class="hx-stabs" role="tablist">
+            {% for m in mods %}<a href="#{{ m.id }}" data-toggle="tab" role="tab" data-name="{{ m.module }}" class="{% if forloop.first %}active{% endif %}">{{ m.module }} <span class="n">{{ m.count }}/{{ m.rows|length }}</span></a>{% endfor %}
+          </div>
+        </div>
+        <input type="hidden" name="tab" id="tab" value="{{ mods.0.id }}">
+        <div class="hx-pb">
+          <div class="tab-content">
+            {% for m in mods %}
+            <div class="tab-pane{% if forloop.first %} show active{% endif %}" id="{{ m.id }}" role="tabpanel">
+              <div class="table-responsive">
+                <table class="table hx-table rt">
+                  <thead><tr>
+                    <th>Menu item</th>
+                    {% for a in actions %}<th style="width:90px">{{ a|capfirst }}<small><label class="mb-0"><input type="checkbox" class="col-all" data-act="{{ a }}"> all</label></small></th>{% endfor %}
+                    <th style="width:60px">Row</th>
+                  </tr></thead>
+                  <tbody>
+                  {% for r in m.rows %}
+                    {% ifchanged r.path %}{% if r.path %}<tr class="sec" data-sec="{{ r.path }}"><td colspan="6">{{ m.module }} › {{ r.path }}</td></tr>{% endif %}{% endifchanged %}
+                    <tr data-key="{{ r.key }}" data-sec="{{ r.path }}">
+                      <td><b>{{ r.label }}</b></td>
+                      {% for a in actions %}
+                        {% if a in r.cols %}
+                          <td><input type="checkbox" name="{{ a }}|{{ r.key }}" value="1" data-act="{{ a }}"{% for k, v in r.on.items %}{% if k == a and v %} checked{% endif %}{% endfor %} aria-label="{{ a }} {{ r.label }}"></td>
+                        {% else %}<td class="na" title="{% if a == 'edit' %}Edit{% else %}{{ a|capfirst }}{% endif %} not used here">–</td>{% endif %}
+                      {% endfor %}
+                      <td><input type="checkbox" class="row-all" aria-label="all rights of {{ r.label }}"></td>
+                    </tr>
+                  {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          <p class="hx-muted mt-2 mb-0"><b>View</b> = see in the menu and open. <b>Add</b> = new records. <b>Edit</b> = change records; on process pages (Salary Process …) = run.
+            <b>Delete</b> = delete records. Ticking Add / Edit / Delete ticks View too. Reports have View only.</p>
+        </div>
+      </section>
+    </div>
+
+    <aside class="hx-side">
+      <section class="hx-panel">
+        <div class="hx-ph"><h2>Role</h2></div>
+        <div class="hx-pb">
+          <div class="hx-f mb-2"><label for="name">Name</label><input id="name" name="name" value="{{ g.name }}" class="form-control" maxlength="150"></div>
+        </div>
+      </section>
+      <section class="hx-panel">
+        <div class="hx-ph"><h2>Users with this role</h2></div>
+        <div class="hx-pb">
+          <select name="users" multiple class="custom-select" data-lov="1" aria-label="Users with this role">
+            {% for x in users %}<option value="{{ x.u.pk }}"{% if x.on %} selected{% endif %}>{{ x.u.username }}{% if x.emp %} – {{ x.emp }}{% endif %}</option>{% endfor %}
+          </select>
+          <p class="hx-muted mt-2 mb-0">A user may have several roles: their rights add up. Users are made in Administration &rsaquo; Users.</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+$(function () {
+  var form = $('#role-form');
+  function sync(cb) {      // the same menu item can be in two modules (e.g. Master Data and HRM > Setup)
+    form.find('input[name="' + cb.name + '"]').not(cb).prop('checked', cb.checked);
+  }
+  function rowState(tr) {
+    var boxes = tr.find('input[data-act]');
+    tr.find('.row-all').prop('checked', boxes.length && boxes.filter(':checked').length === boxes.length);
+    tr.toggleClass('on', boxes.filter(':checked').length > 0);
+  }
+  form.on('change', 'tbody input[data-act]', function () {
+    var tr = $(this).closest('tr'), act = $(this).data('act');
+    if (this.checked && act !== 'view') tr.find('input[data-act=view]').prop('checked', true).each(function () { sync(this); });
+    if (!this.checked && act === 'view') tr.find('input[data-act]').prop('checked', false).each(function () { sync(this); });
+    sync(this); rowState(tr);
+  });
+  form.on('change', '.row-all', function () {
+    var tr = $(this).closest('tr');
+    tr.find('input[data-act]').prop('checked', this.checked).each(function () { sync(this); });
+    rowState(tr);
+  });
+  form.on('change', '.col-all', function () {
+    var act = $(this).data('act'), on = this.checked, tb = $(this).closest('table').find('tbody tr:visible');
+    tb.each(function () {
+      var tr = $(this);
+      tr.find('input[data-act=' + act + ']').prop('checked', on).each(function () { sync(this); });
+      if (on && act !== 'view') tr.find('input[data-act=view]').prop('checked', true).each(function () { sync(this); });
+      if (!on && act === 'view') tr.find('input[data-act]').prop('checked', false).each(function () { sync(this); });
+      rowState(tr);
+    });
+  });
+  form.find('tbody tr').each(function () { rowState($(this)); });
+  $('#find').on('input', function () {
+    var q = $(this).val().toLowerCase();
+    form.find('tbody tr:not(.sec)').each(function () {
+      $(this).toggle(!q || ($(this).text() + ' ' + ($(this).data('sec') || '')).toLowerCase().indexOf(q) > -1);
+    });
+    form.find('tbody tr.sec').each(function () {     // a section title shows while one of its items shows
+      var s = $(this).data('sec');
+      $(this).toggle(form.find('tbody tr:not(.sec)').filter(function () { return $(this).data('sec') === s && $(this).is(':visible'); }).length > 0);
+    });
+  });
+  // the tab you are on: shown above, kept in the address (#m2) and after Save
+  function showTab(a) {
+    $('#rt-mod').text(a.data('name')); $('#tab').val(a.attr('href').slice(1));
+    if (history.replaceState) history.replaceState(null, '', a.attr('href'));
+  }
+  $('.hx-stabs a').on('shown.bs.tab', function () { showTab($(this)); window.scrollTo(0, 0); });
+  var start = location.hash && $('.hx-stabs a[href="' + location.hash + '"]');
+  if (start && start.length) { start.tab('show'); showTab(start); }
+  // the section you are scrolling through
+  var ticking = false;
+  $(window).on('scroll', function () {
+    if (ticking) return;
+    ticking = true;
+    setTimeout(function () {                 // at most 5 times a second
+      ticking = false;
+      var top = window.scrollY + 180, cur = '';
+      $('.tab-pane.active tr.sec:visible').each(function () { if ($(this).offset().top < top) cur = $(this).data('sec'); });
+      $('#rt-sec').text(cur ? '› ' + cur : '');
+    }, 200);
+  });
+  $(document).on('keydown', function (e) { if (e.key === 'F10') { e.preventDefault(); form.trigger('submit'); } });
+});
+</script>
+{% endblock %}

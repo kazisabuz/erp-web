@@ -113,7 +113,8 @@ def store_count_summary(lc):
             ad_count_code=int(code) if code.isdigit() else None, ad_count_name=r["count_name"][:100],
             ad_count_discription=(r["description"] or "")[:200], ad_no_of_kg=int(r["kg"]),
             ad_unit_price=r["unit_price"], ad_curren=(r["curren"] or "")[:10], ad_total=r["total"]))
-    AdPiDetails.objects.bulk_create(objs)
+    from core.audit import stamp
+    AdPiDetails.objects.bulk_create([stamp(o) for o in objs])     # bulk_create sends no signal
 
 
 # --- Documents of the LC (INV_DT block, display only) --------------------------

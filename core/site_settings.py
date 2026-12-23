@@ -1,0 +1,56 @@
+"""Site settings kept in the database (core_app_setting), with defaults here.
+The login page takes every text, both colours and its logo from them:
+Administration > Settings > Login Page (erp_web/settings_views.py)."""
+import datetime as dt
+
+LOGIN_FIELDS = [
+    # (key, label, default, kind)
+    ("LOGIN_WELCOME", "Welcome title (right side)", "Welcome to MCTM ERP", "text"),
+    ("LOGIN_COMPANY", "Company line", "Mosharaf Composite Textile Mills Ltd.", "text"),
+    ("LOGIN_TAGLINE", "Small line under it", "COMMERCIAL · FACTORY · PROCUREMENT · HRM", "text"),
+    ("LOGIN_HEADING", "Form heading", "Sign in", "text"),
+    ("LOGIN_HINT", "Text under the heading", "Use your Employee ID and password", "text"),
+    ("LOGIN_USER_LABEL", "User box label", "User ID", "text"),
+    ("LOGIN_USER_PLACEHOLDER", "User box example", "e.g. MCTL-0012", "text"),
+    ("LOGIN_PASS_LABEL", "Password box label", "Password", "text"),
+    ("LOGIN_BUTTON", "Button text", "Login", "text"),
+    ("LOGIN_FORGOT", "Help text beside the button", "Forgot password? Ask IT.", "text"),
+    ("LOGIN_ERROR", "Wrong login message", "Wrong User ID or password. Please try again.", "text"),
+    ("LOGIN_FOOTER", "Footer ({year} = this year)", "© {year} Mosharaf Composite Textile Mills Ltd.", "text"),
+    ("LOGIN_TAB_TITLE", "Browser tab title", "Sign in | MCTM ERP", "text"),
+    ("LOGIN_BG", "Main colour (right side, button)", "#0E4C5A", "color"),
+    ("LOGIN_ACCENT", "Accent colour (bar, small line, rings)", "#D4A23A", "color"),
+    ("LOGIN_LOGO_WIDTH", "Logo width (px)", "160", "number"),
+]
+LOGIN_LOGO = "LOGIN_LOGO"          # core_app_image key
+
+
+def get_many(fields):
+    """{key: value} with the defaults for keys not saved"""
+    from .models import AppSetting
+    vals = {k: d for k, _, d, _ in fields}
+    try:
+        for k, v in AppSetting.objects.filter(key__in=list(vals)).values_list("key", "value"):
+            vals[k] = v
+    except Exception:          # before migrate
+        pass
+    return vals
+
+
+def login_settings():
+    v = get_many(LOGIN_FIELDS)
+    v["LOGIN_FOOTER"] = v["LOGIN_FOOTER"].replace("{year}", str(dt.date.today().year))
+    return {k.lower()[6:]: val for k, val in v.items()}     # LOGIN_WELCOME -> welcome
+
+
+def save(key, value):
+    from .models import AppSetting
+    AppSetting.objects.update_or_create(key=key, defaults={"value": (value or "")[:200]})
+
+
+def image(key):
+    from .models import AppImage
+    try:
+        return AppImage.objects.filter(key=key).first()
+    except Exception:
+        return None

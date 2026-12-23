@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{% if inst %}User {{ inst.username }}{% else %}New User{% endif %}{% endblock %}
+{% block extra_css %}{% include "sales/_modern_css.html" %}{% include "hrm/_hrm_css.html" %}{% endblock %}
+{% block content %}
+<form method="post" class="hx" novalidate autocomplete="off">
+  {% csrf_token %}
+  <header class="hx-head">
+    <div class="hx-ttl"><h1 class="hx-title">{% if inst %}User {{ inst.username }}{% else %}New user from employee{% endif %}</h1>
+      <div class="hx-crumb"><a href="{% url 'hrm:users' %}">Users</a> &rsaquo; {% if inst %}Change{% else %}New{% endif %}</div></div>
+    <div class="hx-actions">
+      <a href="{% url 'hrm:users' %}" class="btn btn-light">Back</a>
+      <button class="btn btn-primary"><i class="fas fa-check mr-1"></i>Save</button>
+    </div>
+  </header>
+  {% if form.non_field_errors %}<div class="hx-alert mb-2">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="hx-body">
+    <section class="hx-panel" style="flex:999 1 520px;min-width:0">
+      <div class="hx-ph"><h2>Login</h2></div>
+      <div class="hx-pb"><div class="hx-lrs c1 hx-leave">
+        {% for f in form %}{% if f.name != "groups" and f.name != "is_active" and f.name != "is_staff" and f.name != "is_superuser" %}
+        <div class="hx-lr{% if f.errors %} err{% endif %}"><label for="{{ f.id_for_label }}">{{ f.label }}{% if f.field.required %}<span class="req">*</span>{% endif %}</label>
+          <div class="v" style="max-width:420px">{{ f }}
+            {% if f.name == "password1" and inst %}<div class="hx-muted">Leave empty to keep the current password.</div>{% endif %}
+            {% if f.help_text %}<div class="hx-muted">{{ f.help_text }}</div>{% endif %}
+            {% for e in f.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div></div>
+        {% endif %}{% endfor %}
+      </div></div>
+    </section>
+    <aside class="hx-side">
+      <section class="hx-panel">
+        <div class="hx-ph"><h2>Access</h2></div>
+        <div class="hx-pb">
+          {% for f in form %}{% if f.name == "is_active" or f.name == "is_staff" or f.name == "is_superuser" %}
+          <div class="custom-control custom-checkbox mb-1">{{ f }}<label class="custom-control-label" for="{{ f.id_for_label }}">{{ f.label }}</label></div>
+          {% endif %}{% endfor %}
+          <h3 class="hx-h6 mt-3">Roles</h3>
+          {% for c in form.groups %}<div class="custom-control custom-checkbox mb-1">{{ c.tag }}<label class="custom-control-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>
+          {% empty %}<div class="hx-muted">No roles yet: make them in Roles (Groups).</div>{% endfor %}
+        </div>
+      </section>
+    </aside>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+$(function () {
+  $('.hx-side input[type=checkbox]').addClass('custom-control-input');
+  // user name = the Employee ID in brackets of "Name (MCTL-0001)", unless typed already
+  var user = $('#id_username'), typed = !!user.val();
+  user.on('input', function () { typed = !!user.val(); });
+  $('#id_emp_id').on('change', function () {
+    if (typed) return;
+    var m = ($(this).find('option:selected').text() || '').match(/\(([^()]*)\)\s*$/);
+    if (m) user.val(m[1]);
+  });
+});
+</script>
+{% endblock %}

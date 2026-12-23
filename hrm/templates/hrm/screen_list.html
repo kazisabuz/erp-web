@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ s.title }}{% endblock %}
+{% block extra_css %}{% include "sales/_modern_css.html" %}{% include "hrm/_hrm_css.html" %}{% endblock %}
+{% block content %}
+<div class="hx">
+  <header class="hx-head">
+    <div class="hx-ttl">
+      <div class="hx-crumb">{% if parent_info and parent_info.url %}<a href="{{ parent_info.url }}"><i class="fas fa-angle-left mr-1"></i>{{ parent_info.screen.title }}</a>{% else %}{{ s.group|default:"HRM" }} &rsaquo; {{ s.title }}{% endif %}</div>
+      <h1 class="hx-title">{% if s.blank_open %}Find {{ s.title|lower }}{% else %}{{ s.title }}{% endif %}{% if q or not s.blank_open %} <span class="hx-pill">{{ page.paginator.count }} found</span>{% endif %}</h1>
+    </div>
+    <div class="hx-actions">
+      {% if s.menu_new or parent %}<a href="{% url 'sales:screen_new' s.key %}{% if parent %}?parent={{ parent|urlencode }}{% endif %}" class="btn btn-primary"><i class="fas fa-plus mr-2"></i>New entry</a>{% endif %}
+    </div>
+  </header>
+
+  <div class="hx-wrap">
+    <section class="hx-card" style="overflow:hidden">
+      <form method="get" class="hx-filter" role="search">
+        <input type="hidden" name="find" value="1">
+        {% if parent %}<input type="hidden" name="parent" value="{{ parent }}">{% endif %}
+        <div class="hx-f" style="max-width:480px;flex:1 1 320px"><label for="q">Search</label>
+          <input type="search" id="q" name="q" value="{{ q }}" class="form-control" placeholder="Name, number, card no …" autofocus></div>
+        <button class="btn btn-primary"><i class="fas fa-search mr-2"></i>Search</button>
+        {% if q %}<a href="?find=1{% if parent %}&amp;parent={{ parent|urlencode }}{% endif %}" class="btn btn-link">Clear</a>{% endif %}
+      </form>
+      {% if s.blank_open and not q and not parent %}
+        <div class="hx-empty" style="border-top:1px solid var(--hx-line)"><i class="fas fa-search"></i>Type what you are looking for and press <b>Search</b>. Saved records are listed only after a search.</div>
+      {% else %}
+      <div class="table-responsive" style="border-top:1px solid var(--hx-line)">
+        <table class="table hx-table">
+          <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}<th><span class="sr-only">Open</span></th></tr></thead>
+          <tbody>
+          {% for r in page.object_list %}
+            <tr style="cursor:pointer" onclick="if(!event.target.closest('a'))location.href='{% url 'sales:screen_edit' s.key r.pk %}'">
+              {% for c in r.cells %}
+                <td>{% if forloop.first %}<a href="{% url 'sales:screen_edit' s.key r.pk %}" class="font-weight-bold">{{ c|default_if_none:"-" }}</a>{% else %}{{ c|default_if_none:"" }}{% endif %}</td>
+              {% endfor %}
+              <td class="text-right"><a href="{% url 'sales:screen_edit' s.key r.pk %}" class="btn btn-sm btn-light">Open</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="{{ headers|length|add:1 }}" class="hx-empty"><i class="fas fa-inbox"></i>Nothing found{% if q %} for "{{ q }}"{% endif %}.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if page.paginator.num_pages > 1 %}
+      <div class="hx-foot">
+        <span>{{ page.paginator.count }} records</span>
+        <div class="hx-pages">
+          {% if page.has_previous %}<a href="?find=1&amp;{{ keep }}&amp;page={{ page.previous_page_number }}">‹ Prev</a>{% endif %}
+          <span class="cur">{{ page.number }}</span><span>of {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a href="?find=1&amp;{{ keep }}&amp;page={{ page.next_page_number }}">Next ›</a>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -8,4 +8,13 @@ urlpatterns = [
     path("hrm/bonus-process/", views.bonus_process, name="bonus_process"),
     path("hrm/shift-transfer/", views.shift_transfer, name="shift_transfer"),
     path("hrm/data-download/", views.data_download, name="data_download"),
+    path("hrm/leave/apply/", views.leave_apply, name="leave_apply"),
+    path("hrm/leave/info/", views.leave_info, name="leave_info"),
+    path("hrm/leave/my/", views.leave_my, name="leave_my"),
+    path("hrm/leave/approvals/", views.leave_approvals, name="leave_approvals"),
+    path("hrm/leave/<int:pk>/attachment/", views.leave_attachment, name="leave_attachment"),
+    path("hrm/employee-id-setting/", views.employee_id_setting, name="employee_id_setting"),
+    path("hrm/users/", views.users, name="users"),
+    path("hrm/users/new/", views.user_edit, name="user_new"),
+    path("hrm/users/<int:pk>/", views.user_edit, name="user_edit"),
 ]

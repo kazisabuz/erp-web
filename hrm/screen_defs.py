@@ -26,6 +26,7 @@ from factory.screen_defs import _lov, _name
 from sales import screens as S
 from sales.screens import Child, Screen, dec, next_code, next_number, register
 
+from . import empid as E
 from . import models as H
 
 G = "HRM"
@@ -76,13 +77,15 @@ def _uds_names():
 
 
 def _emp_label(e):
-    return f"{e.barcode_no or ''} {e.ename or ''}".strip()
+    """Name (Employee ID) - see hrm/empid.py"""
+    return E.label(e)
 
 
 # --------------------------------------------------------------------------- lists of values
 S.LOVS.update({
     # payroll (HR_Management_System)
-    "hrm_emp": lambda: _lov(H.HrmEmployee.objects.order_by("ename"), "emp_id", _emp_label),
+    "hrm_emp": lambda: [(str(i), E.label_values(n, d, b, i)) for i, n, d, b in
+                        H.HrmEmployee.objects.order_by("ename").values_list("emp_id", "ename", "emp_display_id", "barcode_no")],
     "hrm_desig": lambda: _lov(H.HrmDesig.objects.order_by("desig_name"), "desig_code", "desig_name"),
     "hrm_dept": lambda: _lov(H.HrmDept.objects.order_by("dname"), "dept_no", "dname"),
     "hrm_section": lambda: _lov(H.HrmSection.objects.order_by("section_name"), "section_id", "section_name"),
@@ -223,8 +226,10 @@ def _label(f):
 
 
 def _cols(model, exclude=()):
+    """the table's columns for a grid: not id, pictures or the audit columns (created_on / created_by /
+    ip_address, filled by core/audit.py) - only fields a form can change"""
     return [f.name for f in model._meta.concrete_fields if f.name != "id" and f.name not in exclude
-            and f.get_internal_type() != "BinaryField"]
+            and f.get_internal_type() != "BinaryField" and getattr(f, "editable", True)]
 
 
 def _key_number(model, key):
@@ -237,7 +242,7 @@ def _emp(emp_id):
 
 
 def _emp_name(field="emp_id"):
-    return lambda o: _name(H.HrmEmployee, "emp_id", getattr(o, field), "ename")
+    return lambda o: E.label(_emp(getattr(o, field)))
 
 
 def _emp_info(field="emp_id"):
@@ -263,7 +268,7 @@ def _grid(key, title, oracle, model, fields=None, exclude=(), labels=None, numbe
         required=required if required is not None else fields[:1],
         numbers={number: _key_number(model, number)} if number else {},
         grid_readonly=([("No", (lambda o, n=number: getattr(o, n)))] if number else [])
-        + ([("Employee", _emp_name(emp))] if emp else []) + (readonly or []),
+        + (readonly or []),          # the Employee box already shows card no + name
         grid_extra=5, order=order or ([f"-{number}"] if number else ["-pk"]), icon=icon, group=group,
         note="the number is given on save" if number else "")
     s.lov = {f: LOV_BY_FIELD[f] for f in fields if f in LOV_BY_FIELD}
@@ -317,7 +322,11 @@ def _child(model, prefix, title, link="emp_id", parent_key="emp_id", fields=None
 # =========================================================================== Setup (-> Master Data, 13. HRM Setup)
 register(
     _grid("hrm_bonus_type", "Bonus Type", "BONUS_TYPE.fmx", H.HrmBonus, number="bonus_id", group=MD, icon="fas fa-gift"),
-    _grid("hrm_company", "Company", "COMPANY.fmx", H.HrmCompanyInfo, required=["name"], group=MD, icon="fas fa-building"),
+    _grid("hrm_company", "Company", "COMPANY.fmx", H.HrmCompanyInfo,
+          ["name", "comp_sort", "address", "phone", "fax", "email", "fac_addr", "fac_phone", "fac_email", "com_id"],
+          labels={"name": "Company Name", "comp_sort": "Short Name (PI / L/C)", "fac_addr": "Factory Address",
+                  "fac_phone": "Factory Phone", "fac_email": "Factory Email", "com_id": "Company ID"},
+          required=["name"], group=MD, icon="fas fa-building"),
     _grid("hrm_dept", "Department", "DEPT.fmx", H.HrmDept, number="dept_no", required=["dname"], group=MD,
           icon="fas fa-sitemap"),
     _grid("hrm_desig", "Designation", "DESIG.fmx", H.HrmDesig, ["desig_code", "desig_name", "short_name", "dg_id",
@@ -450,7 +459,7 @@ def _old_child(model, prefix, title, fields, labels, lov=None):
                  lov=lov or {})
 
 
-EMP_FIELDS = ["barcode_no", "ename", "nick_name", "father_name", "mother_name", "gender", "married", "dob",
+EMP_FIELDS = ["emp_display_id", "barcode_no", "ename", "nick_name", "father_name", "mother_name", "gender", "married", "dob",
               "nationality", "rel_id", "dis_id", "pre_add", "per_add", "phone1", "phone2", "proximiry_card",
               "bepza_code", "rec_type_id", "emp_type_id", "join_date", "job_confirm_date", "tmp_period",
               "desig_code", "gross_sal", "shift_no", "unit_dept_sec_line_id", "lvl_id",
@@ -468,9 +477,10 @@ register(Screen(
     lov={f: LOV_BY_FIELD[f] for f in EMP_FIELDS if f in LOV_BY_FIELD},
     choices={f: CHOICES_BY_FIELD[f] for f in EMP_FIELDS if f in CHOICES_BY_FIELD},
     required=["ename", "barcode_no", "join_date", "desig_code", "gross_sal"],
-    key_field="emp_id", key_label="Emp ID", badge="emp_id", badge_label="Emp ID",
+    key_field="emp_id", key_label="Emp No", badge="emp_display_id", badge_label="ID",
     new_key=lambda o: next_number(H.HrmEmployee, "emp_id"),
-    store={"active": _emp_store_curr}, clean=_barcode_check,
+    store={"active": _emp_store_curr, "emp_display_id": lambda o: (o.emp_display_id or "").strip() or E.next_id()},
+    clean=_barcode_check,
     readonly=[("Age", _age),
               ("Current Place", lambda o: _udsl_names().get(o.curr_unit_dept_sec_line_id, "") if o.curr_unit_dept_sec_line_id else "")],
     children=[
@@ -494,10 +504,11 @@ register(Screen(
         _old_child(H.HrmMadicale, "medical", "Medical", ["para_code_code", "value"],
                    {"para_code_code": "Parameter", "value": "Value"}, lov={"para_code_code": "hrm_med_para"}),
     ],
-    list_columns=[("Emp ID", "emp_id"), ("Card No", "barcode_no"), ("Name", "ename"),
+    list_columns=[("Employee ID", "emp_display_id"), ("Name", "ename"), ("Card No", "barcode_no"),
                   ("Designation", lambda o: _name(H.HrmDesig, "desig_code", o.curr_desig_code, "desig_name")),
                   ("Joining Date", "join_date"), ("Gross", "curr_gross_sal"), ("Active", "active")],
-    search=["ename__icontains", "barcode_no__icontains", "phone1__icontains"], order=["emp_id"],
+    search=["ename__icontains", "emp_display_id__icontains", "barcode_no__icontains", "phone1__icontains"],
+    order=["emp_id"],
     icon="fas fa-user-tie", group=G,
 ))
 
@@ -622,10 +633,10 @@ register(
           store={"from_desig_code": _transfer_store}),
     _grid("hrm_shift_transfer", "Employee Current Shift", "SHIFT_TRANSFER.fmx", H.HrmEmployee,
           ["curr_shift_no", "curr_shift_trans_date"], required=[], icon="fas fa-random", order=["emp_id"],
-          filters=[("q", "Name / Card", ["ename__icontains", "barcode_no__icontains"], "search"),
+          filters=[("q", "Name / Card", ["ename__icontains", "emp_display_id__icontains", "barcode_no__icontains"], "search"),
                    ("shift", "Shift", "curr_shift_no", "lov:hrm_shift"),
                    ("place", "Unit / Dept / Section / Line", "curr_unit_dept_sec_line_id", "lov:hrm_udsl")],
-          readonly=[("Card No", lambda o: o.barcode_no), ("Name", lambda o: o.ename)]),
+          readonly=[("Employee", E.label), ("Card No", lambda o: o.barcode_no)]),
     _grid("hrm_other_deduction", "Other Deduction", "OTHER_DEDUCTION.fmx", H.HrmOtherDeduction,
           ["month_year", "emp_id", "amount", "remarks"], required=["month_year", "emp_id", "amount"],
           icon="fas fa-minus-circle", filters=MONF + EMPF, order=["-month_year", "emp_id"]),
@@ -671,14 +682,14 @@ register(
           ["dept_no", "section_id", "line_id"], icon="fas fa-object-group"),
     _grid("hrm_job_allowance", "Job Allowance", "JOB_ALLOW.fmx", H.HrmEmployee, ["allowance_id", "allow_amount"],
           required=[], icon="fas fa-hand-holding-usd", order=["emp_id"],
-          filters=[("q", "Name / Card", ["ename__icontains", "barcode_no__icontains"], "search"),
+          filters=[("q", "Name / Card", ["ename__icontains", "emp_display_id__icontains", "barcode_no__icontains"], "search"),
                    ("place", "Unit / Dept / Section / Line", "curr_unit_dept_sec_line_id", "lov:hrm_udsl")],
-          readonly=[("Card No", lambda o: o.barcode_no), ("Name", lambda o: o.ename)]),
+          readonly=[("Employee", E.label), ("Card No", lambda o: o.barcode_no)]),
     _grid("hrm_update_gross", "Update Gross / Employee with Gross", "EMPLOYEE_GROSS.fmx", H.HrmEmployee,
           ["curr_gross_sal"], required=[], icon="fas fa-money-bill", order=["emp_id"],
-          filters=[("q", "Name / Card", ["ename__icontains", "barcode_no__icontains"], "search"),
+          filters=[("q", "Name / Card", ["ename__icontains", "emp_display_id__icontains", "barcode_no__icontains"], "search"),
                    ("place", "Unit / Dept / Section / Line", "curr_unit_dept_sec_line_id", "lov:hrm_udsl")],
-          readonly=[("Card No", lambda o: o.barcode_no), ("Name", lambda o: o.ename),
+          readonly=[("Employee", E.label), ("Card No", lambda o: o.barcode_no),
                     ("Joining Gross", lambda o: o.gross_sal)]),
     _grid("hrm_absent_adjust", "Absent Adjustment", "LV_ADJUST.fmx", H.HrmAbsentHeld, ["emp_id", "held_date"],
           required=["emp_id", "held_date"], emp="emp_id", icon="fas fa-user-check", order=["-held_date"]),
@@ -1340,3 +1351,62 @@ S.get("hrm_bonus_sheet").clean = _unique_rows(["emp_id", "bonus_rule_id", "bonus
 S.get("hrm_responsibility").clean = _unique_rows(["emp_id", "response_id"], "Responsibility")
 S.get("hrm_item_detail").clean = _unique_rows(["emp_id", "item_id"], "Item")
 S.get("hrm_paid_salary").store = {}
+
+
+# ---- layout: Employee fields in cards; entry screens open empty (saved records by Find / search)
+
+S.get("hrm_employee").sections = [
+    {"title": "General Data", "tabs": [
+        ("General Information", ["emp_display_id", "ename", "nick_name", "barcode_no", "proximiry_card", "father_name", "mother_name",
+                                 "bepza_code"]),
+        ("Contact", ["phone1", "phone2", "pre_add", "per_add"]),
+    ]},
+    {"title": "Current Assignments", "fields": ["join_date", "job_confirm_date", "tmp_period", "rec_type_id",
+                                                "emp_type_id", "desig_code", "lvl_id", "gross_sal", "shift_no",
+                                                "unit_dept_sec_line_id", "week_day", "mgr", "work_in_all_unit"]},
+    {"title": "Workstation Details", "fields": ["curr_desig_code", "curr_desig_date", "curr_lvl_id", "curr_gross_sal",
+                                                "curr_shift_no", "curr_shift_trans_date", "curr_unit_dept_sec_line_id",
+                                                "curr_unit_trns_date"]},
+    {"title": "Payroll & Benefits", "fields": ["get_ot", "get_ex_ot", "get_pf", "opening_pf", "bonus_category_id",
+                                               "allowance_id", "allow_amount", "des_id"]},
+    {"title": "Personal Details", "side": True, "fields": ["dob", "gender", "married", "nationality", "rel_id",
+                                                           "dis_id", "active", "inactive_date"]},
+]
+
+
+def _service(o):
+    """length of service: joining date -> today (years / months / days)"""
+    if not getattr(o, "join_date", None):
+        return ""
+    t, b = dt.date.today(), o.join_date
+    y, m, d = t.year - b.year, t.month - b.month, t.day - b.day
+    if d < 0:
+        m, d = m - 1, d + 30
+    if m < 0:
+        y, m = y - 1, m + 12
+    return f"{y} Years / {m} Months / {d} Days"
+
+
+_e = S.get("hrm_employee")
+_e.heading = lambda o: o.ename or str(o.emp_id)
+_e.badge = "emp_display_id"
+_e.labels["emp_display_id"] = "Employee ID"
+_e.readonly = [("Employee ID", lambda o: o.emp_display_id or ""), ("Card No", lambda o: o.barcode_no or ""),
+               ("Designation", lambda o: _name(H.HrmDesig, "desig_code", o.curr_desig_code or o.desig_code, "desig_name")),
+               ("Current Place", lambda o: _udsl_names().get(o.curr_unit_dept_sec_line_id, "") if o.curr_unit_dept_sec_line_id else ""),
+               ("Age", _age), ("Service Length", _service)]
+
+SHOW_SAVED = {"hrm_salary_rule", "hrm_bonus_rule", "hrm_leave_rule"}     # rule lists stay visible like Setup
+for _s in list(S.REGISTRY.values()):
+    if _s.model.__module__.startswith("hrm.") and _s.group != MD and _s.key not in SHOW_SAVED:
+        _s.blank_open = True
+
+
+# ---- web-only: which employee a site user is (Leave Application / Approval)
+register(
+    _grid("hrm_user_employee", "User - Employee", "(web)", H.HrmUserEmployee, ["user", "emp_id"],
+          labels={"user": "Login User", "emp_id": "Employee"}, required=["user", "emp_id"], emp="emp_id",
+          icon="fas fa-user-lock", group=MD),
+)
+S.get("hrm_user_employee").note = ("users without a row log in with their card no as user name; "
+                                   "supervisor = Reports To on Employee Information")
