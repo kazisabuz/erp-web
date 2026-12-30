@@ -188,13 +188,29 @@ BEGIN
         CREATE OPERATOR hrmv.- (LEFTARG = date, RIGHTARG = numeric, FUNCTION = hrmv.d_minus_n);
     END IF;
 END $$;
-CREATE OR REPLACE VIEW hrmv.user_objects AS SELECT g AS rownum FROM generate_series(1, 2000) g;
-
--- DATE_GENERATE: one row per day (the Oracle table of dates) with ROWNUM, 2000 .. 2040
-DROP VIEW IF EXISTS hrmv.date_generate CASCADE;
-CREATE VIEW hrmv.date_generate AS
-SELECT d::date AS dt, row_number() OVER (ORDER BY d) AS rownum
-FROM generate_series(date '2000-01-01', date '2040-12-31', interval '1 day') d;
+-- USER_OBJECTS (row numbers 1..2000) and DATE_GENERATE (one row per day 2000 .. 2040 with ROWNUM):
+-- small fixed tables, so reports do not rebuild the list for every employee
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+               WHERE n.nspname = 'hrmv' AND c.relname = 'user_objects' AND c.relkind = 'v') THEN
+        DROP VIEW hrmv.user_objects CASCADE;
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+               WHERE n.nspname = 'hrmv' AND c.relname = 'date_generate' AND c.relkind = 'v') THEN
+        DROP VIEW hrmv.date_generate CASCADE;
+    END IF;
+END $$;
+CREATE TABLE IF NOT EXISTS hrmv.user_objects (rownum integer PRIMARY KEY);
+INSERT INTO hrmv.user_objects SELECT g FROM generate_series(1, 2000) g ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS hrmv.date_generate (dt date PRIMARY KEY, rownum bigint NOT NULL);
+INSERT INTO hrmv.date_generate
+SELECT d::date, row_number() OVER (ORDER BY d)
+FROM generate_series(date '2000-01-01', date '2040-12-31', interval '1 day') d
+ON CONFLICT DO NOTHING;
+CREATE UNIQUE INDEX IF NOT EXISTS date_generate_rownum_ix ON hrmv.date_generate (rownum);
+ANALYZE hrmv.user_objects;
+ANALYZE hrmv.date_generate;
 
 -- FUNC_TOTAL_LEAVE(emp, leave rule, leave serial): leave days x 2 less the half days (half days count 1)
 CREATE OR REPLACE FUNCTION hrmv.func_total_leave(p_emp numeric, p_lv_rule_id numeric, p_lv_sl_no numeric)
@@ -222,3 +238,45 @@ $$;
 -- text digits as a number (Oracle compares ROWNUM with TO_CHAR(.., 'DD') directly)
 CREATE OR REPLACE FUNCTION hrmv.tonum(text) RETURNS numeric LANGUAGE sql IMMUTABLE AS
 $$ SELECT NULLIF(trim($1), '')::numeric $$;
+
+-- Date ranges for report filters, so PostgreSQL can use the date indexes.
+-- They return the widest range that the day / month / year parameters allow
+-- (no year: everything). The report keeps its own exact test as well.
+CREATE OR REPLACE FUNCTION hrmv.rng_lo(p_d text, p_m text, p_y text) RETURNS timestamp
+LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE y int; m int; d int;
+BEGIN
+  y := NULLIF(trim(p_y), '')::int;
+  IF y IS NULL THEN RETURN '-infinity'; END IF;
+  m := NULLIF(trim(p_m), '')::int;
+  IF m IS NULL OR m NOT BETWEEN 1 AND 12 THEN RETURN make_date(y, 1, 1); END IF;
+  d := NULLIF(trim(p_d), '')::int;
+  IF d IS NULL OR p_d IS NULL THEN RETURN make_date(y, m, 1); END IF;
+  RETURN make_date(y, m, 1) + (d - 1);
+EXCEPTION WHEN others THEN RETURN '-infinity';
+END $$;
+
+-- end of the range (exclusive)
+CREATE OR REPLACE FUNCTION hrmv.rng_hi(p_d text, p_m text, p_y text) RETURNS timestamp
+LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE y int; m int; d int;
+BEGIN
+  y := NULLIF(trim(p_y), '')::int;
+  IF y IS NULL THEN RETURN 'infinity'; END IF;
+  m := NULLIF(trim(p_m), '')::int;
+  IF m IS NULL OR m NOT BETWEEN 1 AND 12 THEN RETURN make_date(y + 1, 1, 1); END IF;
+  d := NULLIF(trim(p_d), '')::int;
+  IF d IS NULL THEN RETURN make_date(y, m, 1) + interval '1 month'; END IF;
+  RETURN make_date(y, m, 1) + d;
+EXCEPTION WHEN others THEN RETURN 'infinity';
+END $$;
+
+-- same for a day given as one text (DDMMYYYY), a month (MMYYYY / MM-YYYY)
+CREATE OR REPLACE FUNCTION hrmv.rng_lo(p_ddmmyyyy text) RETURNS timestamp LANGUAGE sql IMMUTABLE AS
+$$ SELECT CASE WHEN $1 ~ '^\d{8}$' THEN hrmv.rng_lo(substr($1,1,2), substr($1,3,2), substr($1,5,4)) ELSE '-infinity' END $$;
+CREATE OR REPLACE FUNCTION hrmv.rng_hi(p_ddmmyyyy text) RETURNS timestamp LANGUAGE sql IMMUTABLE AS
+$$ SELECT CASE WHEN $1 ~ '^\d{8}$' THEN hrmv.rng_hi(substr($1,1,2), substr($1,3,2), substr($1,5,4)) ELSE 'infinity' END $$;
+CREATE OR REPLACE FUNCTION hrmv.mon_lo(p_mmyyyy text) RETURNS timestamp LANGUAGE sql IMMUTABLE AS
+$$ SELECT CASE WHEN replace($1,'-','') ~ '^\d{6}$' THEN hrmv.rng_lo(NULL, substr(replace($1,'-',''),1,2), substr(replace($1,'-',''),3,4)) ELSE '-infinity' END $$;
+CREATE OR REPLACE FUNCTION hrmv.mon_hi(p_mmyyyy text) RETURNS timestamp LANGUAGE sql IMMUTABLE AS
+$$ SELECT CASE WHEN replace($1,'-','') ~ '^\d{6}$' THEN hrmv.rng_hi(NULL, substr(replace($1,'-',''),1,2), substr(replace($1,'-',''),3,4)) ELSE 'infinity' END $$;

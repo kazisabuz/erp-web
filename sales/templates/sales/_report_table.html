@@ -2,8 +2,8 @@
 <table class="rpt">
   <thead><tr>{% for c in cols %}<th{% if c.num %} class="r"{% endif %}>{{ c.label }}</th>{% endfor %}</tr></thead>
   <tbody>
-  {% for r in rows %}<tr>{% for v, num in r %}<td{% if num %} class="r"{% endif %}>{{ v }}</td>{% endfor %}</tr>
-  {% empty %}<tr><td colspan="{{ cols|length }}" class="empty">No data for these parameters.</td></tr>{% endfor %}
+  {% if rows %}{% with h=rows.html %}{% if h %}{{ h }}{% else %}{% for r in rows %}<tr>{% for v, num in r %}<td{% if num %} class="r"{% endif %}>{{ v }}</td>{% endfor %}</tr>{% endfor %}{% endif %}{% endwith %}
+  {% else %}<tr><td colspan="{{ cols|length }}" class="empty">No data for these parameters.</td></tr>{% endif %}
   </tbody>
   {% if has_totals and rows %}<tfoot><tr>{% for v, num in totals %}<td class="r">{% if forloop.first and not v %}{{ total_label|default:"Total" }}{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr></tfoot>{% endif %}
 </table>

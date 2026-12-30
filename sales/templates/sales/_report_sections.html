@@ -19,5 +19,6 @@
     {% if s.has_totals %}<table class="rpt"><tfoot><tr>{% for v, num in s.formatted.totals %}<td class="r">{% if forloop.first and not v %}Grand total{% else %}{{ v }}{% endif %}</td>{% endfor %}</tr></tfoot></table>{% endif %}
   {% else %}
     {% include "sales/_report_table.html" with cols=s.columns rows=s.formatted.rows totals=s.formatted.totals has_totals=s.has_totals %}
+    {% if s.formatted.cut %}<div class="rpt-note">Showing the first {{ s.formatted.limit }} of {{ s.formatted.cut }} rows here (the totals are for all rows). Print or Excel gives every row, or narrow the filters.</div>{% endif %}
   {% endif %}
 {% endfor %}

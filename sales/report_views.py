@@ -7,6 +7,8 @@ from django.contrib.auth.decorators import login_required
 from django.db import DatabaseError
 from django.http import Http404, HttpResponse
 from django.shortcuts import render
+from django.utils.html import conditional_escape
+from django.utils.safestring import mark_safe
 
 from core.models import CompanyInfo, Employee
 
@@ -89,7 +91,7 @@ def report_page(request, key):
         for s in sections:
             names = [c["name"] for c in s["columns"]]
             s["grouped"] = R.group_rows(s, names.index(group_col)) if group_col in names and not s.get("groups") else None
-            s["formatted"] = _formatted(s)
+            s["formatted"] = _formatted(s, SCREEN_ROWS if action == "run" else None)
     stats = []
     if sections:
         main = sections[0]
@@ -203,18 +205,34 @@ def _group_options(variant):
     return [(c, R.label(c)) for c in cols]
 
 
-def _formatted(s):
+SCREEN_ROWS = 3000          # rows drawn on the page; Print and Excel give all rows
+
+
+class Rows(list):
+    """Display rows [(text, is_num)]; .html is the <tr> markup made in Python (much faster than a template loop)."""
+    @property
+    def html(self):
+        out = []
+        for r in self:
+            out.append("<tr>" + "".join(('<td class="r">' if num else "<td>") + conditional_escape(v) + "</td>"
+                                        for v, num in r) + "</tr>")
+        return mark_safe("\n".join(out))
+
+
+def _formatted(s, limit=None):
     """Rows as display strings (+ right align flag) so the templates stay simple."""
     def line(r):
         return [(R.fmt(v, c["type"], c["name"]), c["num"]) for v, c in zip(r, s["columns"])]
-    out = {"rows": [line(r) for r in s["rows"]],
+    rows = s["rows"] if not limit else s["rows"][:limit]
+    out = {"rows": Rows(line(r) for r in rows),
+           "cut": len(s["rows"]) if limit and len(s["rows"]) > limit else 0, "limit": limit,
            "totals": [(R.fmt(t, "numeric", c["name"]) if t is not None else "", True) for t, c in zip(s["totals"], s["columns"])]}
     if s.get("groups"):
-        out["groups"] = [(h, [line(r) for r in g["rows"]],
+        out["groups"] = [(h, Rows(line(r) for r in g["rows"]),
                           [(R.fmt(t, "numeric", c["name"]) if t is not None else "", True) for t, c in zip(g["totals"], g["columns"])],
                           g["has_totals"]) for h, g in s["groups"]]
     if s.get("grouped"):
-        out["grouped"] = [(R.fmt(g["key"], None, ""), [line(r) for r in g["rows"]],
+        out["grouped"] = [(R.fmt(g["key"], None, ""), Rows(line(r) for r in g["rows"]),
                            [(R.fmt(t, "numeric", c["name"]) if t is not None else "", True) for t, c in zip(g["totals"], s["columns"])])
                           for g in s["grouped"]]
     return out

@@ -70,21 +70,25 @@ def summable(col, typ):
     return typ == "numeric" and bool(SUM_HINT.search(col)) and not NO_SUM.search(col)
 
 
+_TIME_COL = re.compile(r"time", re.I)
+_PLAIN_NO = re.compile(r"(code|^sl|_sl$|year|yer|serial|_id$|^id$|_no$|^no$|barcode|card)", re.I)
+_RATE = re.compile(r"(rate|price)", re.I)
+
+
 def fmt(v, typ=None, col=""):
     if v is None or v == "":
         return ""
     if isinstance(v, dt.datetime):
-        if re.search(r"time", col, re.I):                 # IN_TIME / OUT_TIME: the clock time
+        if _TIME_COL.search(col):                         # IN_TIME / OUT_TIME: the clock time
             return v.strftime("%H:%M")
         return v.strftime("%d-%m-%Y %H:%M") if (v.hour, v.minute) != (0, 0) else v.strftime("%d-%m-%Y")
     if isinstance(v, dt.date):
         return v.strftime("%d-%m-%Y")
     if isinstance(v, (Decimal, float, int)) and not isinstance(v, bool):
         d = Decimal(str(v))
-        if re.search(r"(code|^sl|_sl$|year|yer|serial|_id$|^id$|_no$|^no$|barcode|card)", col, re.I) \
-                and d == d.to_integral_value():
+        if _PLAIN_NO.search(col) and d == d.to_integral_value():
             return str(int(d))
-        places = 4 if re.search(r"(rate|price)", col, re.I) else 2
+        places = 4 if _RATE.search(col) else 2
         q = d.quantize(Decimal(1) / (Decimal(10) ** places))
         return f"{q:,.{places}f}"
     return str(v)
