@@ -155,7 +155,7 @@ def buyer_info(request, buyer_code):
 def dashboard(request):
     from django.db.models import Count
     # an employee (user linked to an HRM employee, not staff) lands on his own dashboard (HRM > My Dashboard)
-    if not request.user.is_staff and not request.user.is_superuser and not request.GET.get("main"):
+    if not request.user.is_staff and not request.user.is_superuser:
         from django.apps import apps as _apps
         if _apps.is_installed("hrm"):
             from hrm.leave import employee_of

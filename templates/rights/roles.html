@@ -57,10 +57,12 @@
           {% if on %}
             <p class="mb-2"><b>ON.</b> Each user sees in the menu and can do only what their roles allow. Superusers can do everything.</p>
           {% else %}
-            <p class="mb-2"><b>OFF.</b> Every user can open everything (as before). Make the roles, give them to the users, then switch ON.</p>
+            <p class="mb-2"><b>OFF.</b> Admin users (Staff) can open everything. Make the roles, give them to the users, then switch ON.</p>
           {% endif %}
+          <p class="mb-2">Users who are not Staff or Superuser (employees' own logins) always see only what their roles give,
+            plus My Dashboard, their leave pages and their pay slip, whether this is ON or OFF.</p>
           {% if user.is_superuser %}
-          <form method="post" onsubmit="return confirm('{% if on %}Switch rights checking OFF? Every user can then open everything.{% else %}Switch rights checking ON? Users without a role will see an empty menu.{% endif %}')">{% csrf_token %}
+          <form method="post" onsubmit="return confirm('{% if on %}Switch rights checking OFF? Admin (Staff) users can then open everything.{% else %}Switch rights checking ON? Users without a role will see an empty menu.{% endif %}')">{% csrf_token %}
             <input type="hidden" name="do" value="switch"><input type="hidden" name="on" value="{% if on %}N{% else %}Y{% endif %}">
             <button class="btn {% if on %}btn-light text-danger{% else %}btn-primary{% endif %}">Switch {% if on %}OFF{% else %}ON{% endif %}</button>
           </form>

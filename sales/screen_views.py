@@ -43,6 +43,53 @@ def _show(v):
     return "" if v is None else str(v)
 
 
+def _own_emp(request, s):
+    """an employee's own login (not Staff / Superuser) with only View on this HRM screen: (field, his emp_id);
+    he sees and picks only himself. None = no limit (admin, HR, Add / Edit on the screen, not an HRM screen)."""
+    user = request.user
+    if user.is_superuser or user.is_staff or s.model._meta.app_label != "hrm":
+        return None
+    fields = {f.name for f in s.model._meta.get_fields()}
+    field = next((f for f in ("emp_id", "emp_code_code") if f in fields), None)
+    from core import rights
+    key = rights.key_for("screen_list", [], {"key": s.key})
+    if key and (rights.allowed(user, key, "edit") or rights.allowed(user, key, "add")):
+        return None
+    try:
+        from hrm import leave as L
+        if L.is_hr(user):
+            return None
+        me = L.employee_of(user)
+    except Exception:
+        me = None
+    return (field, me.emp_id if me is not None else -1)
+
+
+def _qs(request, s):
+    """records of the screen this user may see (see _own_emp)"""
+    qs = s.queryset()
+    own = _own_emp(request, s)
+    if own is None or own[0] is None:
+        return qs
+    return qs.filter(**{own[0]: own[1]})
+
+
+def _scoped(view):
+    """sets S.OWN_EMP for the request, so the employee lists of the form offer only the employee himself"""
+    import functools
+
+    @functools.wraps(view)
+    def wrap(request, key, *args, **kwargs):
+        s = S.get(key)
+        own = _own_emp(request, s) if s is not None and request.user.is_authenticated else None
+        token = S.OWN_EMP.set(own[1] if own is not None else None)
+        try:
+            return view(request, key, *args, **kwargs)
+        finally:
+            S.OWN_EMP.reset(token)
+    return wrap
+
+
 def _perm(request, s, action):
     """rights checking on (core/rights.py): the role right of this screen; off: the Django model permission"""
     from core import rights
@@ -69,6 +116,7 @@ def _parent_info(s, obj=None, parent_value=None):
 # --------------------------------------------------------------------------- list
 
 @login_required
+@_scoped
 def screen_list(request, key):
     s = _screen(key)
     if s.mode == "grid":
@@ -77,7 +125,7 @@ def screen_list(request, key):
     parent = request.GET.get("parent", "").strip()
     if s.blank_open and not q and not parent and "find" not in request.GET and s.menu_new:
         return redirect("sales:screen_new", key=key)          # entry screen: the menu opens an empty form
-    qs = s.queryset()
+    qs = _qs(request, s)
     show_all = bool(request.GET.get("all"))
     if s.blank_open and not q and not parent and not show_all:
         qs = qs.none()                                         # saved records only after a search (or "Show all")
@@ -100,7 +148,17 @@ def screen_list(request, key):
     else:
         qs = qs.order_by(*(s.order or ["-pk"]))
         page = Paginator(qs, 25).get_page(request.GET.get("page"))
-        page.object_list = [{"pk": o.pk, "cells": [_cell(S.resolve(o, f)) for _, f in s.list_columns]} for o in page.object_list]
+        emp_cols = {f for _, f in s.list_columns if isinstance(f, str) and s.lov.get(f) == "hrm_emp"}
+        names = {}
+        if emp_cols:                     # employee columns: "Name (Employee ID)" as in the form, not the number
+            ids = {S.resolve(o, f) for o in page.object_list for f in emp_cols} - {None, ""}
+            if ids:
+                names = {str(v): lbl for v, lbl in S.LOVS["hrm_emp"]() if v in {str(int(i)) for i in ids
+                                                                                    if str(i).replace(".", "").isdigit()}}
+        page.object_list = [{"pk": o.pk, "cells": [
+            names.get(str(int(S.resolve(o, f))) if str(S.resolve(o, f) or "").replace(".", "").isdigit() else "",
+                      None) or _cell(S.resolve(o, f)) if f in emp_cols else _cell(S.resolve(o, f))
+            for _, f in s.list_columns]} for o in page.object_list]
         headers = [c[0] for c in s.list_columns]
     return render(request, _tpl(s, "screen_list.html"), {
         "s": s, "page": page, "q": q, "headers": headers, "parent": parent, "show_all": show_all,
@@ -132,13 +190,14 @@ def _child_errors(child, fs):
 
 
 @login_required
+@_scoped
 def screen_edit(request, key, pk=None):
     s = _screen(key)
     if s.mode == "group":
         return group_edit(request, key, pk)
     if s.mode != "master":
         raise Http404
-    obj = get_object_or_404(s.queryset(), pk=pk) if pk else None
+    obj = get_object_or_404(_qs(request, s), pk=pk) if pk else None
     is_new = obj is None
     if is_new and not s.menu_new and s.mode == "master":       # e.g. approval screens: only existing records
         messages.info(request, f"{s.title}: pick a record from the list.")
@@ -262,11 +321,12 @@ def _save_master(s, form, sets, is_new, parent_value, request):
 
 @login_required
 @require_POST
+@_scoped
 def screen_action(request, key, pk, name):
     """A button of a saved record (the Oracle WHEN-BUTTON-PRESSED triggers that change data)."""
     s = _screen(key)
     _perm(request, s, "change")
-    obj = get_object_or_404(s.queryset(), pk=pk)
+    obj = get_object_or_404(_qs(request, s), pk=pk)
     act = next((a for a in s.actions if a[0] == name), None)
     if not act:
         raise Http404
@@ -281,10 +341,11 @@ def screen_action(request, key, pk, name):
 
 @login_required
 @require_POST
+@_scoped
 def screen_delete(request, key, pk):
     s = _screen(key)
     _perm(request, s, "delete")
-    obj = get_object_or_404(s.queryset(), pk=pk)
+    obj = get_object_or_404(_qs(request, s), pk=pk)
     if s.mode == "group":
         rows = s.model.objects.filter(**{f: getattr(obj, f) for f in s.group_keys})
         n = rows.count()
@@ -322,6 +383,7 @@ def _delete_master(s, obj):
 
 
 @login_required
+@_scoped
 def screen_fill(request, key, field):
     """Value typed/picked in a master field -> values for other fields and empty detail lines (KEY-NEXT-ITEM)."""
     s = _screen(key)
@@ -337,8 +399,8 @@ def screen_fill(request, key, field):
 
 # --------------------------------------------------------------------------- grid (PI Audit, L/C Audit, PI Status)
 
-def _grid_queryset(s, params):
-    qs = s.queryset()
+def _grid_queryset(s, params, request=None):
+    qs = _qs(request, s) if request is not None else s.queryset()
     used = {}
     for name, label, lookup, kind in s.grid_filters:
         v = (params.get(name) or "").strip()
@@ -355,11 +417,12 @@ def _grid_queryset(s, params):
 
 
 @login_required
+@_scoped
 def screen_grid(request, key):
     s = _screen(key, "grid")
     if request.method == "POST":
         ids = [v for k, v in request.POST.items() if k.startswith("rows-") and k.endswith("-id") and v]
-        fs = S.grid_formset(s, request.POST, s.queryset().filter(pk__in=ids))
+        fs = S.grid_formset(s, request.POST, _qs(request, s).filter(pk__in=ids))
         ok = fs.is_valid()
         if ok:
             for f in fs.forms:                       # required columns of rows that have data
@@ -422,7 +485,7 @@ def screen_grid(request, key):
             return redirect(f"{reverse('sales:screen_grid', args=[key])}?{request.POST.get('_query', '')}")
     else:
         fs = None
-    qs, used = _grid_queryset(s, request.GET)
+    qs, used = _grid_queryset(s, request.GET, request)
     if s.blank_open and request.GET.get("saved") and not used:
         used = {"saved": "1"}                          # "Show saved" with no search value: all saved rows
     blank = s.blank_open and not used               # entry screen: only empty rows until a search is made

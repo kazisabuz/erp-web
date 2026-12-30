@@ -261,6 +261,11 @@ def my_payslip(request):
 
 @login_required
 def emp_photo(request, emp_id):
+    me = L.employee_of(request.user)
+    if not (me is not None and me.emp_id == emp_id) and not L.is_hr(request.user):
+        from core import rights as R
+        if not R.allowed(request.user, R.key_for("screen_list", [], {"key": "hrm_employee"}), "view"):
+            raise Http404                     # an employee sees only his own photo
     pic = H.HrmEmpPicture.objects.filter(emp_id=emp_id).exclude(picture=None).values_list("picture", flat=True).first()
     if pic is None:
         pic = H.HrmEmpPic.objects.filter(emp_code_code=emp_id).exclude(photo=None).values_list("photo", flat=True).first()

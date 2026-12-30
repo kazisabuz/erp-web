@@ -123,8 +123,20 @@ def _link_groups(form, lovs):
         f.widget = w
 
 
+import contextvars
+
+# an employee's own login with only View on an HRM screen: the employee lists offer only himself
+# (set per request by sales/screen_views.py, see _own_emp there)
+OWN_EMP = contextvars.ContextVar("own_emp", default=None)
+EMP_LOVS = {"hrm_emp"}
+
+
 def lov_choices(kind, current=None):
     out = [("", "")] + list(LOVS[kind]())
+    own = OWN_EMP.get()
+    if own is not None and kind in EMP_LOVS:
+        keep = {str(own), str(current) if current not in (None, "") else str(own)}
+        out = [(v, lbl) for v, lbl in out if str(v) in keep]
     if current not in (None, "") and str(current) not in {str(v) for v, _ in out}:
         out.append((str(current), str(current)))
     return out

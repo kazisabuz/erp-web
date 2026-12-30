@@ -56,7 +56,7 @@ LABELS = {
 }
 SUM_HINT = re.compile(r"(^recv$|^issue$|^return$|kg|qty|qnty|quantity|amount|amnt|amt|value|val$|total|bal|adjust|lbs|bag|delvrd|delivrd|"
                       r"sum|outst|pi_qnty|lc_qnty|skfl|deposit|charge|char_|sales|due)", re.I)
-NO_SUM = re.compile(r"(rate|price|^sl|_sl$|code|year|yer|month|mon$|day|duration|sate|percent|pct|serial|^id$|_id$|"
+NO_SUM = re.compile(r"(rate|price|^sl|_sl$|_no$|^no$|barcode|card|code|year|yer|month|mon$|day|duration|sate|percent|pct|serial|^id$|_id$|"
                     r"conv_rate|con_rate|variance|days)", re.I)
 
 
@@ -73,11 +73,16 @@ def summable(col, typ):
 def fmt(v, typ=None, col=""):
     if v is None or v == "":
         return ""
-    if isinstance(v, (dt.date, dt.datetime)):
+    if isinstance(v, dt.datetime):
+        if re.search(r"time", col, re.I):                 # IN_TIME / OUT_TIME: the clock time
+            return v.strftime("%H:%M")
+        return v.strftime("%d-%m-%Y %H:%M") if (v.hour, v.minute) != (0, 0) else v.strftime("%d-%m-%Y")
+    if isinstance(v, dt.date):
         return v.strftime("%d-%m-%Y")
     if isinstance(v, (Decimal, float, int)) and not isinstance(v, bool):
         d = Decimal(str(v))
-        if re.search(r"(code|^sl|_sl$|year|yer|serial|_id$|^id$)", col, re.I) and d == d.to_integral_value():
+        if re.search(r"(code|^sl|_sl$|year|yer|serial|_id$|^id$|_no$|^no$|barcode|card)", col, re.I) \
+                and d == d.to_integral_value():
             return str(int(d))
         places = 4 if re.search(r"(rate|price)", col, re.I) else 2
         q = d.quantize(Decimal(1) / (Decimal(10) ** places))
@@ -281,12 +286,61 @@ def column_total(cols, rows, i):
     return sum((Decimal(str(r[i])) for r in rows if r[i] is not None), Decimal(0))
 
 
+def _is_count(s, col):
+    """EMP_NO that is a head count (COUNT(EMP_NO) EMP_NO) in the Oracle query"""
+    return bool(re.search(r"count\s*\([^)]*\)\s*(as\s+)?" + col + r"\b", s.get("oracle") or "", re.I))
+
+
+def hrm_display_ids(columns, rows, s):
+    """HRM reports show the Employee ID (Employee ID Setting, e.g. IPDC-0012) wherever the Oracle report showed
+    the employee no / card no: EMP_NO by EMP_ID of the row, else by the card no it holds; EMP_ID alone too."""
+    names = [c for c, _ in columns]
+    targets = [c for c in ("emp_no", "emp_id") if c in names and not _is_count(s, c)]
+    if not rows or not targets or ("emp_id" in targets and "emp_no" in targets and False):
+        return columns, rows
+    try:
+        with connection.cursor() as cur:
+            cur.execute("SELECT emp_id, barcode_no, emp_display_id FROM hrm_employee "
+                        "WHERE coalesce(trim(emp_display_id), '') <> ''")
+            data = cur.fetchall()
+    except Exception:
+        return columns, rows
+    if not data:
+        return columns, rows
+    by_id = {str(int(e)): d.strip() for e, _b, d in data if e is not None}
+    by_card = {str(b).strip().lstrip("0") or "0": d.strip() for _e, b, d in data if b not in (None, "")}
+
+    def card(v):
+        txt = str(v).strip()
+        head, sep, tail = txt.partition("/")          # EMP_NO||'/'||GENDER
+        if isinstance(v, Decimal) and v == v.to_integral_value():
+            head = str(int(v))
+        d = by_card.get(head.lstrip("0") or "0")
+        return (d + sep + tail) if d else v
+
+    ie = names.index("emp_id") if "emp_id" in names else None
+    rows = [list(r) for r in rows]
+    for r in rows:
+        if "emp_no" in targets:
+            i = names.index("emp_no")
+            d = by_id.get(str(int(r[ie]))) if ie is not None and isinstance(r[ie], (int, Decimal)) else None
+            if d and isinstance(r[i], str) and "/" in r[i]:
+                d += "/" + r[i].split("/", 1)[1]               # keep the '/M' (gender) of EMP_NO||'/'||GENDER
+            r[i] = d if d else (card(r[i]) if r[i] not in (None, "") else r[i])
+        elif "emp_id" in targets and ie is not None and isinstance(r[ie], (int, Decimal)):
+            r[ie] = by_id.get(str(int(r[ie])), r[ie])
+    columns = [(c, "text") if c in targets and not (c == "emp_id" and "emp_no" in targets) else (c, ty)
+               for c, ty in columns]
+    return columns, rows
+
+
 def _section(s, rows):
     truncated = len(rows) > MAX_ROWS
     rows = rows[:MAX_ROWS]
     raw = rows
     if s["func"].startswith("f_hr_"):            # HRM: EMP_CODE etc. are HRM codes, not the head office lists
         columns = [tuple(c) for c in s["columns"]]
+        columns, rows = hrm_display_ids(columns, rows, s)
     else:
         columns, rows = decorate([tuple(c) for c in s["columns"]], rows)
     labels = {}
@@ -297,6 +351,10 @@ def _section(s, rows):
             columns = [columns[i] for i, _ in keep]
             rows = [[r[i] for i, _ in keep] for r in rows]
             labels = {columns[j][0]: lbl for j, (_, lbl) in enumerate(keep) if lbl}
+    if s["func"].startswith("f_hr_"):
+        for c in ("emp_no", "emp_id"):
+            if c in [x for x, _ in columns] and not _is_count(s, c):
+                labels[c] = "Employee ID"
     cols = [{"name": c, "type": t, "label": labels.get(c) or label(c), "sum": summable(c, t), "num": t == "numeric"}
             for c, t in columns]
     totals = []

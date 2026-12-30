@@ -126,10 +126,18 @@ def allowed(user, key, action="view"):
 
 
 def checking(user=None):
-    """is rights checking on (cached on the user for the request)"""
+    """does this user go by his roles? (cached on the user for the request)
+    Superusers: never (all access). Staff (admin access): when the "Rights checking" switch is on.
+    Every other user (an employee's own login): always - he sees only what his roles give him, and the
+    pages open to everyone (My Dashboard, leave application, password)."""
     if user is not None:
         if not hasattr(user, "_rights_on"):
-            user._rights_on = is_on()
+            if getattr(user, "is_superuser", False):
+                user._rights_on = False
+            elif getattr(user, "is_staff", False):
+                user._rights_on = is_on()
+            else:
+                user._rights_on = bool(getattr(user, "is_authenticated", False))
         return user._rights_on
     return is_on()
 
@@ -219,6 +227,24 @@ def filter_menu(tree, user):
             kids = filter_menu(it["children"], user)
             if kids:
                 out.append({**it, "children": kids})
-        elif it.get("key") is None or allowed(user, it["key"], "view"):
-            out.append(it)
+        elif it.get("key") is not None:
+            if allowed(user, it["key"], "view"):
+                out.append(it)
+        elif it.get("soon"):
+            if user.is_staff:                 # forms not built yet: admins only
+                out.append(it)
+        elif user.is_staff or _personal(it.get("url") or ""):
+            out.append(it)                    # open pages: an employee gets only his own ones
     return out
+
+
+# pages every user may open (his own data); other open pages are for admin (staff) users
+PERSONAL_URLS = ("my_dashboard", "my_payslip", "leave_apply", "leave_my", "leave_approvals", "password_change")
+
+
+def _personal(url):
+    try:
+        name = resolve(url.split("?")[0]).url_name or ""
+    except Exception:
+        return False
+    return name in PERSONAL_URLS

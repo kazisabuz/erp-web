@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% block title %}{{ rep.label }}{% endblock %}
+{% block extra_css %}{% include "sales/_modern_css.html" %}{% include "sales/_report_css.html" %}
+<style>
+  /* HRM reports: toolbar layout, teal (sales/report_views.py _hrm_layout) */
+  .hr { --pri: #0F8A7E; --pri-d: #0B6B62; --pri-s: #E3F4F1; --chip: #ECF6F4; --line: #E3E8EF; --mute: #6B7785; --ink: #1F2933; }
+  .hr .mf-tile { background: var(--pri); }
+  .hr-card { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 14px; }
+  .hr-bar { border-top: 3px solid var(--pri); border-radius: 8px 8px 0 0; padding: 14px 16px; display: grid;
+            grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: start; }
+  .hr-l { display: block; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: #52606D; text-transform: uppercase; margin-bottom: 4px; }
+  .hr-l small { text-transform: none; letter-spacing: 0; font-weight: 400; color: #9AA5B1; font-size: 11px; }
+  .hr select, .hr input.form-control { height: 34px; font-size: 13px; border: 1px solid #CBD2DA; border-radius: 6px; color: var(--ink); }
+  .hr select.is-set { border-color: var(--pri); background-color: var(--pri-s); }
+  .hr .select2-container .select2-selection--single { height: 34px; border-color: #CBD2DA; border-radius: 6px; }
+  .hr .select2-container .select2-selection--single .select2-selection__rendered { line-height: 32px; font-size: 13px; }
+  .hr .select2-container .select2-selection--single .select2-selection__arrow { height: 32px; }
+  .hr .select2-selection.is-set { border-color: var(--pri) !important; background: var(--pri-s); }
+  .hr select:focus { border-color: var(--pri); box-shadow: 0 0 0 2px var(--pri-s); }
+  .hr-period { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hr-period .day { width: 84px; } .hr-period .month { width: 160px; } .hr-period .year { width: 96px; }
+  .hr-period .pf { display: flex; flex-direction: column; gap: 2px; }
+  .hr-period .pf span { font-size: 10.5px; color: var(--mute); }
+  .hr-quick { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .hr-quick button, .hr-more-link { font-size: 11.5px; color: var(--pri-d); background: var(--pri-s); border: 0; padding: 2px 9px; border-radius: 999px; cursor: pointer; }
+  .hr-more-link { background: none; padding: 0; font-weight: 600; }
+  .hr-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .hr-filters .fl span { display: block; font-size: 10.5px; color: var(--mute); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hr-act { display: flex; gap: 6px; padding-top: 17px; }
+  .hr-act .btn { height: 34px; border-radius: 6px; font-weight: 600; font-size: 13px; padding: 0 14px; white-space: nowrap; }
+  .hr .btn-teal { background: var(--pri); border-color: var(--pri); color: #fff; }
+  .hr .btn-teal:hover { background: var(--pri-d); color: #fff; }
+  .hr .btn-line { background: #fff; border: 1px solid var(--line); color: var(--ink); }
+  .hr .kbd { font-size: 10px; border: 1px solid rgba(255,255,255,.7); border-radius: 3px; padding: 0 4px; margin-left: 4px; opacity: .85; }
+  .hr-more { display: none; border-top: 1px dashed var(--line); padding: 12px 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .hr-more.open { display: grid; }
+  .hr-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 16px; border-top: 1px solid var(--line);
+             background: #FAFBFC; border-radius: 0 0 8px 8px; }
+  .hr-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .hr-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--chip); color: #243B53; border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 12px; }
+  .hr-chip a { color: #7B8794; padding: 0 6px; text-decoration: none; font-weight: 700; }
+  .hr-chip a:hover { color: #B42318; }
+  .hr-chip.fixed { background: var(--pri-s); color: var(--pri-d); font-weight: 600; padding-right: 10px; }
+  .hr-reset { color: var(--pri-d); font-weight: 600; font-size: 12.5px; }
+  .hr-res-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .hr-res-h h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .hr-res-h h3 small { color: var(--mute); font-weight: 400; font-size: 12.5px; }
+  .hr-stats { display: flex; gap: 10px; padding: 12px 16px 4px; flex-wrap: wrap; }
+  .hr-stat { border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; min-width: 104px; }
+  .hr-stat b { display: block; font-size: 18px; color: var(--ink); }
+  .hr-stat span { color: var(--mute); font-size: 11.5px; }
+  .hr-stat.s-P b { color: #1E8E5A; } .hr-stat.s-A b { color: #B42318; } .hr-stat.s-L b { color: #B54708; } .hr-stat.s-H b, .hr-stat.s-W b { color: #52606D; }
+  .hr .rp-body { padding: 10px 16px 16px; }
+  .hr .rp-body table.rpt th { background: var(--pri-s); color: var(--pri-d); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; border-color: var(--line); }
+  .hr .rp-body table.rpt td { border-color: #EEF1F5; }
+  .hr .rp-body table.rpt tbody tr:hover td { background: #F3FAF8; }
+  .hr .rp-body .rpt-group { background: var(--pri-s); border-color: #CDE9E3; color: var(--pri-d); border-radius: 6px 6px 0 0; }
+  .hr .rp-body .rpt-part { color: var(--pri-d); }
+  .hr-empty { text-align: center; padding: 44px 10px; color: var(--mute); }
+  .hr-empty i { color: var(--pri); opacity: .5; }
+  @media (max-width: 1199px) { .hr-bar { grid-template-columns: 1fr; } .hr-act { padding-top: 0; } }
+  @media (max-width: 991px) { .hr-filters, .hr-more { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 575px) { .hr-filters, .hr-more { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="mf hr">
+  <div class="mf-head">
+    <div class="mf-tile"><i class="fas fa-chart-bar"></i></div>
+    <div>
+      <div class="mf-crumb">Reports &rsaquo; {{ rep.group }}</div>
+      <h1 class="mf-title">{{ rep.label }}</h1>
+    </div>
+  </div>
+
+  <form method="get" id="rpt-form" class="hr-card">
+    <input type="hidden" name="v" value="{{ vi }}">
+    <div class="hr-bar">
+      {% if period %}
+      <div>
+        <label class="hr-l">Period</label>
+        <div class="hr-period">
+          {% for f in period %}
+          <div class="pf">
+            <select name="{{ f.name }}" id="p-{{ f.name }}" class="custom-select {{ f.kind }}" data-kind="{{ f.kind }}" title="{{ f.label }}">
+              {% for val, text in f.options %}{% if val %}<option value="{{ val }}"{% if val|stringformat:"s" == f.value|stringformat:"s" %} selected{% endif %}>{{ text }}</option>{% endif %}{% endfor %}
+            </select>
+            {% if period|length > 2 %}<span>{{ f.label }}</span>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% if month_field and year_field %}
+        <div class="hr-quick"><button type="button" data-q="this">This month</button><button type="button" data-q="last">Last month</button>
+          {% if day_fields|length == 1 %}<button type="button" data-q="today">Today</button>{% endif %}</div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <div>
+        <label class="hr-l">Filters <small>&middot; leave empty for all</small></label>
+        {% if main %}
+        <div class="hr-filters">
+          {% for f in main %}
+          <div class="fl">
+            {% if f.options %}
+            <select name="{{ f.name }}" id="p-{{ f.name }}" class="custom-select{% if f.set %} is-set{% endif %}" title="{{ f.label }}" data-lov="1">
+              {% for val, text in f.options %}<option value="{{ val }}"{% if val|stringformat:"s" == f.value|stringformat:"s" %} selected{% endif %}>{% if not val %}{{ f.all_text }}{% else %}{{ text }}{% endif %}</option>{% endfor %}
+            </select>
+            {% else %}
+            <input type="text" name="{{ f.name }}" id="p-{{ f.name }}" value="{{ f.value|default_if_none:'' }}" class="form-control" placeholder="{{ f.label }}" title="{{ f.label }}">
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}<div class="text-muted small pt-2">No filters for this report.</div>{% endif %}
+        {% if more or group_options %}
+        <div class="hr-quick"><button type="button" class="hr-more-link" id="hr-more-btn"><span id="hr-more-t">{% if more_open %}&minus; Fewer options{% else %}+ More options{% endif %}</span>
+          ({% for f in more %}{{ f.label|lower }}{% if not forloop.last or group_options %}, {% endif %}{% endfor %}{% if group_options %}group by{% endif %})</button></div>
+        {% endif %}
+      </div>
+
+      <div class="hr-act">
+        <button type="submit" name="run" value="1" class="btn btn-teal" id="hr-show"><i class="fas fa-play mr-1"></i>Show<span class="kbd">Enter</span></button>
+        <button type="submit" name="print" value="1" formtarget="_blank" class="btn btn-line"><i class="fas fa-print mr-1"></i>Print</button>
+        <button type="submit" name="csv" value="1" class="btn btn-line"><i class="fas fa-file-excel mr-1"></i>Excel</button>
+      </div>
+    </div>
+
+    {% if more or group_options %}
+    <div class="hr-more{% if more_open %} open{% endif %}" id="hr-more">
+      {% for f in more %}
+      <div>
+        <label class="hr-l" for="p-{{ f.name }}">{{ f.label }}</label>
+        {% if f.options %}
+        <select name="{{ f.name }}" id="p-{{ f.name }}" class="custom-select{% if f.set %} is-set{% endif %}" data-lov="1">
+          {% for val, text in f.options %}<option value="{{ val }}"{% if val|stringformat:"s" == f.value|stringformat:"s" %} selected{% endif %}>{% if not val %}{% if f.optional %}{{ f.all_text }}{% else %}&mdash; select &mdash;{% endif %}{% else %}{{ text }}{% endif %}</option>{% endfor %}
+        </select>
+        {% elif f.type == "date" %}
+        <input type="date" name="{{ f.name }}" id="p-{{ f.name }}" value="{{ f.value|default_if_none:'' }}" class="form-control">
+        {% else %}
+        <input type="text" name="{{ f.name }}" id="p-{{ f.name }}" value="{{ f.value|default_if_none:'' }}" class="form-control"{% if f.optional %} placeholder="All"{% endif %}>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% if group_options %}
+      <div>
+        <label class="hr-l">Group by</label>
+        <select name="group" class="custom-select{% if group_col %} is-set{% endif %}">
+          <option value="">No grouping</option>
+          {% for c, l in group_options %}<option value="{{ c }}"{% if c == group_col %} selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="hr-foot">
+      <div class="hr-chips">
+        {% if period_text %}<span class="hr-chip fixed">{{ period_text }}</span>{% endif %}
+        {% for l, v, url in chips %}<span class="hr-chip">{{ l }}: {{ v }}<a href="{{ url }}" title="Remove this filter">&times;</a></span>{% endfor %}
+        {% if not period_text and not chips %}<span class="text-muted small">Choose the period and filters, then press Show.</span>{% endif %}
+      </div>
+      <a href="?v={{ vi }}" class="hr-reset">Reset</a>
+    </div>
+    {% if unavailable %}<div class="small text-muted px-3 pb-2"><i class="fas fa-exclamation-triangle mr-1 text-warning"></i>Not included: {% for u in unavailable %}{{ u.func }}{% if not forloop.last %}; {% endif %}{% endfor %}</div>{% endif %}
+  </form>
+
+  {% if errors %}<div class="alert alert-danger">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  {% if error %}<div class="alert alert-danger"><b>The report query failed:</b> {{ error }}</div>{% endif %}
+
+  {% if sections is not None and not errors and not error %}
+  <div class="hr-card">
+    <div class="hr-res-h">
+      <h3>Result {% for k, v in stats %}{% if forloop.first %}<small>&middot; {{ v }} rows</small>{% endif %}{% endfor %}</h3>
+      <div class="d-flex" style="gap:6px">
+        <a href="?{{ query|cut:'run=1' }}&print=1" target="_blank" class="btn btn-sm btn-teal"><i class="fas fa-print mr-1"></i>Print</a>
+        <a href="?{{ query|cut:'run=1' }}&csv=1" class="btn btn-sm btn-line"><i class="fas fa-file-excel mr-1"></i>Excel</a>
+      </div>
+    </div>
+    {% if status_counts or stats|length > 1 %}
+    <div class="hr-stats">
+      {% for k, n in status_counts %}<div class="hr-stat s-{{ k|slice:':1'|upper }}"><b>{{ n }}</b><span>{{ k }}</span></div>{% endfor %}
+      {% if not status_counts %}{% for k, v in stats %}{% if not forloop.first %}<div class="hr-stat"><b>{{ v }}</b><span>{{ k }}</span></div>{% endif %}{% endfor %}{% endif %}
+    </div>
+    {% endif %}
+    <div class="rp-body table-responsive">
+      {% include "sales/_report_sections.html" %}
+    </div>
+  </div>
+  {% elif not errors and not error %}
+  <div class="hr-card"><div class="hr-empty"><i class="fas fa-chart-line fa-2x d-block mb-2"></i>Choose the period and filters and press <b>Show</b>. Then print it or download it for Excel.</div></div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var form = document.getElementById('rpt-form');
+    // Enter anywhere in the form runs the report
+    form.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); document.getElementById('hr-show').click(); }
+    });
+    // a filter that is set is highlighted
+    function mark(s) {
+      s.classList.toggle('is-set', !!s.value);
+      var box = s.nextElementSibling;                 // the searchable (select2) box shown instead of the select
+      if (box && box.classList.contains('select2')) {
+        var sel = box.querySelector('.select2-selection');
+        if (sel) sel.classList.toggle('is-set', !!s.value);
+      }
+    }
+    form.querySelectorAll('select[data-lov]').forEach(function (s) {
+      s.addEventListener('change', function () { mark(s); });
+      if (window.jQuery) jQuery(s).on('change', function () { mark(s); });
+    });
+    setTimeout(function () { form.querySelectorAll('select[data-lov]').forEach(mark); }, 300);
+    var more = document.getElementById('hr-more'), btn = document.getElementById('hr-more-btn');
+    if (more && btn) btn.addEventListener('click', function () {
+      var open = more.classList.toggle('open');
+      document.getElementById('hr-more-t').textContent = open ? '\u2212 Fewer options' : '+ More options';
+    });
+    // This month / Last month / Today set the period boxes
+    var Ms = [{% for n in month_fields %}document.getElementById('p-{{ n }}'){% if not forloop.last %}, {% endif %}{% endfor %}],
+        Ys = [{% for n in year_fields %}document.getElementById('p-{{ n }}'){% if not forloop.last %}, {% endif %}{% endfor %}];
+    var days = [{% for d in day_fields %}document.getElementById('p-{{ d }}'){% if not forloop.last %}, {% endif %}{% endfor %}];
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function setSel(el, v) { if (el) { el.value = v; if (el.value !== v && el.options.length) el.selectedIndex = 0; } }
+    document.querySelectorAll('.hr-quick button[data-q]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var t = new Date(), y = t.getFullYear(), m = t.getMonth();
+        if (b.dataset.q === 'last') { m -= 1; if (m < 0) { m = 11; y -= 1; } }
+        Ms.forEach(function (el) { setSel(el, pad(m + 1)); }); Ys.forEach(function (el) { setSel(el, String(y)); });
+        var last = new Date(y, m + 1, 0).getDate();
+        if (days.length === 2) { setSel(days[0], '01'); setSel(days[1], pad(b.dataset.q === 'this' ? t.getDate() : last)); }
+        if (days.length === 1) setSel(days[0], pad(b.dataset.q === 'last' ? last : t.getDate()));
+      });
+    });
+  })();
+</script>
+{% endblock %}
