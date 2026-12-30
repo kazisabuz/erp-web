@@ -6,7 +6,8 @@ DO $$
 DECLARE r record;
 BEGIN
     FOR r IN SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-              WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname LIKE 'hrm\_%' LOOP
+              WHERE n.nspname = 'public' AND c.relkind = 'r' AND c.relname LIKE 'hrm\_%'
+                AND c.relname NOT IN ('hrm_date_generate', 'hrm_shift') LOOP   -- these two: hrm_report_views.sql
         EXECUTE format('CREATE OR REPLACE VIEW hrmv.%I AS SELECT * FROM public.%I', substr(r.relname, 5), r.relname);
     END LOOP;
 END $$;

@@ -86,10 +86,17 @@ LOGO_FILES = ["logo.png", "logo.jpg", "logo.jpeg", "logo.gif", "logo.bmp"]
 
 
 def logo_bytes():
-    """1) D:\\erp\\static\\assets\\images\\logo.png (or .jpg/.gif/.bmp) if it exists - easiest to change;
+    """0) the logo uploaded on Settings > Login Page; 1) D:\\erp\\static\\assets\\images\\logo.png (or .jpg/.gif/.bmp) if it exists - easiest to change;
        2) otherwise COMP_LOGO.CM_PIC from the database (imported from Oracle, as in the report)."""
     from pathlib import Path
     from django.conf import settings
+    try:                     # 0) the company logo uploaded on Administration > Settings > Login Page
+        from core import site_settings as SS
+        img = SS.image(SS.LOGIN_LOGO)
+        if img and img.data:
+            return bytes(img.data), img.content_type or "image/png"
+    except Exception:
+        pass
     folder = Path(settings.BASE_DIR) / "static" / "assets" / "images"
     for name in LOGO_FILES:
         f = folder / name

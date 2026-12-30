@@ -78,8 +78,9 @@ def screen_list(request, key):
     if s.blank_open and not q and not parent and "find" not in request.GET and s.menu_new:
         return redirect("sales:screen_new", key=key)          # entry screen: the menu opens an empty form
     qs = s.queryset()
-    if s.blank_open and not q and not parent:
-        qs = qs.none()                                         # saved records only after a search
+    show_all = bool(request.GET.get("all"))
+    if s.blank_open and not q and not parent and not show_all:
+        qs = qs.none()                                         # saved records only after a search (or "Show all")
     if parent and s.parent:
         qs = qs.filter(**{s.parent[2]: parent})
     if q and s.search:
@@ -102,9 +103,9 @@ def screen_list(request, key):
         page.object_list = [{"pk": o.pk, "cells": [_cell(S.resolve(o, f)) for _, f in s.list_columns]} for o in page.object_list]
         headers = [c[0] for c in s.list_columns]
     return render(request, _tpl(s, "screen_list.html"), {
-        "s": s, "page": page, "q": q, "headers": headers, "parent": parent,
+        "s": s, "page": page, "q": q, "headers": headers, "parent": parent, "show_all": show_all,
         "parent_info": _parent_info(s, parent_value=parent) if parent else None,
-        "keep": urlencode({k: v for k, v in (("q", q), ("parent", parent)) if v})})
+        "keep": urlencode({k: v for k, v in (("q", q), ("parent", parent), ("all", "1" if show_all else "")) if v})})
 
 
 def _cell(v):

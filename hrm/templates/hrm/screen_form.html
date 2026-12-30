@@ -3,7 +3,7 @@
 {% block extra_css %}{% include "sales/_forms_css.html" %}{% include "sales/_modern_css.html" %}{% include "hrm/_hrm_css.html" %}{% endblock %}
 
 {% block content %}
-<form method="post" id="screen-form" class="hx" novalidate>
+<form method="post" id="screen-form" class="hx" novalidate enctype="multipart/form-data">
   {% csrf_token %}
   <input type="hidden" name="_parent" value="{{ parent_value }}">
 
@@ -95,7 +95,23 @@
     {# ---------------- right column: profile card + side panels #}
     <aside class="hx-side">
       <section class="hx-panel hx-profile">
+        {% if s.photo %}
+        <div class="hx-photo">
+          <label for="emp_photo" title="Click to choose a photo">
+            {% if obj %}<img id="emp-photo-img" src="{% url 'hrm:emp_photo' obj.emp_id %}?v={% now 'U' %}" alt=""
+                 onerror="this.style.display='none';document.getElementById('emp-photo-none').style.display='flex'">{% else %}<img id="emp-photo-img" alt="" style="display:none">{% endif %}
+            <span id="emp-photo-none" class="hx-avatar" style="{% if obj %}display:none{% endif %}">{% if heading %}{{ heading|slice:":1"|upper }}{% else %}<i class="fas fa-camera"></i>{% endif %}</span>
+          </label>
+          <input type="file" name="emp_photo" id="emp_photo" accept="image/jpeg,image/png,image/gif,image/webp" class="d-none">
+          <div class="hx-photo-act">
+            <button type="button" class="btn btn-light btn-sm" onclick="document.getElementById('emp_photo').click()"><i class="fas fa-camera mr-1"></i>{% if obj %}Change photo{% else %}Add photo{% endif %}</button>
+            {% if obj %}<label class="hx-muted mb-0"><input type="checkbox" name="emp_photo_clear" value="1"> remove</label>{% endif %}
+          </div>
+          <div class="hx-muted" id="emp-photo-msg">JPG / PNG, up to 3 MB · saved with the form</div>
+        </div>
+        {% else %}
         <div class="hx-avatar">{% if heading %}{{ heading|slice:":1"|upper }}{% else %}<i class="{{ icon }}"></i>{% endif %}</div>
+        {% endif %}
         <div class="nm">{% if obj %}{{ heading }}{% else %}New {{ s.title|lower }}{% endif %}{% if key_value %} <span>– {{ badge_label }} {{ key_value }}</span>{% endif %}</div>
         {% if not obj and show_key %}<div class="sub">{{ s.key_label }} is given when you save</div>{% endif %}
         {% if readonly or mcalc %}
@@ -125,6 +141,23 @@
 {% endblock %}
 
 {% block scripts %}{% include "sales/_screen_js.html" %}
+{% if s.photo %}<script>
+(function () {
+  var inp = document.getElementById('emp_photo'), img = document.getElementById('emp-photo-img'),
+      none = document.getElementById('emp-photo-none'), msg = document.getElementById('emp-photo-msg');
+  if (!inp) return;
+  inp.addEventListener('change', function () {
+    var f = inp.files && inp.files[0];
+    if (!f) return;
+    if (f.size > 3 * 1024 * 1024) { alert('The photo is larger than 3 MB.'); inp.value = ''; return; }
+    var r = new FileReader();
+    r.onload = function (e) { img.src = e.target.result; img.style.display = ''; none.style.display = 'none'; };
+    r.readAsDataURL(f);
+    msg.textContent = f.name + ' - press Save to keep it';
+    msg.style.color = '#8A4B00';
+  });
+})();
+</script>{% endif %}
 <script>
 $(function () {
   // a tab holding an error opens by itself

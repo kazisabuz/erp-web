@@ -146,6 +146,14 @@ def shown_column(col):
 
 def default_value(p):
     today = dt.date.today()
+    if p.get("default") == "dd":                 # HRM reports: day / month / year of today
+        return f"{today.day:02d}"
+    if p.get("default") == "mm":
+        return f"{today.month:02d}"
+    if p.get("default") == "yyyy":
+        return str(today.year)
+    if p.get("default"):                         # a fixed default (e.g. "01" for the first day)
+        return p["default"]
     if p["type"] == "date":
         return today.replace(day=1) if p["label"] == "From date" else today
     if re.fullmatch(r"(?i)yer|year|p_?year", p["name"]):

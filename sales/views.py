@@ -154,6 +154,13 @@ def buyer_info(request, buyer_code):
 @login_required
 def dashboard(request):
     from django.db.models import Count
+    # an employee (user linked to an HRM employee, not staff) lands on his own dashboard (HRM > My Dashboard)
+    if not request.user.is_staff and not request.user.is_superuser and not request.GET.get("main"):
+        from django.apps import apps as _apps
+        if _apps.is_installed("hrm"):
+            from hrm.leave import employee_of
+            if employee_of(request.user) is not None:
+                return redirect("hrm:my_dashboard")
     from core.models import Buyer, DoMaster, LcMaster, PiDetail
     today = __import__("django.utils.timezone", fromlist=["localdate"]).localdate()
     stats = {

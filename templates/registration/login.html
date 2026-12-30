@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   {# every text, both colours and the logo: Administration > Settings > Login Page (core/site_settings.py) #}
   <title>{{ lp.tab_title }}</title>
-  <link rel="shortcut icon" href="{% static 'assets/favicon.ico' %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'assets/favicon.svg' %}?v=4">
+  <link rel="icon" href="{% static 'assets/favicon.ico' %}?v=4" sizes="any">
   <meta name="theme-color" content="{{ lp.bg }}">
   <link rel="stylesheet" href="{% static 'assets/vendor/fontawesome/css/all.css' %}">
   <style>

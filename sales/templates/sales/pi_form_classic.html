@@ -41,7 +41,7 @@
         <h1 class="page-title mb-0">Proforma Invoice{% if pi %} <small class="text-muted">{{ pi.pi_number }}</small>{% endif %}</h1>
         {% if pi %}<div class="small text-muted">
           <i class="fas fa-user-edit mr-1"></i>Entered by
-          <b>{% if pi.created_by %}{{ pi.created_by.get_full_name|default:pi.created_by.username }}{% else %}Oracle (imported){% endif %}</b>
+          <b>{% if pi.created_by %}{{ pi.created_by.get_full_name|default:pi.created_by.username }}{% else %}Imported from the old system{% endif %}</b>
           {% if pi.created_at %} on {{ pi.created_at|date:"d-m-Y h:i A" }}{% endif %}
         </div>{% endif %}
       </div>
@@ -51,7 +51,7 @@
         <a href="{% url 'sales:pi_list' %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-search mr-1"></i> Find</a>
         <a href="{% if pi %}{% url 'sales:pi_edit' pi.pk %}{% else %}{% url 'sales:pi_new' %}{% endif %}" class="btn btn-light btn-sm mr-1"><i class="fas fa-undo mr-1"></i> Clear</a>
         {% if pi %}<button form="delete-form" class="btn btn-light btn-sm mr-1 text-danger" onclick="return confirm('Delete this PI?')"><i class="fas fa-trash mr-1"></i> Delete</button>{% endif %}
-        <button type="button" class="btn btn-light btn-sm mr-1" id="toggle-classic" title="Switch between modern and classic Oracle colours"><i class="fas fa-palette mr-1"></i> Classic look</button>
+        <button type="button" class="btn btn-light btn-sm mr-1" id="toggle-classic" title="Switch between modern and classic colours"><i class="fas fa-palette mr-1"></i> Classic look</button>
         <a href="{% url 'dashboard' %}" class="btn btn-secondary btn-sm"><i class="fas fa-sign-out-alt mr-1"></i> Exit</a>
       </div>
     </div>

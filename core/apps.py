@@ -4,7 +4,7 @@ from django.apps import AppConfig
 class CoreConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "core"
-    verbose_name = "ERP data (from Oracle SMS schema)"
+    verbose_name = "ERP data"
 
     def ready(self):
         # audit columns: the middleware that remembers the request (core/audit.py). Added here too, so a

@@ -6,7 +6,7 @@
     </li>
   {% else %}
     <li class="menu-item{% if it.active %} has-active{% endif %}">
-      <a href="{{ it.url }}" class="menu-link{% if it.soon %} text-muted{% endif %}"{% if it.active %} aria-current="page"{% endif %} title="{% if it.oracle %}Oracle: {{ it.oracle }}{% endif %}">
+      <a href="{{ it.url }}" class="menu-link{% if it.soon %} text-muted{% endif %}"{% if it.active %} aria-current="page"{% endif %} title="{{ it.label }}">
         <span class="menu-text">{{ it.label }}</span>{% if it.soon %} <span class="badge badge-subtle badge-warning">soon</span>{% endif %}</a>
     </li>
   {% endif %}

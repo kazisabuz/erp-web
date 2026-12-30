@@ -1,0 +1,55 @@
+{% load humanize %}{# one employee's pay slip (My Dashboard panel and the print page); colours scoped to .ps #}
+<style>
+  .ps { --ps-ink: #1F4E79; --ps-head: #DCE6F2; --ps-line: #C9D6E6; --ps-band: #F3F6FA; --ps-gold: #B7862B;
+        font-family: "Segoe UI", Verdana, Arial, sans-serif; font-size: 12.5px; color: var(--ps-ink); }
+  .ps-top { display: flex; align-items: center; gap: 10px; background: linear-gradient(#E9EFF7, var(--ps-head));
+            border: 1px solid var(--ps-line); border-radius: 4px 4px 0 0; padding: 8px 12px; }
+  .ps-top svg { width: 30px; height: 30px; flex: none; }
+  .ps-top h3 { margin: 0; font-size: 16px; font-weight: 700; color: #234B86; flex: 1; }
+  .ps-top .co { font-size: 11px; color: #52606D; text-align: right; }
+  .ps-box { border: 1px solid var(--ps-line); border-top: 0; border-radius: 0 0 4px 4px; padding: 10px 12px 12px; background: #fff; }
+  .ps-print { text-align: right; margin-bottom: 6px; }
+  .ps-print a { color: var(--ps-gold); font-weight: 700; text-decoration: none; }
+  .ps-print a:hover { color: #8F6516; }
+  .ps-id { display: grid; grid-template-columns: 150px 1fr; gap: 3px 10px; margin-bottom: 12px; }
+  .ps-id span { color: #3E4C59; letter-spacing: .02em; }
+  .ps-id div { background: var(--ps-band); border: 1px solid #E3E9F1; padding: 2px 8px; color: #3E4C59; }
+  .ps-lines { background: var(--ps-band); border-radius: 2px; padding: 4px 6px; }
+  .ps-l { display: flex; justify-content: space-between; gap: 10px; padding: 5px 4px; }
+  .ps-l + .ps-l { border-top: 1px solid #EBF0F6; }
+  .ps-l .a { font-variant-numeric: tabular-nums; }
+  .ps-l.sub span { text-decoration: underline; }
+  .ps-l.tot { font-weight: 700; }
+  .ps-l.tot span { text-decoration: underline; }
+  .ps-l.net { background: #FFF6E0; border-top: 1px solid #F0D9A6; font-size: 13.5px; }
+  .ps-l.ded .t::before { content: "– "; color: #9AA5B1; }
+  .ps-unpaid { color: #A61B1B; font-weight: 600; }
+  .ps-days { margin-top: 8px; font-size: 11px; color: #52606D; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+</style>
+<div class="ps">
+  <div class="ps-top">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="9" r="6" fill="#F2B880"/><path d="M2 30c0-7 5-11 11-11s11 4 11 11z" fill="#3B6DB3"/>
+      <rect x="18" y="16" width="12" height="14" rx="1.5" fill="#fff" stroke="#3B6DB3"/><path d="M21 23l2 2 4-5" stroke="#2E9E5B" stroke-width="2" fill="none"/></svg>
+    <h3>Pay Slip</h3>
+    {% if company %}<div class="co"><b>{{ company.com_name|default:"" }}</b><br>{{ company.address|default:"" }}</div>{% endif %}
+  </div>
+  <div class="ps-box">
+    {% if print_url %}<div class="ps-print"><a href="{{ print_url }}" target="_blank">Print pay slip</a></div>{% endif %}
+    <div class="ps-id">
+      <span>Employee Name</span><div>{{ p.name }}</div>
+      <span>Employee No</span><div>{{ p.emp_no }}{% if p.card %} &nbsp;·&nbsp; Card {{ p.card }}{% endif %}</div>
+      <span>Designation</span><div>{{ p.desig|default:"&nbsp;" }}</div>
+      <span>Pay Period</span><div>{{ slip.start|date:"d/m/Y" }} - {{ slip.end|date:"d/m/Y" }}</div>
+    </div>
+    <div class="ps-lines">
+      {% for k, v in slip.earn %}<div class="ps-l"><span class="t">{{ k }}</span><span class="a">{{ v|floatformat:0|intcomma }}</span></div>{% endfor %}
+      <div class="ps-l sub"><span>Total Earnings to Gross</span><span class="a">{{ slip.total_earn|floatformat:0|intcomma }}</span></div>
+      <div class="ps-l tot"><span>Total Gross Pay</span><span class="a">{{ slip.total_earn|floatformat:0|intcomma }}</span></div>
+      {% for k, v in slip.ded %}<div class="ps-l ded"><span class="t">{{ k }}</span><span class="a">{{ v|floatformat:0|intcomma }}</span></div>{% endfor %}
+      <div class="ps-l sub"><span>Deductions from Net</span><span class="a">{{ slip.total_ded|floatformat:0|intcomma }}</span></div>
+      <div class="ps-l tot net"><span>Net Pay</span><span class="a">{{ slip.net|floatformat:0|intcomma }}</span></div>
+      <div class="ps-l tot"><span>Cash Paid</span>{% if slip.paid %}<span class="a">{{ slip.cash|floatformat:0|intcomma }}</span>{% else %}<span class="ps-unpaid">Not paid yet</span>{% endif %}</div>
+    </div>
+    {% if slip.days %}<div class="ps-days">{% for k, v in slip.days %}<span>{{ k }}: <b>{{ v|floatformat:"-2" }}</b></span>{% endfor %}</div>{% endif %}
+  </div>
+</div>

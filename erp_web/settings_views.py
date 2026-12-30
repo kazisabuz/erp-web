@@ -41,6 +41,12 @@ def login_logo(request):
     return HttpResponse(data, content_type=mime)
 
 
+def site_icon(request):
+    """/favicon.ico: the KAHS software icon (the company logo is for the login page and the reports)"""
+    from django.templatetags.static import static
+    return redirect(static("assets/favicon.ico"))
+
+
 def _can(user):
     return user.is_superuser or (R.checking(user) and R.allowed(user, "page:login_setting", "edit")) \
         or (not R.checking(user) and user.is_staff)

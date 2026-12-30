@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}My Dashboard{% endblock %}
+{% block extra_css %}
+<style>
+  .ed { --ed: #1AB394; --ed-d: #128A71; --ed-soft: #E7F7F2; --line: #E4E7EB; --ink: #1F2933; --mute: #6B7785;
+        font-family: "Segoe UI", Inter, system-ui, sans-serif; font-size: 13px; color: var(--ink); }
+  .ed-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .ed-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  @media (max-width: 991px) { .ed-grid { grid-template-columns: 1fr; } }
+  .ed-card { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; }
+  .ed-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .ed-h h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ed-d); }
+  .ed-sub { color: var(--mute); font-size: 11.5px; }
+  .ed .btn-ed { background: var(--ed); border: 1px solid var(--ed); color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 3px; }
+  .ed .btn-ed:hover { background: var(--ed-d); color: #fff; }
+  .ed .btn-edo { background: #fff; border: 1px solid var(--ed); color: var(--ed-d); font-size: 12px; padding: 3px 10px; border-radius: 3px; }
+  .ed select, .ed input[type=date] { height: 30px; font-size: 12.5px; border: 1px solid #CBD2D9; border-radius: 3px; padding: 0 6px; background: #fff; }
+  .ed-empty { background: #FDECEC; border: 1px solid #F5C2C0; color: #8A1C1C; border-radius: 3px; padding: 7px 10px; font-size: 12px; }
+  .ed-info { background: #F5F7FA; border: 1px solid var(--line); border-radius: 3px; padding: 7px 10px; font-size: 12px; color: var(--mute); }
+  .ed-row { display: grid; grid-template-columns: 140px 1fr; gap: 4px 10px; padding: 3px 0; }
+  .ed-row b { font-weight: 600; }
+  /* profile */
+  .ed-prof { padding: 0; overflow: hidden; }
+  .ed-prof .top { background: var(--ed); color: #fff; text-align: center; padding: 16px 12px 14px; }
+  .ed-prof .nm { font-size: 17px; font-weight: 600; }
+  .ed-prof .ds { font-size: 11.5px; opacity: .9; margin-bottom: 10px; }
+  .ed-ava { width: 72px; height: 72px; border-radius: 50%; border: 3px solid #fff; object-fit: cover; background: #fff; display: inline-flex;
+            align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: var(--ed-d); }
+  .ed-prof .bd { padding: 10px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  @media (max-width: 575px) { .ed-prof .bd { grid-template-columns: 1fr; } }
+  /* rings */
+  .ed-rings { display: flex; flex-wrap: wrap; gap: 16px; }
+  .ed-ring { text-align: center; width: 76px; font-size: 11px; color: var(--mute); }
+  .ed-ring svg { width: 52px; height: 52px; display: block; margin: 0 auto 3px; }
+  .ed-ring .bg { fill: none; stroke: #E4E7EB; stroke-width: 4; }
+  .ed-ring .fg { fill: none; stroke: var(--ed); stroke-width: 4; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+  .ed-ring text { font-size: 9px; fill: var(--ink); }
+  .ed-big { width: 92px; height: 92px; }
+  .ed-big .bg, .ed-big .fg { stroke-width: 6; }
+  .ed-big text { font-size: 9px; font-weight: 700; }
+  .ed-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 575px) { .ed-2 { grid-template-columns: 1fr; } }
+  .ed a, .ed a:hover { text-decoration: none; }
+  .ed-band.flex { display: flex; justify-content: space-between; align-items: center; }
+  .ed-band.flex b { display: inline; font-size: 15px; }
+  .ed-chart { width: 100%; height: auto; }
+  .ed-chart .g { stroke: #EEF0F3; }
+  .ed-chart .t { font-size: 9px; fill: #8794A1; }
+  .ed-chart polyline { fill: none; stroke: var(--ed); stroke-width: 2; }
+  .ed-chart circle { fill: #fff; stroke: var(--ed); stroke-width: 2; }
+  /* leave buttons, vacation card */
+  .ed-quick { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .ed-quick a, .ed-quick button { display: block; text-align: center; background: var(--ed); color: #fff; border: 0; border-radius: 3px; padding: 5px; font-size: 12px; }
+  .ed-quick a:hover { background: var(--ed-d); color: #fff; text-decoration: none; }
+  .ed-vac { display: flex; gap: 10px; flex-wrap: wrap; }
+  .ed-vc { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 4px; padding: 6px 10px; }
+  .ed-vc .n { background: #3E4C59; color: #fff; border-radius: 3px; text-align: center; padding: 2px 7px; line-height: 1.1; }
+  .ed-vc .n b { display: block; font-size: 17px; }
+  .ed-vc .n small { font-size: 9px; }
+  .ed-vc .k { font-weight: 600; color: var(--ed-d); }
+  .ed-t { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .ed-t th { background: #F5F7FA; font-weight: 600; text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  .ed-t td { padding: 4px 6px; border-bottom: 1px solid #F0F2F4; }
+  .ed-t .r { text-align: right; }
+  .ed-band { background: #26C6C6; color: #fff; border-radius: 3px; padding: 7px 10px; margin: 6px 0; }
+  .ed-band b { display: block; }
+  .ed-pill { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--ed-soft); color: var(--ed-d); }
+  .ed-pill.warn { background: #FFF4E0; color: #8A4B00; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="ed">
+  {% if hr %}
+  <form method="get" class="ed-card d-flex flex-wrap align-items-center mb-3" style="gap:8px">
+    <b>HR view:</b> <span class="ed-sub">open the dashboard of</span>
+    <select name="emp" style="min-width:280px" onchange="this.form.submit()">
+      {% for v, l in emps %}<option value="{{ v }}"{% if emp and v == emp.emp_id|stringformat:"s" %} selected{% endif %}>{{ l|default:"(my own)" }}</option>{% endfor %}
+    </select>
+    {% if viewing_other %}<a href="{% url 'hrm:my_dashboard' %}" class="btn-edo">Back to my own</a>{% endif %}
+  </form>
+  {% endif %}
+
+  {% if not emp %}
+  <div class="ed-card mb-3">
+    <div class="ed-empty">Your user is not linked to an employee, so there is no personal dashboard yet. Ask HR to link it
+      (HRM &gt; Setup &gt; User - Employee), or log in with your card no / Employee ID.</div>
+  </div>
+  {% endif %}
+
+  <div class="ed-grid">
+    <div class="ed-col">
+      {# ---------------------------------------------------------------- recruitment #}
+      <section class="ed-card">
+        <div class="ed-h"><h2>Recruitment</h2></div>
+        <span class="btn-ed d-inline-block mb-2">Internal Vacancies</span>
+        {% if vacancies %}
+        <table class="ed-t">
+          <tr><th>Post</th><th class="r">Vacancy</th><th>Published</th><th>Apply by</th></tr>
+          {% for v in vacancies %}<tr><td>{{ v.post }}</td><td class="r">{{ v.vacancy|default:"" }}</td>
+            <td>{{ v.ad_date|date:"d/m/Y" }}</td><td>{{ v.last|date:"d/m/Y" }}</td></tr>{% endfor %}
+        </table>
+        {% else %}<div class="ed-empty">There are no internal vacancies at the moment</div>{% endif %}
+      </section>
+
+      {% if emp %}
+      {# ---------------------------------------------------------------- performance #}
+      <section class="ed-card">
+        <div class="ed-h"><h2>Performance KPIs</h2></div>
+        <div class="ed-sub mb-2">Your evaluations and the achievement of each (score of all criteria against their maximum)</div>
+        {% if evs %}
+        <form method="get" class="ed-row align-items-center">
+          {% if viewing_other %}<input type="hidden" name="emp" value="{{ emp.emp_id }}">{% endif %}
+          <span>Evaluation</span>
+          <select name="ev" onchange="this.form.submit()">
+            {% for e in evs reversed %}<option value="{{ e.id }}"{% if e.id == ev.id %} selected{% endif %}>{{ e.label }}{% if e.period %} ({{ e.period }}){% endif %}</option>{% endfor %}
+          </select>
+        </form>
+        <hr class="my-2">
+        <div class="d-flex flex-wrap align-items-center" style="gap:16px">
+          <div class="ed-ring" style="width:auto">
+            <svg class="ed-big" viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/>
+              <circle class="fg" cx="18" cy="18" r="15.9" stroke-dasharray="{{ ev.pct }} 100" pathLength="100"/>
+              <text x="18" y="21" text-anchor="middle">{{ ev.pct }}%</text></svg>
+            {{ ev.label }}
+          </div>
+          <div style="flex:1 1 300px;min-width:0">{{ chart|safe }}<div class="ed-sub text-right">Achievement trend (%)</div></div>
+        </div>
+        {% else %}
+        <div class="ed-info">No evaluation has been entered for you yet (HRM &gt; HR - Employee Activities &gt; Evaluation Information).</div>
+        {% endif %}
+      </section>
+
+      {# ---------------------------------------------------------------- payslip #}
+      <section class="ed-card">
+        <div class="ed-h"><h2>My Payslip</h2></div>
+        {% if years %}
+        <form method="get">
+          {% if viewing_other %}<input type="hidden" name="emp" value="{{ emp.emp_id }}">{% endif %}
+          <div class="ed-row align-items-center"><span>Payment Year</span>
+            <select name="py" onchange="this.form.pm.value='';this.form.submit()" style="max-width:160px">
+              {% for y in years %}<option{% if y == py %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></div>
+          <div class="ed-row align-items-center"><span>Pay Period</span>
+            <select name="pm" onchange="this.form.submit()">
+              <option value="">-- Select pay period --</option>
+              {% for m, l in pay_months %}<option value="{{ m }}"{% if m == pm %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        </form>
+        {% if slip %}
+        <hr class="my-2">
+        {% include "hrm/_payslip.html" with print_url=print_url %}
+        {% else %}
+        <div class="ed-info mt-2">Select a pay period to see the pay slip.</div>
+        {% endif %}
+        {% else %}<div class="ed-info">No salary sheet has been made for you yet.</div>{% endif %}
+      </section>
+      {% endif %}
+    </div>
+
+    <div class="ed-col">
+      {% if emp %}
+      {# ---------------------------------------------------------------- profile #}
+      <section class="ed-card ed-prof">
+        <div class="top">
+          <div class="nm">{{ p.name }}</div><div class="ds">{{ p.desig }}</div>
+          {% if p.photo %}<img class="ed-ava" src="{{ p.photo }}" alt="">{% else %}<span class="ed-ava">{{ p.initials }}</span>{% endif %}
+        </div>
+        <div class="bd">
+          <div class="ed-row"><b>Employee No :</b><span>{{ p.emp_no }}</span></div>
+          <div class="ed-row"><b>Card No :</b><span>{{ p.card }}</span></div>
+          <div class="ed-row"><b>Mobile :</b><span>{{ p.mobile }}</span></div>
+          <div class="ed-row"><b>Email :</b><span>{{ p.email }}</span></div>
+          <div class="ed-row"><b>Joined :</b><span>{{ p.join|date:"d/m/Y" }}{% if p.service %} ({{ p.service }}){% endif %}</span></div>
+          <div class="ed-row"><b>Place :</b><span>{{ p.place }}</span></div>
+          <div class="ed-row" style="grid-column:1/-1"><b>Address :</b><span>{{ p.address }}</span></div>
+        </div>
+      </section>
+
+      {# ---------------------------------------------------------------- absences #}
+      <section class="ed-card">
+        <div class="ed-h"><h2>Absences</h2><a class="btn-ed" href="{% url 'hrm:leave_apply' %}">Go to leave application</a></div>
+        <div class="mb-1">I am on Leave {% if abs.on_leave %}<span class="ed-pill">on leave today</span>{% endif %}
+          {% if abs.pending %}<a href="{% url 'hrm:leave_my' %}" class="ed-pill warn">{{ abs.pending }} waiting for approval</a>{% endif %}</div>
+        <div class="ed-quick mb-2">
+          <a href="{% url 'hrm:leave_apply' %}?start={{ abs.today|date:'Y-m-d' }}&end={{ abs.today|date:'Y-m-d' }}">Today</a>
+          <a href="{% url 'hrm:leave_apply' %}?start={{ abs.tomorrow|date:'Y-m-d' }}&end={{ abs.tomorrow|date:'Y-m-d' }}">Tomorrow</a>
+          <a href="{% url 'hrm:leave_my' %}">My leaves</a>
+        </div>
+        <form method="get" action="{% url 'hrm:leave_apply' %}" class="d-flex flex-wrap align-items-center mb-2" style="gap:6px">
+          <span>From</span><input type="date" name="start" required value="{{ abs.today|date:'Y-m-d' }}">
+          <span>To</span><input type="date" name="end" required value="{{ abs.today|date:'Y-m-d' }}">
+          <button class="btn-ed" type="submit">Apply Now</button>
+        </form>
+        {% if abs.balance %}
+        <div class="ed-sub mb-1">Leave balance{% if abs.fy %} ({{ abs.fy.start_date|date:"d/m/Y" }} - {{ abs.fy.end_date|date:"d/m/Y" }}){% endif %}: left / entitled</div>
+        <div class="ed-rings mb-2">
+          {% for b in abs.balance %}
+          <div class="ed-ring" title="Entitled {{ b.ent }}, taken {{ b.used }}, waiting {{ b.pending }}">
+            <svg viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/>
+              <circle class="fg" cx="18" cy="18" r="15.9" pathLength="100" stroke-dasharray="{{ b.pct }} 100"/>
+              <text x="18" y="17" text-anchor="middle">{{ b.balance }}</text><text x="18" y="25" text-anchor="middle" style="fill:#8794A1">{{ b.ent }}</text></svg>
+            {{ b.name }}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="ed-vac mb-2">
+          {% if abs.next %}<div class="ed-vc"><span class="n"><b>{{ abs.next.days }}</b><small>DAYS</small></span>
+            <span><span class="k">{{ abs.next.kind }}</span><br>{{ abs.next.name }}: {{ abs.next.start|date:"d M Y" }} - {{ abs.next.end|date:"d M Y" }}</span></div>{% endif %}
+          {% if abs.prev %}<div class="ed-vc"><span class="n"><b>{{ abs.prev.days }}</b><small>DAYS</small></span>
+            <span><span class="k">{{ abs.prev.kind }}</span><br>{{ abs.prev.name }}: {{ abs.prev.start|date:"d M Y" }} - {{ abs.prev.end|date:"d M Y" }}</span></div>{% endif %}
+          {% if not abs.next and not abs.prev %}<span class="ed-sub">No leave taken yet.</span>{% endif %}
+        </div>
+        <div class="ed-info"><b>Who is on Leave</b> (your department, today)
+          {% if abs.who %}<table class="ed-t mt-1">{% for w in abs.who %}<tr><td>{{ w.name }}</td><td>{{ w.leave }}</td><td>back after {{ w.back|date:"d M" }}</td></tr>{% endfor %}</table>
+          {% else %}<div>Nobody.</div>{% endif %}</div>
+      </section>
+      {% endif %}
+
+      {# ---------------------------------------------------------------- workflow #}
+      <section class="ed-card">
+        <div class="ed-h"><h2>My Workflow Items</h2>{% if workflow.count %}<a class="btn-ed" href="{% url 'hrm:leave_approvals' %}">Open ({{ workflow.count }})</a>{% endif %}</div>
+        {% if workflow.items %}
+        <table class="ed-t">
+          <tr><th>Employee</th><th>Leave</th><th>Dates</th><th class="r">Days</th><th></th></tr>
+          {% for w in workflow.items %}<tr><td>{{ w.emp }}</td><td>{{ w.type }}</td><td>{{ w.start|date:"d/m" }} - {{ w.end|date:"d/m/Y" }}</td>
+            <td class="r">{{ w.days|floatformat:"-1" }}</td><td class="ed-sub">{{ w.step }}</td></tr>{% endfor %}
+        </table>
+        {% else %}<div class="ed-sub">You don't have any pending approvals for now</div>{% endif %}
+      </section>
+
+      {% if emp %}
+      {# ---------------------------------------------------------------- assessment #}
+      <section class="ed-card">
+        <div class="ed-h"><h2>Assessment Summary</h2></div>
+        {% if ev %}
+        <div class="ed-band"><b>{{ ev.label }}</b><small>{% if ev.period %}Period {{ ev.period }} · {% endif %}achievement {{ ev.pct }}%</small></div>
+        <table class="ed-t">
+          <tr><th>Criteria</th><th class="r">Score</th><th class="r">Out of</th><th class="r">%</th><th>Comments</th></tr>
+          {% for l in ev.lines %}<tr><td>{{ l.name }}</td><td class="r">{{ l.score|floatformat:"-2" }}</td><td class="r">{{ l.max|floatformat:"-2" }}</td>
+            <td class="r">{{ l.pct|default_if_none:"" }}</td><td>{{ l.comments }}</td></tr>{% empty %}<tr><td colspan="5" class="ed-sub">No criteria scored.</td></tr>{% endfor %}
+        </table>
+        {% else %}<div class="ed-sub">No assessment yet.</div>{% endif %}
+      </section>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

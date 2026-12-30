@@ -17,7 +17,7 @@
         {% elif lc.status == "CN" %}<span class="mf-badge bad">Cancelled</span>{% endif %}
       </h1>
       {% if lc %}<div class="mf-sub"><i class="fas fa-user-edit mr-1"></i>Entered by
-        <b>{% if lc.created_by %}{{ lc.created_by.get_full_name|default:lc.created_by.username }}{% else %}Oracle (imported){% endif %}</b>{% if lc.created_at %} on {{ lc.created_at|date:"d-m-Y h:i A" }}{% endif %}</div>{% endif %}
+        <b>{% if lc.created_by %}{{ lc.created_by.get_full_name|default:lc.created_by.username }}{% else %}Imported from the old system{% endif %}</b>{% if lc.created_at %} on {{ lc.created_at|date:"d-m-Y h:i A" }}{% endif %}</div>{% endif %}
     </div>
     <div class="mf-actions">
       <a href="{% url 'sales:lc_list' %}" class="btn btn-light"><i class="fas fa-search mr-1"></i> Find</a>

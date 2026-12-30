@@ -6,7 +6,7 @@
   <header class="hx-head">
     <div class="hx-ttl">
       <div class="hx-crumb">{% if parent_info and parent_info.url %}<a href="{{ parent_info.url }}"><i class="fas fa-angle-left mr-1"></i>{{ parent_info.screen.title }}</a>{% else %}{{ s.group|default:"HRM" }} &rsaquo; {{ s.title }}{% endif %}</div>
-      <h1 class="hx-title">{% if s.blank_open %}Find {{ s.title|lower }}{% else %}{{ s.title }}{% endif %}{% if q or not s.blank_open %} <span class="hx-pill">{{ page.paginator.count }} found</span>{% endif %}</h1>
+      <h1 class="hx-title">{% if s.blank_open %}Find {{ s.title|lower }}{% else %}{{ s.title }}{% endif %}{% if q or show_all or not s.blank_open %} <span class="hx-pill">{{ page.paginator.count }} found</span>{% endif %}</h1>
     </div>
     <div class="hx-actions">
       {% if s.menu_new or parent %}<a href="{% url 'sales:screen_new' s.key %}{% if parent %}?parent={{ parent|urlencode }}{% endif %}" class="btn btn-primary"><i class="fas fa-plus mr-2"></i>New entry</a>{% endif %}
@@ -21,10 +21,11 @@
         <div class="hx-f" style="max-width:480px;flex:1 1 320px"><label for="q">Search</label>
           <input type="search" id="q" name="q" value="{{ q }}" class="form-control" placeholder="Name, number, card no …" autofocus></div>
         <button class="btn btn-primary"><i class="fas fa-search mr-2"></i>Search</button>
-        {% if q %}<a href="?find=1{% if parent %}&amp;parent={{ parent|urlencode }}{% endif %}" class="btn btn-link">Clear</a>{% endif %}
+        {% if s.blank_open and not q and not show_all %}<a href="?find=1&amp;all=1{% if parent %}&amp;parent={{ parent|urlencode }}{% endif %}" class="btn btn-light"><i class="fas fa-list mr-1"></i>Show all</a>{% endif %}
+        {% if q or show_all %}<a href="?find=1{% if parent %}&amp;parent={{ parent|urlencode }}{% endif %}" class="btn btn-link">Clear</a>{% endif %}
       </form>
-      {% if s.blank_open and not q and not parent %}
-        <div class="hx-empty" style="border-top:1px solid var(--hx-line)"><i class="fas fa-search"></i>Type what you are looking for and press <b>Search</b>. Saved records are listed only after a search.</div>
+      {% if s.blank_open and not q and not parent and not show_all %}
+        <div class="hx-empty" style="border-top:1px solid var(--hx-line)"><i class="fas fa-search"></i>Type a name, Employee ID or card no and press <b>Search</b>, or <a href="?find=1&amp;all=1">show all</a>. Click a row to open and change it.</div>
       {% else %}
       <div class="table-responsive" style="border-top:1px solid var(--hx-line)">
         <table class="table hx-table">

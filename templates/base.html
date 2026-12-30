@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
   <title>{% block title %}Home{% endblock %} | {{ application_title }}</title>
   <link rel="apple-touch-icon" sizes="144x144" href="{% static 'assets/apple-touch-icon.png' %}">
-  <link rel="shortcut icon" href="{% static 'assets/favicon.ico' %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'assets/favicon.svg' %}?v=4">
+  <link rel="icon" href="{% static 'assets/favicon.ico' %}?v=4" sizes="any">
   <meta name="theme-color" content="#3063A0">
   <link href="https://fonts.googleapis.com/css?family=Fira+Sans:400,500,600" rel="stylesheet">
   <!-- plugins -->
@@ -92,6 +93,7 @@
             <div class="dropdown-menu">
               <div class="dropdown-arrow ml-3"></div>
               <h6 class="dropdown-header d-none d-md-block d-lg-none">{{ user_full_name }}</h6>
+              <a class="dropdown-item" href="{% url 'hrm:my_dashboard' %}"><span class="dropdown-icon oi oi-person"></span> My Dashboard</a>
               <a class="dropdown-item" href="{% url 'password_change' %}"><span class="dropdown-icon oi oi-key"></span> Change password</a>
               {% if user.is_staff %}<a class="dropdown-item" href="/admin/"><span class="dropdown-icon oi oi-cog"></span> Administration</a>{% endif %}
               <div class="dropdown-divider"></div>

@@ -48,7 +48,7 @@
                       {% elif pi.status == 'IN' %}<span class="badge badge-subtle badge-danger">Expired</span>
                       {% else %}{{ pi.status }}{% endif %}</td></tr>
             {% empty %}
-              <tr><td colspan="4" class="text-center text-muted py-4">No PIs yet - run <code>python manage.py import_oracle</code>.</td></tr>
+              <tr><td colspan="4" class="text-center text-muted py-4">No PIs yet.</td></tr>
             {% endfor %}
             </tbody>
           </table>

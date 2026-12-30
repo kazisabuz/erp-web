@@ -1,9 +1,12 @@
 from django.urls import path
 
-from . import views
+from . import dashboard, views
 
 app_name = "hrm"
 urlpatterns = [
+    path("hrm/my/", dashboard.my_dashboard, name="my_dashboard"),
+    path("hrm/my/payslip/", dashboard.my_payslip, name="my_payslip"),
+    path("hrm/photo/<int:emp_id>/", dashboard.emp_photo, name="emp_photo"),
     path("hrm/salary-process/", views.salary_process, name="salary_process"),
     path("hrm/bonus-process/", views.bonus_process, name="bonus_process"),
     path("hrm/shift-transfer/", views.shift_transfer, name="shift_transfer"),

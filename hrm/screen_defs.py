@@ -173,6 +173,14 @@ def _advert_list():
 
 
 S.LOVS.update({"hrm_evaluation": _eval_list, "hrm_advert": _advert_list})
+# report parameters of the payroll / attendance reports: day, month (MM), year, active, yes/no
+S.LOVS.update({
+    "hrm_dd": lambda: [(f"{d:02d}", f"{d:02d}") for d in range(1, 32)],
+    "hrm_mm": lambda: [(f"{i:02d}", f"{i:02d} - {m}") for i, m in enumerate(MONTHS, 1)],
+    "hrm_yyyy": lambda: [(str(y), str(y)) for y in range(dt.date.today().year + 1, 1999, -1)],
+    "hrm_active": lambda: [("Y", "Active"), ("N", "Inactive")],
+    "hrm_yn": lambda: [("Y", "Yes"), ("N", "No")],
+})
 
 # column name -> list of values (payroll tables); EMP_CODE_CODE of the older HRM tables is the EMP_ID too
 LOV_BY_FIELD = {
@@ -478,6 +486,7 @@ register(Screen(
     choices={f: CHOICES_BY_FIELD[f] for f in EMP_FIELDS if f in CHOICES_BY_FIELD},
     required=["ename", "barcode_no", "join_date", "desig_code", "gross_sal"],
     key_field="emp_id", key_label="Emp No", badge="emp_display_id", badge_label="ID",
+    display=["emp_display_id"],        # Employee ID is given on save (Employee ID Setting), never typed
     new_key=lambda o: next_number(H.HrmEmployee, "emp_id"),
     store={"active": _emp_store_curr, "emp_display_id": lambda o: (o.emp_display_id or "").strip() or E.next_id()},
     clean=_barcode_check,
@@ -1395,6 +1404,66 @@ _e.readonly = [("Employee ID", lambda o: o.emp_display_id or ""), ("Card No", la
                ("Designation", lambda o: _name(H.HrmDesig, "desig_code", o.curr_desig_code or o.desig_code, "desig_name")),
                ("Current Place", lambda o: _udsl_names().get(o.curr_unit_dept_sec_line_id, "") if o.curr_unit_dept_sec_line_id else ""),
                ("Age", _age), ("Service Length", _service)]
+
+# ---- employee photo (EMP_PICTURE): uploaded on the Employee Information form, shown on My Dashboard
+PHOTO_MAX = 3 * 1024 * 1024
+PHOTO_KINDS = {b"\xff\xd8\xff": "JPEG", b"\x89PNG": "PNG", b"GIF8": "GIF", b"RIFF": "WEBP"}
+
+
+def _photo_bytes(f):
+    """the uploaded picture as bytes (made smaller with Pillow when it is installed), or an error text"""
+    if f.size > PHOTO_MAX:
+        return None, "The photo is larger than 3 MB."
+    data = f.read()
+    if not any(data.startswith(k) for k in PHOTO_KINDS) or (data.startswith(b"RIFF") and data[8:12] != b"WEBP"):
+        return None, "The photo must be a JPG, PNG, GIF or WEBP picture."
+    try:
+        from io import BytesIO
+
+        from PIL import Image, ImageOps
+        im = ImageOps.exif_transpose(Image.open(BytesIO(data)))
+        im.thumbnail((600, 600))
+        if im.mode not in ("RGB", "L"):
+            im = im.convert("RGB")
+        out = BytesIO()
+        im.save(out, "JPEG", quality=85, optimize=True)
+        data = out.getvalue()
+    except Exception:            # no Pillow (or an odd file): keep the picture as uploaded
+        pass
+    return data, ""
+
+
+def _emp_photo_save(obj, request, is_new):
+    from django.contrib import messages
+    if request is None:
+        return
+    if request.POST.get("emp_photo_clear"):
+        H.HrmEmpPicture.objects.filter(emp_id=obj.emp_id).delete()
+        H.HrmEmpPic.objects.filter(emp_code_code=obj.emp_id).delete()
+        messages.info(request, "Photo removed.")
+        return
+    f = request.FILES.get("emp_photo")
+    if not f:
+        return
+    data, err = _photo_bytes(f)
+    if err:
+        messages.error(request, f"Photo not saved: {err}")
+        return
+    pic = H.HrmEmpPicture.objects.filter(emp_id=obj.emp_id).first() or H.HrmEmpPicture(emp_id=obj.emp_id)
+    pic.picture = data
+    pic.save()
+    H.HrmEmpPicture.objects.filter(emp_id=obj.emp_id).exclude(pk=pic.pk).delete()
+    messages.success(request, "Photo saved.")
+
+
+_e.photo = True
+_e.after_save = _emp_photo_save
+
+
+def has_photo(emp_id):
+    return H.HrmEmpPicture.objects.filter(emp_id=emp_id).exclude(picture=None).exists() or \
+        H.HrmEmpPic.objects.filter(emp_code_code=emp_id).exclude(photo=None).exists()
+
 
 SHOW_SAVED = {"hrm_salary_rule", "hrm_bonus_rule", "hrm_leave_rule"}     # rule lists stay visible like Setup
 for _s in list(S.REGISTRY.values()):

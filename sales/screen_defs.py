@@ -211,7 +211,7 @@ register(Screen(
               fields=["do_number", "do_date", "challan_no", "del_date", "adjust_qty"],
               labels={"do_number": "Do Number", "do_date": "Do Date", "challan_no": "Challan No",
                       "del_date": "Delivery Date", "adjust_qty": "Adjust Qnty"},
-              totals=["adjust_qty"], note="Do Number is a number in Oracle: for text D.O numbers (e.g. EX-000001) the D.O code is kept."),
+              totals=["adjust_qty"], note="For text D.O numbers (e.g. EX-000001) the D.O code is kept."),
         Child(M.BillDetail, "counts", "Counts", parent_key="inv_code", link="bill_id",
               fields=["yarn_count", "no_of_kg", "rate_per_kg", "curren"],
               labels={"yarn_count": "Count Name", "no_of_kg": "No of Kg", "rate_per_kg": "Rate Per Kg", "curren": "Currency"},

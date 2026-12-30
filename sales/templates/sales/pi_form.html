@@ -19,7 +19,7 @@
         {% if pi.rev_state == "Y" %}<span class="mf-badge rev">Revised</span>{% endif %}
       </h1>
       {% if pi %}<div class="mf-sub"><i class="fas fa-user-edit mr-1"></i>Entered by
-        <b>{% if pi.created_by %}{{ pi.created_by.get_full_name|default:pi.created_by.username }}{% else %}Oracle (imported){% endif %}</b>{% if pi.created_at %} on {{ pi.created_at|date:"d-m-Y h:i A" }}{% endif %}
+        <b>{% if pi.created_by %}{{ pi.created_by.get_full_name|default:pi.created_by.username }}{% else %}Imported from the old system{% endif %}</b>{% if pi.created_at %} on {{ pi.created_at|date:"d-m-Y h:i A" }}{% endif %}
       </div>{% endif %}
     </div>
     <div class="mf-actions">

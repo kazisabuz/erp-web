@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Pay Slip {{ slip.title }} - {{ p.name }}</title>
+<style>
+  @page { size: A5 portrait; margin: 10mm; }
+  body { margin: 0; padding: 16px; background: #EEF2F7; }
+  .sheet { max-width: 640px; margin: 0 auto; background: #fff; }
+  .bar { text-align: center; margin-bottom: 10px; font-family: "Segoe UI", Arial, sans-serif; }
+  .bar button { padding: 5px 18px; border: 1px solid #B7862B; background: #B7862B; color: #fff; border-radius: 3px; cursor: pointer; }
+  .sign { display: flex; justify-content: space-between; margin: 40px 12px 6px; font: 11px "Segoe UI", Arial, sans-serif; color: #52606D; }
+  .sign div { border-top: 1px solid #9AA5B1; padding-top: 3px; width: 30%; text-align: center; }
+  .foot { text-align: right; font: 10px "Segoe UI", Arial, sans-serif; color: #9AA5B1; padding: 0 12px 8px; }
+  @media print { body { padding: 0; background: #fff; } .bar { display: none; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style></head>
+<body>
+<div class="bar"><button onclick="window.print()">Print pay slip</button></div>
+<div class="sheet">
+  {% include "hrm/_payslip.html" %}
+  <div class="sign"><div>Prepared by</div><div>Accounts</div><div>Employee signature</div></div>
+  <div class="foot">Printed {{ now|date:"d/m/Y H:i" }}</div>
+</div>
+</body></html>

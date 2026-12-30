@@ -12,7 +12,7 @@
       <h1 class="mf-title">{% if do %}{{ do.do_number }}{% else %}New {{ title }}{% endif %}
         {% if not do %}<span class="mf-badge new">Not saved yet</span>{% else %}<span class="mf-badge">{{ do_type }}</span>{% endif %}</h1>
       {% if do %}<div class="mf-sub"><i class="fas fa-user-edit mr-1"></i>Entered by
-        <b>{% if do.created_by %}{{ do.created_by.get_full_name|default:do.created_by.username }}{% else %}Oracle (imported){% endif %}</b>{% if do.created_on %} on {{ do.created_on|date:"d-m-Y h:i A" }}{% endif %}{% if do.ip_address %} from {{ do.ip_address }}{% endif %} &middot; Do Code {{ do.do_code|floatformat:0 }}</div>{% endif %}
+        <b>{% if do.created_by %}{{ do.created_by.get_full_name|default:do.created_by.username }}{% else %}Imported from the old system{% endif %}</b>{% if do.created_on %} on {{ do.created_on|date:"d-m-Y h:i A" }}{% endif %}{% if do.ip_address %} from {{ do.ip_address }}{% endif %} &middot; Do Code {{ do.do_code|floatformat:0 }}</div>{% endif %}
     </div>
     <div class="mf-actions">
       <a href="{% url 'sales:do_list' kind %}" class="btn btn-light"><i class="fas fa-search mr-1"></i> Find</a>
@@ -106,7 +106,7 @@
 
       {% if cfg.lbs %}
       <div class="mf-card">
-        <div class="mf-card-h"><div class="ic"><i class="fas fa-money-bill-wave"></i></div><h3>Payment</h3><div class="help">not saved (as in Oracle)</div></div>
+        <div class="mf-card-h"><div class="ic"><i class="fas fa-money-bill-wave"></i></div><h3>Payment</h3><div class="help">not saved</div></div>
         <div class="mf-card-b"><div class="row">
           <div class="col-md-3 col-6"><div class="mf-field"><label>Pay Amount</label><input id="pay-amt" class="form-control text-right" type="number" step="any" placeholder="amount received"></div></div>
           <div class="col-md-3 col-6"><div class="mf-field"><label>Balance</label><input id="pay-bal" class="form-control text-right display-field font-weight-bold" readonly tabindex="-1"></div></div>
@@ -152,7 +152,7 @@
         </div>
       </div>
       {% else %}
-      <div class="help-line mb-2"><i class="fas fa-info-circle mr-1"></i>Cash D.O: the delivery lines are written automatically from the lines above when you save (as in Oracle).</div>
+      <div class="help-line mb-2"><i class="fas fa-info-circle mr-1"></i>Cash D.O: the delivery lines are written automatically from the lines above when you save.</div>
       {% endif %}
 
       <div class="mf-card">

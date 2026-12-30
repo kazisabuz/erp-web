@@ -217,6 +217,15 @@ def leave_apply(request):
     fy = L.current_fiscal_year()
     initial = {"fiscal_year_id": fy.fiscal_year_id if fy else None, "emp_id": me.emp_id if me else None,
                "leave_address": me.pre_add if me else "", "leave_contract_no": me.phone1 if me else ""}
+    for k, f in (("start", "leave_start_date"), ("end", "leave_end_date")):   # Today / Tomorrow / From-To of My Dashboard
+        try:
+            initial[f] = dt.date.fromisoformat(request.GET.get(k, ""))
+        except ValueError:
+            pass
+    if initial.get("leave_start_date"):
+        fy_d = L.fiscal_year_for(initial["leave_start_date"])
+        if fy_d:
+            initial["fiscal_year_id"] = fy_d.fiscal_year_id
     form = LeaveForm(request.POST or None, request.FILES or None, hr=hr, initial=initial)
     if request.method == "POST" and form.is_valid() and (me or hr):
         cd = form.cleaned_data

@@ -437,7 +437,7 @@ register(
                numbers={"d_o_no": lambda o: prefixed_no(F.RcTranMst, "d_o_no", "RC-", "WG")},
                required=["d_o_no", "dept_id", "godown_id"], line_required=["ph_sr_no", "bales", "lvs"],
                clean=[_rc_ph_valid()], badge="d_o_no", icon="fas fa-plus-circle",
-               note="Oracle took this number from the Invisible Loss (LS) series; here weight gain has its own series"),
+               note="weight gain has its own number series"),
     # raw_cotton_do: D_O_NO typed, must not exist; purchase serial valid
     _rc_screen("rc_do", "Raw Cotton D.O.", "raw_cotton_do.fmx", "DO",
                ["tran_date", "d_o_no", "party_id_id", "lc_no", "memo_no", "challan_no", "get_pass_no", "emp_id"],
@@ -452,7 +452,7 @@ register(
                         "d_o_no": lambda o: prefixed_no(F.RcTranMst, "d_o_no", "RC-", "A_SL")},
                required=["party_id_id", "d_o_no"], line_required=["ph_sr_no"], clean=[_rc_ph_valid()],
                badge="d_o_no", icon="fas fa-file-invoice-dollar",
-               note="the journal voucher the Oracle form posted to the accounts is not made here"),
+               note=""),
     # landed_info: RC_LANDED_MST, TRAN_TYPE 'FL', PH_NO 'FL-', RCV_TYPE 'UP', buyer/purchase serial/godown required
     _rc_screen("rc_landed", "Actual Landed Weight Entry", "landed_info.fmx", "FL",
                ["tran_date", "ph_no", "supp_id_id", "buyer_id", "lc_no", "godown_id", "party_id_id", "challan_no",
@@ -630,7 +630,7 @@ register(
                ["tran_date", "ph_no", "emp_id", "supp_id", "party_id_id", "do_no", "memo_no"],
                numbers={"ph_no": lambda o: prefixed_no(F.WcTranMst, "ph_no", "WC-", "WG")},
                required=["ph_no", "emp_id"], badge="ph_no", icon="fas fa-plus-circle",
-               note="Oracle took this number from the Purchase (PH) series; here weight gain has its own series"),
+               note="weight gain has its own number series"),
     # issue_unit_wise: PH_NO 'WC-' (M.R.R. no), unit required
     _wc_screen("wc_issue", "Waste Cotton Issue", "issue_unit_wise.fmx", "IS",
                ["tran_date", "ph_no", "unit_id", "do_no", "party_id_id", "memo_no", "gate_pass_no", "challan_no",
@@ -638,7 +638,7 @@ register(
                numbers={"ph_no": lambda o: prefixed_no(F.WcTranMst, "ph_no", "WC-", "IS")},
                required=["ph_no", "unit_id"], clean=[_wc_stock_check("issue")], badge="ph_no",
                icon="fas fa-sign-out-alt",
-               note="Oracle took this number from the Receive (RC) series; here issues have their own series"),
+               note="issues have their own number series"),
     # sales.fmx: MEMO_NO 'SL-', DO_NO 'WC-', D.O. + quantity required, sale within stock
     _wc_screen("wc_sale_do", "Waste Cotton Sales D.O.", "sales.fmx", "A_SL",
                ["tran_date", "do_no", "memo_no", "party_id_id", "emp_id", "remarks"],
@@ -646,7 +646,7 @@ register(
                         "do_no": lambda o: prefixed_no(F.WcTranMst, "do_no", "WC-", "A_SL")},
                required=["do_no", "party_id_id"], line_required=["qnty"], clean=[_wc_stock_check("sales")],
                badge="do_no", icon="fas fa-file-invoice-dollar",
-               note="the journal voucher the Oracle form posted to the accounts is not made here"),
+               note=""),
 )
 
 
@@ -777,7 +777,7 @@ register(
     _ys_screen("ys_replace", "Yarn Replacement", "YARN_REPLACE.fmx", "REP",
                ["tran_date", "party_party_id", "party_type", "r_type", "do_no", "pi_no", "lc_no", "ch_no", "gp_no",
                 "emp_emp_id", "remark"], YS_REP, stock=True, icon="fas fa-exchange-alt",
-               note="the accounts lines the Oracle form updated are not changed here"),
+               note=""),
     _ys_screen("ys_compensation", "Yarn Compensation", "COMPANSATION.fmx", "CM",
                ["tran_date", "party_party_id", "party_type", "r_type", "do_no", "pi_no", "lc_no", "ch_no", "gp_no",
                 "dept_name", "emp_emp_id", "remark"], YS_REP,
@@ -795,7 +795,7 @@ register(
     _ys_screen("ys_replace_nosale", "Yarn Replacement (Without Sales)", "NO_SALES_YARN_REPLACE.fmx", "REP",
                ["tran_date", "party_party_id", "party_type", "r_type", "do_no", "pi_no", "lc_no", "ch_no", "gp_no",
                 "emp_emp_id", "remark"], YS_REP, stock=True, icon="fas fa-exchange-alt",
-               note="same records as Yarn Replacement (TRAN_TYPE 'REP'), as in Oracle"),
+               note="same records as Yarn Replacement"),
     _ys_screen("ys_add", "Yarn Add Entry", "Add_Entry.fmx", "ADD",
                ["tran_date", "mr_no", "party_party_id", "do_no", "lc_no", "emp_emp_id", "remark"], YS_DTL,
                numbers={"mr_no": lambda o: next_number(F.YsTranMst, "mr_no", tran_type="ADD")},
@@ -806,7 +806,7 @@ register(
     _ys_screen("ys_sale_do", "Yarn Sales D.O.", "Sales_Entry.fmx", "A_SALE",
                ["tran_date", "party_party_id", "do_no", "pi_no", "lc_no", "ch_no", "gp_no", "emp_emp_id", "remark"],
                YS_DTL, required=["party_party_id", "do_no"], icon="fas fa-file-invoice-dollar",
-               note="the journal voucher the Oracle form posted to the accounts is not made here"),
+               note=""),
 )
 
 

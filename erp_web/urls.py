@@ -4,13 +4,15 @@ from django.urls import include, path
 from sales.views import dashboard
 
 from .rights_views import rights_role, rights_roles
-from .settings_views import LoginView, login_logo, login_preview, login_setting
+from .settings_views import LoginView, login_logo, login_preview, login_setting, site_icon
 from .views import coming_soon, master_data
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("login/", LoginView.as_view(), name="login"),           # texts / colours / logo: Settings > Login Page
     path("login-logo/", login_logo, name="login_logo"),
+    path("site-icon/", site_icon, name="site_icon"),
+    path("favicon.ico", site_icon),
     path("settings/login/", login_setting, name="login_setting"),
     path("settings/login/preview/", login_preview, name="login_preview"),
     # login/, logout/, password_change/ ... (login page: templates/registration/login.html)

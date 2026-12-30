@@ -7,6 +7,7 @@ core/sql/factory_report_functions.sql  Factory report functions } (factory app m
 core/sql/procurement_report_functions.sql  Procurement report functions (procurement app migrated)
 core/sql/hrm_views.sql         HRM: schema hrmv, one view per hrm_* table under its Oracle name } only when the
 core/sql/hrm_functions.sql     HRM Oracle functions (TIME_CONV, SAL_DEDUC, ADVAN ...)          } hrm tables exist
+core/sql/hrm_report_views.sql  HRM: EMP_UNIT, V_SALARY, V_LEAVE ... (the views the payroll reports read)  }
 core/sql/hrm_report_functions.sql  HRM report functions                                        } (hrm migrated)
                                a function that fails is reported and the others are still installed.
 Safe to run again at any time (e.g. after editing a .sql file)."""
@@ -30,7 +31,7 @@ def install(conn=None, stdout=None):
         procurement = factory and cur.fetchone()[0]
         cur.execute("SELECT to_regclass('hrm_employee') IS NOT NULL AND to_regclass('hrm_daily_attend') IS NOT NULL")
         hrm = cur.fetchone()[0]
-        for name in (("hrm_views.sql", "hrm_functions.sql") if hrm else ()):
+        for name in (("hrm_views.sql", "hrm_functions.sql", "hrm_report_views.sql") if hrm else ()):
             if (SQL_DIR / name).exists():
                 cur.execute((SQL_DIR / name).read_text(encoding="utf-8"))
                 if stdout:
