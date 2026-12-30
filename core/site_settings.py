@@ -21,6 +21,11 @@ LOGIN_FIELDS = [
     ("LOGIN_BG", "Main colour (right side, button)", "#0E4C5A", "color"),
     ("LOGIN_ACCENT", "Accent colour (bar, small line, rings)", "#D4A23A", "color"),
     ("LOGIN_LOGO_WIDTH", "Logo width (px)", "160", "number"),
+    # the software developer's card (bottom right); an empty name hides the card
+    ("LOGIN_DEV_NAME", "Developed by (empty = no card)", "KAHS Technology", "text"),
+    ("LOGIN_DEV_MOBILE", "Developer mobile", "01531954615", "text"),
+    ("LOGIN_DEV_EMAIL", "Developer email", "info@kahstechnology.com", "text"),
+    ("LOGIN_DEV_WEB", "Developer website", "", "text"),
 ]
 LOGIN_LOGO = "LOGIN_LOGO"          # core_app_image key
 
