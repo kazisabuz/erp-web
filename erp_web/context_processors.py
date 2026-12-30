@@ -22,14 +22,16 @@ def app_context(request):
             trail = _mark_active(admin_menu, request)
             if trail:
                 trail = ["Administration"] + trail
+    from core import site_settings as SS
+    footer = SS.get_many(SS.APP_FIELDS)         # kept in core_app_setting (Settings > Login Page)
     return {
         "erp_trail": trail,             # "You are here": the menu path of this page (base.html)
         # only the items the user may open (Administration > Users > Roles & Rights)
         "erp_menu": menu,
         "erp_admin_menu": admin_menu,
-        "application_title": settings.APPLICATION_TITLE,
+        "application_title": footer.get("LOGIN_APP_TITLE") or settings.APPLICATION_TITLE,
         "application_short_title": settings.APPLICATION_SHORT_TITLE,
-        "company_name": settings.COMPANY_NAME,
+        "company_name": footer.get("LOGIN_APP_COMPANY") or settings.COMPANY_NAME,
         "user_full_name": full_name,
         "user_role": role,
     }

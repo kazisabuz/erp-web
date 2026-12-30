@@ -22,11 +22,15 @@ LOGIN_FIELDS = [
     ("LOGIN_ACCENT", "Accent colour (bar, small line, rings)", "#D4A23A", "color"),
     ("LOGIN_LOGO_WIDTH", "Logo width (px)", "160", "number"),
     # the software developer's card (bottom right); an empty name hides the card
-    ("LOGIN_DEV_NAME", "Developed by (empty = no card)", "KAHS Technology", "text"),
+    ("LOGIN_DEV_NAME", "Developed by (empty = no card)", "Kahs Technology", "text"),
     ("LOGIN_DEV_MOBILE", "Developer mobile", "01531954615", "text"),
     ("LOGIN_DEV_EMAIL", "Developer email", "info@kahstechnology.com", "text"),
     ("LOGIN_DEV_WEB", "Developer website", "", "text"),
+    # the line at the bottom of every page: "<company> © <year> · <application>"
+    ("LOGIN_APP_COMPANY", "Page footer: company name", "Kahs Technology", "text"),
+    ("LOGIN_APP_TITLE", "Page footer: application name", "Kahs ERP", "text"),
 ]
+APP_FIELDS = [f for f in LOGIN_FIELDS if f[0] in ("LOGIN_APP_COMPANY", "LOGIN_APP_TITLE")]
 LOGIN_LOGO = "LOGIN_LOGO"          # core_app_image key
 
 
@@ -35,8 +39,12 @@ def get_many(fields):
     from .models import AppSetting
     vals = {k: d for k, _, d, _ in fields}
     try:
-        for k, v in AppSetting.objects.filter(key__in=list(vals)).values_list("key", "value"):
-            vals[k] = v
+        saved = dict(AppSetting.objects.filter(key__in=list(vals)).values_list("key", "value"))
+        vals.update(saved)
+        missing = [k for k in vals if k not in saved]
+        if missing:            # keep every setting in core_app_setting (the defaults written the first time)
+            AppSetting.objects.bulk_create([AppSetting(key=k, value=str(vals[k])[:200]) for k in missing],
+                                           ignore_conflicts=True)
     except Exception:          # before migrate
         pass
     return vals
